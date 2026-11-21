@@ -1,0 +1,102 @@
+// 3D 책상 카메라 계산(three 없음, 순수 수학). 포즈 = 목표점 + 고도·방위 각도 + 거리(구면 좌표). 숫자는 desk.config.ts desk3d
+import { DESK } from './desk.config';
+
+export type V3 = [number, number, number];
+export interface Pose { target: V3; elev: number; azim: number; dist: number } // 각도는 라디안
+export interface Sheet { cx: number; w: number; d: number }
+
+const C = DESK.desk3d;
+const rad = (d: number) => (d * Math.PI) / 180;
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+export const EASE = {
+  inOutCubic: (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
+  outCubic: (t: number) => 1 - (1 - t) ** 3,
+};
+
+/** 시트 두 장의 가로 배치: 묶음 가운데가 x = 0 */
+export function sheetLayout(): { paper: Sheet; blueprint: Sheet } {
+  const { paper: p, blueprint: b, gap } = C.sheets;
+  const total = p.w + gap + b.w;
+  return { paper: { cx: -total / 2 + p.w / 2, w: p.w, d: p.d }, blueprint: { cx: total / 2 - b.w / 2, w: b.w, d: b.d } };
+}
+
+export function camPos(p: Pose): V3 {
+  const ce = Math.cos(p.elev);
+  return [p.target[0] + p.dist * ce * Math.sin(p.azim), p.target[1] + p.dist * Math.sin(p.elev), p.target[2] + p.dist * ce * Math.cos(p.azim)];
+}
+
+/** 화면 비율 aspect, 세로 fov(도)에서 점의 NDC(-1..1). 카메라 뒤면 null */
+export function project(p: Pose, aspect: number, pt: V3, fovDeg: number = C.camera.fov): [number, number] | null {
+  const e = camPos(p);
+  const f = norm(sub(p.target, e));
+  const r = norm(cross(f, [0, 1, 0]));
+  const u = cross(r, f);
+  const d = sub(pt, e);
+  const z = dot(d, f);
+  if (z <= 1e-4) return null;
+  const t = Math.tan(rad(fovDeg) / 2);
+  return [dot(d, r) / (z * t * aspect), dot(d, u) / (z * t)];
+}
+
+/** 시트 묶음 8모서리가 NDC ±fitFrac 안에 들어오는 가장 가까운 거리(이분 탐색) */
+export function fitDist(elev: number, azim: number, aspect: number, frac: number = C.camera.select.fitFrac): number {
+  const pts = groupCorners();
+  const target: V3 = [0, C.table.height, 0];
+  const ok = (dist: number) => pts.every((q) => { const n = project({ target, elev, azim, dist }, aspect, q); return !!n && Math.abs(n[0]) <= frac && Math.abs(n[1]) <= frac; });
+  let lo = 0.2;
+  let hi = 20;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (ok(m)) hi = m; else lo = m; }
+  return hi;
+}
+
+const groupCorners = (): V3[] => {
+  const { paper, blueprint } = sheetLayout();
+  const y = C.table.height + C.lift.height;
+  const out: V3[] = [];
+  for (const s of [paper, blueprint]) for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.push([s.cx + (sx * s.w) / 2, y, (sz * s.d) / 2]);
+  return out;
+};
+
+export function selectPose(aspect: number): Pose {
+  const { elevDeg, azimDeg } = C.camera.select;
+  const elev = rad(elevDeg);
+  const azim = rad(azimDeg);
+  return { target: [0, C.table.height, 0], elev, azim, dist: fitDist(elev, azim, aspect) };
+}
+
+/** 인트로 시작: 사람 눈높이 eyeY, 책상 가운데에서 back만큼 떨어진 곳 */
+export function introPose(): Pose {
+  const { eyeY, back, azimDeg } = C.camera.intro;
+  const h = eyeY - C.table.height;
+  return { target: [0, C.table.height, 0], elev: Math.atan2(h, back), azim: rad(azimDeg), dist: Math.hypot(h, back) };
+}
+
+/** 인트로 보간. 거리는 로그 공간(가까워지는 속도가 일정하게 보이게) */
+export function introAt(a: Pose, b: Pose, t: number): Pose {
+  const e = EASE[C.camera.intro.ease](Math.min(1, Math.max(0, t)));
+  return {
+    target: [lerp(a.target[0], b.target[0], e), lerp(a.target[1], b.target[1], e), lerp(a.target[2], b.target[2], e)],
+    elev: lerp(a.elev, b.elev, e),
+    azim: lerp(a.azim, b.azim, e),
+    dist: Math.exp(lerp(Math.log(a.dist), Math.log(b.dist), e)),
+  };
+}
+
+/** 기웃거림 목표(라디안): 포인터 NDC(-1..1) × 진폭. 위로 올리면 고도가 낮아져 앞쪽을 들여다본다 */
+export const peekTarget = (nx: number, ny: number): [number, number] => [nx * rad(C.peek.azimDeg), -ny * rad(C.peek.elevDeg)];
+
+function sub(a: V3, b: V3): V3 { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function dot(a: V3, b: V3) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function cross(a: V3, b: V3): V3 { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function norm(a: V3): V3 { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+
+if (import.meta.env.DEV) {
+  for (const aspect of [1440 / 900, 390 / 767]) {
+    const s = selectPose(aspect);
+    console.assert(groupCorners().every((q) => { const n = project(s, aspect, q); return !!n && Math.abs(n[0]) <= 1 && Math.abs(n[1]) <= 1; }), 'rig: 선택 포즈에서 시트가 화면 밖', aspect);
+  }
+  console.assert(introPose().elev < rad(C.camera.select.elevDeg), 'rig: 인트로 시작 고도가 선택 고도보다 높다');
+  const [pa, pe] = peekTarget(1, 1);
+  console.assert(Math.abs(pa) <= rad(5) && Math.abs(pe) <= rad(5), 'rig: 기웃거림 진폭이 5°를 넘는다');
+}

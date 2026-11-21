@@ -250,3 +250,52 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk[data-kind='reduced'] .desk-plate-b,
 .desk[data-kind='reduced'].is-blue .desk-plate:not(.desk-plate-b) { opacity: 0; }
 .desk[data-kind='reduced'].is-blue .desk-plate-b { opacity: 1; }
+
+/* ---- 3D 책상(html.desk-3d, scene3d.ts). 위의 사진 패닝 규칙(?flat)은 그대로 두고 여기서 덮어쓴다 ----
+   한 화면: 캔버스(띠 위) + 출처 띠. 스크롤 트랙 없음. 종이 HTML은 마일스톤 2에서 투영 사각형 오버레이로 다시 쓰고, 지금은 스크린리더용으로만 남긴다 */
+.desk-canvas, .desk-label { display: none; }
+.desk-3d .desk { height: auto; }
+.desk-3d .desk-view { position: relative; perspective: none; }
+.desk-3d .desk-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; }
+.desk-3d .desk-world { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); transform: none; aspect-ratio: auto; }
+/* 표지는 렌더하지 않는다: 새 페이지에 book-cover 짝이 없어 홈 폴더 오버레이는 제자리에서 사라지고 페이지는 크로스페이드(VT 규칙은 그대로) */
+.desk-3d .hero-cover { display: none; }
+.desk-3d .desk-label {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.desk-3d .desk-label.is-on { opacity: 1; }
+/* 이전/다음/목록: 같은 nav를 헤더 아래 오른쪽 한 줄 텍스트 링크로(제목은 스크린리더만). 순서는 DOM 그대로(Tab 순서 = 보이는 순서) */
+.desk-3d .detail-foot {
+  position: fixed;
+  top: calc(var(--header-h) + 0.25rem);
+  right: 1rem;
+  z-index: var(--z-header);
+  display: flex;
+  gap: 0.25rem;
+  max-width: calc(100vw - 1rem);
+  margin: 0;
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  font: 12px/1.3 var(--font-mono);
+  white-space: nowrap;
+}
+.desk-3d .detail-foot a { display: block; padding: 0.35rem 0.5rem; border: 0; border-radius: 4px; color: var(--text-secondary); font: inherit; }
+.desk-3d .detail-foot a:hover, .desk-3d .detail-foot a:focus-visible { color: var(--text); }
+.desk-3d .detail-foot a > span:not(.label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.desk-3d .detail-foot .label { font: inherit; color: inherit; }
+@media (max-width: 600px) { .desk-3d .detail-foot { right: 0.5rem; gap: 0; padding: 0.1rem 0.2rem; font-size: 11px; } .desk-3d .detail-foot a { padding: 0.35rem 0.35rem; } }

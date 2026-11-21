@@ -50,6 +50,42 @@ export const DESK = {
     /** 세로 화면: 좌표 폭을 화면 px에 가깝게 잡아 글자·선이 너무 작아지지 않게 */
     mobile: { unit: 420, inset: 14, gap: 12 },
   },
+
+  // ---- 3D 책상(기본 모드, ?flat이면 위의 사진 패닝). 단위 m, y 위, 보는 사람은 +z 쪽. 책상 상판 가운데가 (0, table.height, 0) ----
+  desk3d: {
+    table: {
+      w: 1.6, d: 0.7, thick: 0.03, height: 0.75,
+      leg: 0.05, legInset: 0.06, // 다리 단면, 상판 모서리에서 들인 거리
+      // 상판 질감: src를 '/detail/desk-top-….webp'(21:9, 시트 없는 빈 책상 사진)로 바꾸면 그 사진을 쓴다. null이면 color + 결 노이즈
+      top: { src: null as string | null, color: '#b9a68e', grain: 0.07 }, // color: 사진의 나무 여백 평균(약 #bfad97)보다 조금 어둡게(조명이 더해진다)
+      legColor: '#3a3128',
+    },
+    // 시트: 사진 측정(rects)에서 종이 폭 = A4 210mm로 환산하면 둘 사이 틈 0.053 × 3168px ≈ 168px ≈ 45mm
+    sheets: {
+      thick: 0.0006,
+      gap: 0.045,
+      paper: { w: 0.21, d: 0.297, src: '/detail/desk-3168.webp', crop: 'paper' as const }, // A4 세로. 임시 질감은 사진에서 잘라 쓴다(나중에 평평한 질감으로 교체)
+      blueprint: { w: 0.42, d: 0.297, src: '/detail/desk-3168.webp', crop: 'blueprint' as const }, // A3 가로
+    },
+    floor: { color: '#121216', fogNear: 3.2, fogFar: 9 }, // 안개 색은 사이트 --bg라 바닥이 배경으로 녹는다
+    light: {
+      key: { dir: [-1.1, 2.0, -0.9] as const, color: '#fff1de', intensity: 2.4 }, // 왼쪽 위 뒤 창문 쪽
+      hemi: { sky: '#dfe5ee', ground: '#2a2520', intensity: 0.55 },
+      shadow: { map: 2048, mapMobile: 1024, radius: 5, bias: -0.0004, extent: 1.3 }, // PCF + radius(three 0.187에서 PCFSoft는 없어졌다)
+      sheetShadow: { margin: 0.18, opacity: 0.32, offset: [0.004, 0.006] as const }, // 시트 접촉 그림자 판(흐린 사각형). offset은 빛 반대쪽(+x, +z)
+    },
+    render: { dprMax: 2, dprMaxMobile: 1.5 },
+    camera: {
+      fov: 35,
+      // 인트로: 사람 눈높이(바닥 1.6m)에서 책상 앞 2.2m → 고도 atan(0.85 / 2.2) ≈ 21°. 약 4초 동안 가까워지고 고도가 select로 올라간다
+      intro: { eyeY: 1.6, back: 2.2, azimDeg: -14, durationMs: 4000, ease: 'inOutCubic' as const },
+      // 선택 화면: 고도 45~70° 사이(기본 60). 시트 묶음이 화면 폭(세로 화면은 높이도)의 fitFrac 안에 들어오는 거리
+      select: { elevDeg: 60, azimDeg: 0, fitFrac: 0.62 },
+    },
+    lift: { height: 0.012, ms: 200, ease: 'outCubic' as const, shadowGrow: 0.18, shadowGain: 0.35 }, // 호버 뜸(150~250ms), 뜰수록 그림자가 커지고 진해진다
+    // 기웃거림(선택 화면, 마우스만): 포인터 위치 × 진폭만큼 카메라 각도를 옮기고 지수 감쇠로 따라간다. 놓으면 0으로
+    peek: { azimDeg: 2.5, elevDeg: 1.6, follow: 5, settle: 0.002 }, // follow: 초당 감쇠 계수, settle: 이 각도(도) 안이면 멈춘 것으로 본다
+  },
 } as const;
 
 /** 첫 렌더(JS 모듈 전)에 CSS가 인트로 시작 상태를 그리도록 넘기는 변수. 원본 숫자는 위 DESK 하나 */
