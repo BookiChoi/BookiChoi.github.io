@@ -1,6 +1,13 @@
 // 상세 페이지 책상 장면(종이 → 청사진)의 숫자를 모두 여기 둔다. 사진이 바뀌면 image와 rects만 고치면 된다.
 // 쓰는 곳: [slug].astro(첫 렌더용 CSS 변수), camera.ts, scene.ts, blueprint.ts. WebGL 없음(CSS transform, SVG).
 
+/**
+ * 소품 하나. x, z: 상판 가운데 기준 위치(m, floor는 바닥 위 같은 좌표), widthM: 판 폭(높이는 이미지 비율).
+ * flat: 상판 위에 눕는다(rotationDeg = y축 회전). upright: 상판 위에 서고 선택 화면 카메라 쪽을 한 번만 향한다(+ rotationDeg).
+ * floor: 바닥에 선다(방향 규칙은 upright와 같음). shadow: 그림자(upright·floor는 그림자 지도 + 밑동 접촉 그림자, flat은 접촉 그림자)
+ */
+export interface PropDef { src: string; kind: 'flat' | 'upright' | 'floor'; x: number; z: number; widthM: number; rotationDeg: number; shadow: boolean }
+
 /** 사진 폭·높이 대비 비율(0..1) */
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
 
@@ -54,37 +61,50 @@ export const DESK = {
   // ---- 3D 책상(기본 모드, ?flat이면 위의 사진 패닝). 단위 m, y 위, 보는 사람은 +z 쪽. 책상 상판 가운데가 (0, table.height, 0) ----
   desk3d: {
     table: {
-      w: 1.6, d: 0.7, thick: 0.03, height: 0.75,
-      leg: 0.05, legInset: 0.06, // 다리 단면, 상판 모서리에서 들인 거리
+      w: 1.2, d: 0.7, thick: 0.03, height: 0.75, radius: 0.004, // 상판(윗면 모서리 반경 = 두께 방향 모따기)
+      leg: 0.035, legRadius: 0.003, legInset: 0.05, // 다리 단면·모따기, 상판 모서리에서 들인 거리. 재질은 상판과 같은 나무
+      shelf: { on: true, y: 0.16, thick: 0.018 }, // 다리 사이 하단 나무 판(on으로 켜고 끔)
       // 상판 질감: src를 '/detail/desk-top-….webp'(21:9, 시트 없는 빈 책상 사진)로 바꾸면 그 사진을 쓴다. null이면 color + 결 노이즈
-      top: { src: null as string | null, color: '#b9a68e', grain: 0.07 }, // color: 사진의 나무 여백 평균(약 #bfad97)보다 조금 어둡게(조명이 더해진다)
-      legColor: '#3a3128',
+      top: { src: '/detail/desk-top-3168.webp' as string | null, color: '#c4ae92', grain: 0.07 }, // 사진은 상판 비율(w:d)로 가운데 cover 크롭. 다리·선반은 같은 사진의 일부를 잘라 쓴다
     },
-    // 시트: 사진 측정(rects)에서 종이 폭 = A4 210mm로 환산하면 둘 사이 틈 0.053 × 3168px ≈ 168px ≈ 45mm
+    // 시트: 사진 측정(rects)에서 종이 폭 = A4 210mm로 환산하면 둘 사이 틈 0.053 × 3168px ≈ 168px ≈ 45mm.
+    // 질감은 canvas로 만든다(균일한 바탕 + 약한 결 + 가장자리 하이라이트). curlM: 모서리가 들리는 최대 높이(정점 변위)
     sheets: {
       thick: 0.0006,
       gap: 0.045,
-      paper: { w: 0.21, d: 0.297, src: '/detail/desk-3168.webp', crop: 'paper' as const }, // A4 세로. 임시 질감은 사진에서 잘라 쓴다(나중에 평평한 질감으로 교체)
-      blueprint: { w: 0.42, d: 0.297, src: '/detail/desk-3168.webp', crop: 'blueprint' as const }, // A3 가로
+      curlM: 0.002,
+      paper: { w: 0.21, d: 0.297, color: '#efe9dc', grain: 0.05 }, // A4 세로
+      blueprint: { w: 0.42, d: 0.297, color: '#0a1c36', grain: 0.06 }, // A3 가로
     },
-    floor: { color: '#121216', fogNear: 3.2, fogFar: 9 }, // 안개 색은 사이트 --bg라 바닥이 배경으로 녹는다
+    // 방: 책상 뒤 벽(따뜻한 오프화이트) + 걸레받이 + 나무 마루. 안개·배경도 따뜻한 벽 계열이라 검은 허공이 생기지 않는다
+    room: {
+      wall: { back: 1.2, w: 8, h: 2.8, color: '#efe8dc' }, // back: 상판 뒤 모서리에서 벽까지
+      baseboard: { h: 0.08, thick: 0.015, color: '#ddd3c4' },
+      floor: { size: 12, color: '#a88a6a', plankW: 0.14, plankL: 1.2, texM: 2.4 }, // texM: 바닥 질감 한 장이 덮는 크기(m, 반복)
+      fog: { color: '#e9e0d2', near: 4, far: 11 },
+      vignette: { max: 0.25, color: '#3a2c20' }, // 화면 가장자리 부드러운 어둠(카메라에 붙인 판)
+    },
     light: {
-      key: { dir: [-1.1, 2.0, -0.9] as const, color: '#fff1de', intensity: 2.4 }, // 왼쪽 위 뒤 창문 쪽
-      hemi: { sky: '#dfe5ee', ground: '#2a2520', intensity: 0.55 },
-      shadow: { map: 2048, mapMobile: 1024, radius: 5, bias: -0.0004, extent: 1.3 }, // PCF + radius(three 0.187에서 PCFSoft는 없어졌다)
-      sheetShadow: { margin: 0.18, opacity: 0.32, offset: [0.004, 0.006] as const }, // 시트 접촉 그림자 판(흐린 사각형). offset은 빛 반대쪽(+x, +z)
+      key: { dir: [-1.4, 1.9, 0.45] as const, color: '#fff2e0', intensity: 2.6 }, // 왼쪽 위, 약간 앞 창문(약 5000K 느낌). 뒤에서 오면 벽에 빛이 닿지 않는다
+      hemi: { sky: '#fff4e6', ground: '#9a7d60', intensity: 1.6 },
+      shadow: { map: 2048, mapMobile: 1024, radius: 10, bias: -0.0004, extent: 2.2 }, // PCF + radius(three 0.187에서 PCFSoft는 없어졌다). extent: 벽까지
+      sheetShadow: { margin: 0.18, opacity: 0.3, offset: [0.005, -0.003] as const }, // 시트 접촉 그림자 판(흐린 사각형). offset은 빛 반대쪽(+x, −z)
+      // 벽에 창문 빛이 닿은 흐린 사다리꼴(가산 블렌딩 판). x, y: 벽 위 가운데(m), w·h: 크기, skew: 아래가 오른쪽으로 밀리는 정도
+      windowPatch: { on: true, x: -1.1, y: 1.55, w: 1.1, h: 1.3, skew: 0.35, opacity: 0.15, color: '#fff3dc' },
     },
-    render: { dprMax: 2, dprMaxMobile: 1.5 },
+    render: { dprMax: 2, dprMaxMobile: 1.5, exposure: 1.45 }, // Neutral 톤매핑 노출(밝은 낮의 방)
     camera: {
       fov: 35,
       // 인트로: 사람 눈높이(바닥 1.6m)에서 책상 앞 2.2m → 고도 atan(0.85 / 2.2) ≈ 21°. 약 4초 동안 가까워지고 고도가 select로 올라간다
       intro: { eyeY: 1.6, back: 2.2, azimDeg: -14, durationMs: 4000, ease: 'inOutCubic' as const },
-      // 선택 화면: 고도 45~70° 사이(기본 60). 시트 묶음이 화면 폭(세로 화면은 높이도)의 fitFrac 안에 들어오는 거리
-      select: { elevDeg: 60, azimDeg: 0, fitFrac: 0.62 },
+      // 선택 화면: 고도 45~70° 사이(기본 60). 시트 묶음 + 둘레 fitMarginM(소품 자리)이 화면 폭(세로 화면은 높이도)의 fitFrac 안에 들어오는 거리
+      select: { elevDeg: 60, azimDeg: 0, fitFrac: 0.8, fitMarginM: 0.15 }, // fitFrac 0.8이면 시트 묶음만으로는 화면 폭의 약 55%
     },
     lift: { height: 0.012, ms: 200, ease: 'outCubic' as const, shadowGrow: 0.18, shadowGain: 0.35 }, // 호버 뜸(150~250ms), 뜰수록 그림자가 커지고 진해진다
     // 기웃거림(선택 화면, 마우스만): 포인터 위치 × 진폭만큼 카메라 각도를 옮기고 지수 감쇠로 따라간다. 놓으면 0으로
     peek: { azimDeg: 2.5, elevDeg: 1.6, follow: 5, settle: 0.002 }, // follow: 초당 감쇠 계수, settle: 이 각도(도) 안이면 멈춘 것으로 본다
+    // 소품 자리(다음 단계 에셋). 알파 있는 PNG/WebP 한 장 = 판 하나. 비어 있으면 아무것도 그리지 않는다
+    props: [] as PropDef[],
   },
 } as const;
 

@@ -1,7 +1,7 @@
 // 3D 책상 장면(마일스톤 1): 인트로 카메라 → 선택 화면(호버 뜸, 라벨, 마우스 기웃거림). 클릭 선택·오버레이는 마일스톤 2.
 // 렌더는 필요할 때만(인트로, 뜸 트윈, 기웃거림이 가라앉기 전). 실패(WebGL 없음, 문맥 손실, 예외)하면 세로 읽기로 되돌린다
-import { PCFShadowMap, PerspectiveCamera, Raycaster, Vector2, Vector3, WebGLRenderer } from 'three';
-import { DESK } from './desk.config';
+import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Raycaster, Vector2, Vector3, WebGLRenderer } from 'three';
+import { DESK, type PropDef } from './desk.config';
 import { buildDesk, type SheetId } from './desk3d';
 import { camPos, EASE, introAt, introPose, peekTarget, selectPose, type Pose } from './rig';
 import { reducedMotion } from './kit';
@@ -57,11 +57,13 @@ export async function createDesk3d(root: HTMLElement) {
   }
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = C.render.exposure;
   renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? C.render.dprMaxMobile : C.render.dprMax));
   on(canvas, 'webglcontextlost', (e: Event) => { e.preventDefault(); fail('context lost'); });
 
   try {
-    desk = await buildDesk({ bg: getComputedStyle(html).getPropertyValue('--bg').trim() || '#050507', mobile });
+    desk = await buildDesk({ mobile });
   } catch (e) {
     fail(e);
     return null;
@@ -93,6 +95,7 @@ export async function createDesk3d(root: HTMLElement) {
     renderer!.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    desk!.fitVignette(camera);
     start = introPose();
     sel = selectPose(camera.aspect);
   };
@@ -225,6 +228,7 @@ export async function createDesk3d(root: HTMLElement) {
         resetStats() { Object.assign(stats, { frames: 0, sum: 0, max: 0 }); },
         seekIntro(t: number) { seekT = t; frame(performance.now()); },
         skip: skipIntro,
+        async addProps(defs: PropDef[]) { await desk!.addProps(defs); wake(); }, // 확인 스크립트가 임시 소품(data URL)을 넣는다. 레포에는 시험 항목이 없다
         project(id: SheetId) { const p = sheets[id].mesh.position.clone().project(camera); return [((p.x + 1) / 2) * view.clientWidth, ((1 - p.y) / 2) * view.clientHeight]; },
       },
     });

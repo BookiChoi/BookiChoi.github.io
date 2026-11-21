@@ -50,12 +50,15 @@ export function fitDist(elev: number, azim: number, aspect: number, frac: number
   return hi;
 }
 
+/** 맞춤 대상: 시트 묶음 + 둘레 fitMarginM(소품 자리)의 상판 높이 사각형(뜬 높이 포함) */
 const groupCorners = (): V3[] => {
   const { paper, blueprint } = sheetLayout();
+  const m = C.camera.select.fitMarginM;
   const y = C.table.height + C.lift.height;
-  const out: V3[] = [];
-  for (const s of [paper, blueprint]) for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.push([s.cx + (sx * s.w) / 2, y, (sz * s.d) / 2]);
-  return out;
+  const x0 = paper.cx - paper.w / 2 - m;
+  const x1 = blueprint.cx + blueprint.w / 2 + m;
+  const z = Math.max(paper.d, blueprint.d) / 2 + m;
+  return [[x0, y, -z], [x1, y, -z], [x0, y, z], [x1, y, z]];
 };
 
 export function selectPose(aspect: number): Pose {
