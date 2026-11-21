@@ -124,6 +124,7 @@ export async function createDesk3d(root: HTMLElement) {
   let lastPose: Pose | null = null;
   let bpSvg: SVGSVGElement | null = null;
   let holdU: number | null = null; // ?debug 캡처용: 이동 진행을 이 값에 멈춘다
+  let fixedPose: Pose | null = null; // ?debug 캡처용: 카메라를 이 포즈에 고정한다
 
   const layout = () => {
     if (band) root.style.setProperty('--band-h', `${band.offsetHeight}px`);
@@ -257,6 +258,7 @@ export async function createDesk3d(root: HTMLElement) {
 
 
   const pose = (now: number): Pose => {
+    if (fixedPose) return fixedPose;
     if (seekT !== null) return introAt(start, sel, seekT);
     if (state === 'wait') return start;
     if (state === 'intro') return introAt(start, sel, (now - introT0) / C.camera.intro.durationMs);
@@ -439,6 +441,11 @@ export async function createDesk3d(root: HTMLElement) {
         get targets() { return targets.map((t) => t.id); },
         setSelectElev(deg: number) { selElev = deg; layout(); frame(performance.now()); },
         projectWorld(x: number, y: number, z: number) { const p = new Vector3(x, y, z).project(camera); return [((p.x + 1) / 2) * view.clientWidth, ((1 - p.y) / 2) * view.clientHeight]; },
+        setPose(p: { azimDeg: number; elevDeg: number; dist: number; target: [number, number, number] } | null) {
+          fixedPose = p && { target: p.target, azim: (p.azimDeg * Math.PI) / 180, elev: (p.elevDeg * Math.PI) / 180, dist: p.dist };
+          frame(performance.now());
+        },
+        setArtFlat(flat: boolean) { desk!.room.setArtFlat(flat); frame(performance.now()); },
         setArtMaterial(k: 'basic' | 'standard') { desk!.room.setArtMaterial(k); frame(performance.now()); },
         setParallax(v: number) { desk!.room.setParallax(v); frame(performance.now()); },
         setHaze(v: number) { desk!.room.setHaze(v); frame(performance.now()); },

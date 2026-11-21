@@ -98,16 +98,19 @@ export const DESK = {
         // repeat: 텍스처 일부만 보여 시차 여유를 둔다, parallax: 카메라 방위·고도에 따라 uv를 옮기는 최대량(±), haze: 유리 앞 흰 판 불투명도(낮 햇빛 번짐)
         view: { src: '/detail/view.webp', srcMobile: '/detail/view-640.webp', fadeMs: 400, repeat: 0.96, parallax: 0.02, haze: 0.1 },
       },
-      // 벽 그림(액자 사진 컷아웃, 원점 = 그림 가운데): x, y 벽 위 위치(m), widthM 폭(높이는 이미지 비율). 벽에서 offset 띄우고 뒤에 흐린 그림자 판.
-      // material: 'basic'(사진에 구운 빛 그대로, color × basicColor) | 'standard'(방 조명을 받음)
+      // 벽 그림: 두께 있는 상자(뒤면이 벽에 닿음, 옆면 = 액자 틀 색) + 앞면 바로 앞(front) 사진 컷아웃 + 벽의 흐린 그림자 판.
+      // 원점 = 그림 가운데, x, y 벽 위 위치(m), widthM 폭(높이는 이미지 비율), depthM 두께. inset: 상자를 사진 실루엣보다 안쪽으로(옆면이 삐져나오지 않게).
+      // sideColor: art-*.webp 테두리 띠(바깥 2px 안쪽부터 6px, 알파 255, 밝기 중앙값 ±15%) 평균 — 레포 밖 ~/tools/shots/m1h-sample.mjs로 잼.
+      // material: 사진 'basic'(사진에 구운 빛 그대로, color × basicColor) | 'standard'(방 조명을 받음)
+      // shadow: 벽 앞 그림자 판. 크기 grow + depthM × depthGrow, 치우침 dx·dy × (1 + depthM × depthShift / |d|) — 두꺼울수록 그림자가 더 떨어져 보이게
       art: {
-        offset: 0.015, material: 'basic' as 'basic' | 'standard', basicColor: 0.95,
-        shadow: { opacity: 0.22, dx: 0.01, dy: -0.014, grow: 0.04 },
+        front: 0.0003, inset: 0.001, material: 'basic' as 'basic' | 'standard', basicColor: 0.95,
+        shadow: { opacity: 0.22, dx: 0.01, dy: -0.014, grow: 0.04, depthGrow: 0.6, depthShift: 0.4 },
         items: [
           // 인트로 시작 화면 오른쪽 위(벽 높이 약 1.68 m 위)는 고정 이전/다음 내비 아래라 그보다 낮게. 아래 끝은 조명(1.13)·책장 위 소품(약 1.38) 위
-          { src: '/detail/art-landscape.webp', x: 0.12, y: 1.52, widthM: 0.55 }, // x −0.155 ~ 0.395(창문 오른쪽 끝 −0.25보다 오른쪽)
-          { src: '/detail/art-portrait.webp', x: 0.62, y: 1.5, widthM: 0.28 }, // 풍경 옆, 조명 위
-          { src: '/detail/art-square.webp', x: 1.08, y: 1.53, widthM: 0.2 }, // 책장 위 액자(1.03)·화분(1.27) 사이 위
+          { src: '/detail/art-landscape.webp', x: 0.12, y: 1.52, widthM: 0.55, depthM: 0.025, sideColor: '#cca985' }, // 오크. x −0.155 ~ 0.395(창문 오른쪽 끝 −0.25보다 오른쪽)
+          { src: '/detail/art-portrait.webp', x: 0.62, y: 1.5, widthM: 0.28, depthM: 0.025, sideColor: '#e9e3d7' }, // 크림. 풍경 옆, 조명 위
+          { src: '/detail/art-square.webp', x: 1.08, y: 1.53, widthM: 0.2, depthM: 0.025, sideColor: '#1a1a1c' }, // 검정. 책장 위 액자(1.03)·화분(1.27) 사이 위
         ],
       },
       // 장식 책장: 책상 오른쪽, 벽에 붙임. 2열 × 3단 큐브, 칸 일부만 책(seed 고정, 글자 없음)

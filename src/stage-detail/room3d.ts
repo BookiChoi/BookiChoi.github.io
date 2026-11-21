@@ -161,26 +161,32 @@ export function buildRoom(scene: Scene, tex: (c: HTMLCanvasElement, o?: { repeat
     opts.onChange();
   });
 
-  // 벽 그림: 컷아웃 판(벽에서 offset) + 뒤 흐린 그림자 판(아래·오른쪽으로 조금)
+  // 벽 그림: 두께 있는 상자(뒤면이 벽, 옆면 = 액자 틀 색, 사진 실루엣보다 inset 안쪽) + 앞면 바로 앞 사진 컷아웃 + 벽의 흐린 그림자 판.
+  // 상자는 그림자를 만들지도 받지도 않는다(벽 그림자 규칙과 같이 그림자는 판으로)
   const A = R.art;
   const shadowTex = tex(blurRect(0.2));
-  const arts: { mesh: Mesh; basic: MeshBasicMaterial; std: MeshStandardMaterial }[] = [];
+  const arts: { mesh: Mesh; box: Mesh; basic: MeshBasicMaterial; std: MeshStandardMaterial; flatZ: number; z: number }[] = [];
   for (const it of A.items) {
     void imageTexture(it.src).then((t) => {
       if (!t) return;
       const img = t.image as HTMLImageElement;
       const h = (it.widthM * img.naturalHeight) / img.naturalWidth;
+      const box = new Mesh(new BoxGeometry(it.widthM - 2 * A.inset, h - 2 * A.inset, it.depthM), new MeshStandardMaterial({ color: it.sideColor, roughness: 0.6 }));
+      box.position.set(it.x, it.y, wallZ + it.depthM / 2);
       const k = A.basicColor;
       const basic = new MeshBasicMaterial({ map: t, color: new Color(k, k, k), alphaTest: 0.5 });
       const std = new MeshStandardMaterial({ map: t, alphaTest: 0.5, roughness: 0.75 });
       const mesh = new Mesh(new PlaneGeometry(it.widthM, h), A.material === 'basic' ? basic : std);
-      mesh.position.set(it.x, it.y, wallZ + A.offset);
-      mesh.receiveShadow = true;
+      const z = wallZ + it.depthM + A.front;
+      mesh.position.set(it.x, it.y, z);
+      const S = A.shadow;
       const g = 1 / (1 - 2 * 0.2); // blurRect(0.2)의 불투명한 가운데가 액자 크기와 같게
-      const sh = new Mesh(new PlaneGeometry((it.widthM + A.shadow.grow) * g, (h + A.shadow.grow) * g), new MeshBasicMaterial({ map: shadowTex, color: 0x000000, transparent: true, opacity: A.shadow.opacity, depthWrite: false }));
-      sh.position.set(it.x + A.shadow.dx, it.y + A.shadow.dy, wallZ + 0.001);
-      scene.add(sh, mesh);
-      arts.push({ mesh, basic, std });
+      const grow = S.grow + it.depthM * S.depthGrow;
+      const shift = 1 + (it.depthM * S.depthShift) / Math.hypot(S.dx, S.dy);
+      const sh = new Mesh(new PlaneGeometry((it.widthM + grow) * g, (h + grow) * g), new MeshBasicMaterial({ map: shadowTex, color: 0x000000, transparent: true, opacity: S.opacity, depthWrite: false }));
+      sh.position.set(it.x + S.dx * shift, it.y + S.dy * shift, wallZ + 0.001);
+      scene.add(sh, box, mesh);
+      arts.push({ mesh, box, basic, std, flatZ: wallZ + 0.015, z });
       opts.onChange();
     });
   }
@@ -285,6 +291,8 @@ export function buildRoom(scene: Scene, tex: (c: HTMLCanvasElement, o?: { repeat
     tick,
     /** ?debug 비교용 */
     setArtMaterial(kind: 'basic' | 'standard') { for (const a of arts) a.mesh.material = kind === 'basic' ? a.basic : a.std; },
+    /** M1g처럼 평면 판(상자 숨김, 사진은 벽 + 1.5 cm) — 전·후 비교 캡처용 */
+    setArtFlat(flat: boolean) { for (const a of arts) { a.box.visible = !flat; a.mesh.position.z = flat ? a.flatZ : a.z; } },
     setParallax(v: number) { parallax = v; lastView = ''; },
     setHaze(v: number) { (haze.material as MeshBasicMaterial).opacity = v; haze.visible = v > 0; },
     dispose() { for (const t of images) t.dispose(); for (const a of arts) { a.basic.dispose(); a.std.dispose(); } },
