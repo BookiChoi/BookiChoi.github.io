@@ -1,0 +1,186 @@
+// 방(three): 뒤 벽 + 걸레받이 + 나무 마루, 뒤 벽 왼쪽 창문(흰 프레임 + 하늘 그라데이션 유리), 오른쪽 책장(판 병합 1메시 + 책 InstancedMesh 1개),
+// 앞쪽 의자(뒤에서 보임). 벽·걸레받이·창문은 그림자를 받기만 한다(castShadow false: 창문 쪽 키라이트가 벽에 막히지 않게)
+import {
+  BoxGeometry, Color, CylinderGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector3,
+  type BufferGeometry, type Material, type Scene, type Texture,
+} from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { DESK } from './desk.config';
+import { canvas2, seeded } from './kit3d';
+import { wallZ } from './rig';
+
+const C = DESK.desk3d;
+const R = C.room;
+
+/** 상자 여러 개(가운데, 크기)를 한 지오메트리로 */
+const boxes = (list: [number, number, number, number, number, number][]): BufferGeometry =>
+  mergeGeometries(list.map(([x, y, z, w, h, d]) => new BoxGeometry(w, h, d).translate(x, y, z)), false)!;
+
+/** 나무 마루(반복): 판 줄 rows개, 판마다 색 차이 + 결, 엇갈린 이음. 가로 끝이 이어지게 그린다 */
+function floorCanvas(): HTMLCanvasElement {
+  const F = R.floor;
+  const n = 1024;
+  const [c, x] = canvas2(n, n);
+  const rows = Math.max(1, Math.round(F.texM / F.plankW));
+  const rh = n / rows;
+  const pl = (F.plankL / F.texM) * n;
+  const rand = seeded(5);
+  const base = new Color(F.color);
+  for (let r = 0; r < rows; r++) {
+    const y = r * rh;
+    const off = rand() * pl;
+    for (let px = -off; px < n; px += pl) {
+      const t = new Color().copy(base).offsetHSL((rand() - 0.5) * 0.015, (rand() - 0.5) * 0.06, (rand() - 0.5) * 0.06);
+      x.fillStyle = `#${t.getHexString()}`;
+      x.fillRect(px, y, pl, rh);
+      if (px < 0) x.fillRect(px + n, y, pl, rh); // 왼쪽으로 넘친 판은 오른쪽 끝에 이어 그린다
+      x.fillStyle = 'rgba(40,25,15,0.35)';
+      x.fillRect(px, y, 2, rh); // 이음
+      if (px < 0) x.fillRect(px + n, y, 2, rh);
+    }
+    for (let i = 0; i < 26; i++) {
+      x.strokeStyle = `rgba(${rand() < 0.5 ? '60,40,25' : '255,240,220'},${0.05 + rand() * 0.07})`;
+      x.lineWidth = 0.5 + rand() * 1.2;
+      const gy = y + 2 + rand() * (rh - 4);
+      x.beginPath();
+      x.moveTo(0, gy);
+      for (let px = 0; px <= n; px += 32) x.lineTo(px, gy + Math.sin((px / n) * Math.PI * 2 * (1 + (i % 3))) * 1.5);
+      x.stroke();
+    }
+    x.fillStyle = 'rgba(40,25,15,0.4)';
+    x.fillRect(0, y, n, 1.5); // 판 사이 줄눈
+  }
+  return c;
+}
+
+/** 아주 약한 회벽 결(반복) */
+function plasterCanvas(color: string): HTMLCanvasElement {
+  const [c, x] = canvas2(512, 512);
+  x.fillStyle = color;
+  x.fillRect(0, 0, 512, 512);
+  const rand = seeded(3);
+  for (let i = 0; i < 6000; i++) {
+    x.fillStyle = `rgba(${rand() < 0.5 ? '255,255,255' : '120,100,80'},${0.03 * rand()})`;
+    x.fillRect(rand() * 512, rand() * 512, 1 + rand() * 2, 1 + rand() * 2);
+  }
+  return c;
+}
+
+/** 창문 유리: 위에서 아래로 하늘 그라데이션(글자·로고 없음) */
+function skyCanvas(): HTMLCanvasElement {
+  const [c, x] = canvas2(64, 256);
+  const g = x.createLinearGradient(0, 0, 0, 256);
+  R.window.sky.forEach((col, i) => g.addColorStop(i / (R.window.sky.length - 1), col));
+  x.fillStyle = g;
+  x.fillRect(0, 0, 64, 256);
+  return c;
+}
+
+export function buildRoom(scene: Scene, tex: (c: HTMLCanvasElement, o?: { repeat?: number }) => Texture, wood: Material) {
+  // 벽·걸레받이·마루
+  const wall = new Mesh(new PlaneGeometry(R.wall.w, R.wall.h), new MeshStandardMaterial({ map: tex(plasterCanvas(R.wall.color), { repeat: 6 }), roughness: 0.95 }));
+  wall.position.set(0, R.wall.h / 2, wallZ);
+  wall.receiveShadow = true;
+  const board = new Mesh(new BoxGeometry(R.wall.w, R.baseboard.h, R.baseboard.thick), new MeshStandardMaterial({ color: R.baseboard.color, roughness: 0.7 }));
+  board.position.set(0, R.baseboard.h / 2, wallZ + R.baseboard.thick / 2);
+  board.receiveShadow = true;
+  const floor = new Mesh(new PlaneGeometry(R.floor.size, R.floor.size), new MeshStandardMaterial({ map: tex(floorCanvas(), { repeat: R.floor.size / R.floor.texM }), roughness: 0.75 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(wall, board, floor);
+
+  // 창문: 프레임(바깥 4변 + 가운데 십자) + 창턱을 한 메시로, 유리는 빛 계산 없는 하늘 판
+  const W = R.window;
+  const cy = W.bottom + W.h / 2;
+  const fz = wallZ + W.depth / 2;
+  const f = W.frame;
+  const frame = new Mesh(
+    boxes([
+      [W.cx, W.bottom + W.h - f / 2, fz, W.w, f, W.depth],
+      [W.cx, W.bottom + f / 2, fz, W.w, f, W.depth],
+      [W.cx - W.w / 2 + f / 2, cy, fz, f, W.h, W.depth],
+      [W.cx + W.w / 2 - f / 2, cy, fz, f, W.h, W.depth],
+      [W.cx, cy, fz, f * 0.5, W.h - 2 * f, W.depth * 0.8],
+      [W.cx, cy + W.h * 0.12, fz, W.w - 2 * f, f * 0.5, W.depth * 0.8],
+      [W.cx, W.bottom - 0.012, wallZ + W.depth * 0.9, W.w + 0.08, 0.024, W.depth * 1.8], // 창턱
+    ]),
+    new MeshStandardMaterial({ color: W.color, roughness: 0.5 }),
+  );
+  frame.receiveShadow = true;
+  const glass = new Mesh(new PlaneGeometry(W.w - 2 * f, W.h - 2 * f), new MeshBasicMaterial({ map: tex(skyCanvas()), fog: false }));
+  glass.position.set(W.cx, cy, wallZ + 0.004);
+  scene.add(frame, glass);
+
+  // 책장: 옆판·칸막이·선반·뒤판을 병합(1메시), 책은 InstancedMesh 1개(인스턴스별 색)
+  const B = R.bookshelf;
+  const t = B.board;
+  const bz = wallZ + 0.005 + B.d / 2;
+  const x1 = B.x0 + B.w;
+  const parts: [number, number, number, number, number, number][] = [];
+  for (let i = 0; i <= B.cols; i++) parts.push([B.x0 + t / 2 + (i * (B.w - t)) / B.cols, B.h / 2, bz, t, B.h, B.d]);
+  for (let j = 0; j <= B.rows; j++) parts.push([(B.x0 + x1) / 2, t / 2 + (j * (B.h - t)) / B.rows, bz, B.w, t, B.d]);
+  parts.push([(B.x0 + x1) / 2, B.h / 2, wallZ + 0.008, B.w, B.h, 0.006]);
+  const shelf = new Mesh(boxes(parts), wood);
+  shelf.castShadow = shelf.receiveShadow = true;
+  scene.add(shelf);
+
+  const rand = seeded(B.seed);
+  const cellW = (B.w - t) / B.cols - t;
+  const cellH = (B.h - t) / B.rows - t;
+  const cells = Array.from({ length: B.cols * B.rows }, (_, i) => i).sort(() => rand() - 0.5).slice(0, B.filled);
+  const books: { p: Vector3; s: Vector3; color: string }[] = [];
+  for (const k of cells) {
+    const cx0 = B.x0 + t + (k % B.cols) * (cellW + t);
+    const cy0 = t + Math.floor(k / B.cols) * (cellH + t);
+    const fill = cellW * (0.45 + rand() * 0.45);
+    for (let x = 0.01; x < fill; ) {
+      const w = 0.018 + rand() * 0.027;
+      const h = Math.min(cellH - 0.02, 0.2 + rand() * 0.12);
+      const d = 0.16 + rand() * 0.06;
+      books.push({ p: new Vector3(cx0 + x + w / 2, cy0 + h / 2, bz + B.d / 2 - 0.02 - d / 2), s: new Vector3(w, h, d), color: B.colors[Math.floor(rand() * B.colors.length)] });
+      x += w + 0.002;
+    }
+  }
+  if (books.length) {
+    const im = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial({ roughness: 0.85 }), books.length);
+    const m = new Matrix4();
+    const q = new Quaternion();
+    const col = new Color();
+    books.forEach((b, i) => {
+      im.setMatrixAt(i, m.compose(b.p, q, b.s));
+      im.setColorAt(i, col.set(b.color));
+    });
+    im.castShadow = im.receiveShadow = true;
+    scene.add(im);
+  }
+
+  // 의자(뒤에서 보임): 좌판 + 등받이(카메라 쪽) + 등받이 기둥 2 + 다리 4. 다리·기둥 지오메트리 하나를 같이 쓴다
+  const H = R.chair;
+  const fabric = new MeshStandardMaterial({ color: H.fabric, roughness: 0.9 });
+  const metal = new MeshStandardMaterial({ color: H.legColor, roughness: 0.5 });
+  const seat = new Mesh(new RoundedBoxGeometry(H.seat, H.seatT, H.seat, 2, 0.012), fabric);
+  seat.position.set(H.x, H.seatY, H.seatZ);
+  const backY = H.seatY + H.seatT / 2 + 0.06 + H.backH / 2;
+  const backZ = H.seatZ + H.seat / 2 - H.backT / 2;
+  const back = new Mesh(new RoundedBoxGeometry(H.seat, H.backH, H.backT, 2, 0.012), fabric);
+  back.position.set(H.x, backY, backZ);
+  const legH = H.seatY - H.seatT / 2;
+  const legGeo = new CylinderGeometry(H.legR, H.legR, 1, 8);
+  const rods: Mesh[] = [];
+  const inset = 0.03;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const leg = new Mesh(legGeo, metal);
+      leg.scale.y = legH;
+      leg.position.set(H.x + sx * (H.seat / 2 - inset), legH / 2, H.seatZ + sz * (H.seat / 2 - inset));
+      rods.push(leg);
+    }
+    const post = new Mesh(legGeo, metal);
+    const ph = backY - H.backH / 2 - (H.seatY + H.seatT / 2);
+    post.scale.y = ph + 0.02;
+    post.position.set(H.x + sx * (H.seat / 2 - inset), H.seatY + H.seatT / 2 + ph / 2, backZ);
+    rods.push(post);
+  }
+  for (const o of [seat, back, ...rods]) { o.castShadow = o.receiveShadow = true; scene.add(o); }
+}

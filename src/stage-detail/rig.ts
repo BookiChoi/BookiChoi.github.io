@@ -50,7 +50,8 @@ export function fitDist(elev: number, azim: number, aspect: number, frac: number
   return hi;
 }
 
-/** 맞춤 대상: 시트 묶음 + 둘레 fitMarginM(소품 자리)의 상판 높이 사각형(뜬 높이 포함) */
+/** 맞춤 대상: 시트 묶음 + 둘레 fitMarginM(소품 자리)의 상판 높이 사각형(뜬 높이 포함) + 벽 위 showWallY 높이 두 점(창문 아래, 책장, 파일꽂이가 화면 위쪽에) */
+export const wallZ = -(C.table.d / 2 + C.room.wall.gap);
 const groupCorners = (): V3[] => {
   const { paper, blueprint } = sheetLayout();
   const m = C.camera.select.fitMarginM;
@@ -58,11 +59,12 @@ const groupCorners = (): V3[] => {
   const x0 = paper.cx - paper.w / 2 - m;
   const x1 = blueprint.cx + blueprint.w / 2 + m;
   const z = Math.max(paper.d, blueprint.d) / 2 + m;
-  return [[x0, y, -z], [x1, y, -z], [x0, y, z], [x1, y, z]];
+  const wy = C.camera.select.showWallY;
+  return [[x0, y, -z], [x1, y, -z], [x0, y, z], [x1, y, z], [x0, wy, wallZ], [x1, wy, wallZ]];
 };
 
-export function selectPose(aspect: number): Pose {
-  const { elevDeg, azimDeg } = C.camera.select;
+export function selectPose(aspect: number, elevDeg: number = C.camera.select.elevDeg): Pose {
+  const { azimDeg } = C.camera.select;
   const elev = rad(elevDeg);
   const azim = rad(azimDeg);
   return { target: [0, C.table.height, 0], elev, azim, dist: fitDist(elev, azim, aspect) };

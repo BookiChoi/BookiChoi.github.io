@@ -36,6 +36,9 @@ const idx = siblings.findIndex((e) => e.id === entry.id);
 const prev = siblings[(idx - 1 + siblings.length) % siblings.length];
 const next = siblings[(idx + 1) % siblings.length];
 const href = (e: (typeof siblings)[number]) => `/${lang}/projects/${e.id.split('/')[0]}/`;
+// 3D 책상 파일꽂이: 현재 프로젝트를 뺀 다른 프로젝트(slug, 제목만). JSON 안 '<'는 이스케이프(</script> 방지)
+const others = siblings.filter((e) => e.id !== entry.id).map((e) => ({ slug: e.id.split('/')[0], title: e.data.title }));
+const othersJson = JSON.stringify(others).replaceAll('<', '\\u003c');
 const meta: [string, string][] = [
   [t.company, data.company],
   [t.dataset, data.dataset],
@@ -67,7 +70,9 @@ const meta: [string, string][] = [
           <div class="desk-label" aria-hidden="true" data-paper={t.deskPaper} data-blueprint={t.deskBlueprint}></div>
           <div class="desk-world">
             <div class="desk-plate">
-              <img class="desk-img" src={DESK.image.src} width={DESK.image.w} height={DESK.image.h} alt="" aria-hidden="true" decoding="async" fetchpriority="high" />
+              {/* src는 3D가 아닐 때(?flat)만 바로 아래 스크립트가 넣는다: 3D 모드에서는 이 사진을 받지 않는다. JS 꺼짐이면 이 사진은 원래 숨어 있다 */}
+              <img class="desk-img" data-src={DESK.image.src} width={DESK.image.w} height={DESK.image.h} alt="" aria-hidden="true" decoding="async" fetchpriority="high" />
+              <script is:inline>(() => { const i = document.currentScript.previousElementSibling; if (!document.documentElement.classList.contains('desk-3d')) i.src = i.dataset.src; })();</script>
               <div class="desk-paper">
                 <header class="detail-hero title-block">
                   <div class="hero-cover">
@@ -116,6 +121,13 @@ const meta: [string, string][] = [
           </div>
           <div class="desk-vignette" aria-hidden="true"></div>
         </div>
+        {/* 3D 파일꽂이의 폴더와 같은 링크(키보드·스크린리더용, 3D 모드에서만 시각적으로 숨김. 포커스가 오면 보인다) */}
+        {others.length > 0 && (
+          <nav class="desk-others" aria-label={t.deskOtherProjects}>
+            {others.map((o) => <a href={`/${lang}/projects/${o.slug}/`} data-slug={o.slug}>{o.title}</a>)}
+          </nav>
+        )}
+        <script type="application/json" id="desk-projects" set:html={othersJson} />
       </div>
 
       <nav class="detail-foot" aria-label={t.projects}>
