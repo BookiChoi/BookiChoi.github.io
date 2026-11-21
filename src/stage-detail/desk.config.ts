@@ -94,9 +94,10 @@ export const DESK = {
       // 창문: 뒤 벽 왼쪽(책상 왼쪽 위 ~ 왼쪽 바깥). 유리는 하늘 그라데이션(빛 계산 없음, 글자 없음)
       window: {
         cx: -0.7, bottom: 0.95, w: 0.9, h: 1.1, frame: 0.05, depth: 0.04, color: '#f7f5f0', sky: ['#bcd7ef', '#e3eef6', '#f6f1e6'] as const,
-        // 창밖 풍경: 로드 전·실패 시에는 sky 그라데이션. 로드되면 fadeMs 동안 크로스페이드. 모바일은 srcMobile(폭 640).
-        // repeat: 텍스처 일부만 보여 시차 여유를 둔다, parallax: 카메라 방위·고도에 따라 uv를 옮기는 최대량(±), haze: 유리 앞 흰 판 불투명도(낮 햇빛 번짐)
-        view: { src: '/detail/view.webp', srcMobile: '/detail/view-640.webp', fadeMs: 400, repeat: 0.96, parallax: 0.02, haze: 0.1 },
+        // 창밖 풍경("포털"): 유리 뒤 distanceM(m)에 폭 widthM(m, 높이는 이미지 비율)의 가상 평면을 두고 카메라에서 유리 너머로 본다.
+        // 로드 전·실패 시에는 sky 그라데이션, 로드되면 fadeMs 동안 크로스페이드. 모바일은 srcMobile(폭 640).
+        // edgeSoft: 이미지 밖(uv 단위)으로 이만큼 넘으면 가장자리 줄을 가장 넓게(±0.3 uv) 흐린다(번진 하늘·땅 색). haze: 유리 앞 흰 판 불투명도(낮 햇빛 번짐)
+        view: { src: '/detail/view.webp', srcMobile: '/detail/view-640.webp', fadeMs: 400, distanceM: 4, widthM: 6, edgeSoft: 0.12, haze: 0.1 }, // D 4·폭 6: 인트로 시작~선택 화면·peek 모두 이미지 안(M1i 측정)
       },
       // 벽 그림: 두께 있는 상자(뒤면이 벽에 닿음, 옆면 = 액자 틀 색) + 앞면 바로 앞(front) 사진 컷아웃 + 벽의 흐린 그림자 판.
       // 원점 = 그림 가운데, x, y 벽 위 위치(m), widthM 폭(높이는 이미지 비율), depthM 두께. inset: 상자를 사진 실루엣보다 안쪽으로(옆면이 삐져나오지 않게).

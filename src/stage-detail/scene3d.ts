@@ -324,7 +324,6 @@ export async function createDesk3d(root: HTMLElement) {
 
     const p = pose(now);
     lastPose = p;
-    desk!.room.updateView(p); // 창밖 시차(포즈가 바뀐 프레임에서만)
     if (desk!.room.tick(now)) busy = true; // 창밖 크로스페이드 중
     if (tween && now - tween.t0 >= tween.ms) { const done = tween.done; tween = null; done(); }
     camera.position.set(...camPos(p));
@@ -447,7 +446,8 @@ export async function createDesk3d(root: HTMLElement) {
         },
         setArtFlat(flat: boolean) { desk!.room.setArtFlat(flat); frame(performance.now()); },
         setArtMaterial(k: 'basic' | 'standard') { desk!.room.setArtMaterial(k); frame(performance.now()); },
-        setParallax(v: number) { desk!.room.setParallax(v); frame(performance.now()); },
+        setView(o: { distanceM?: number; widthM?: number }) { desk!.room.setView(o); frame(performance.now()); },
+        viewOutside() { return desk!.room.viewOutside(camera); },
         setHaze(v: number) { desk!.room.setHaze(v); frame(performance.now()); },
         setIntroBack(m: number) { introBack = m; layout(); frame(performance.now()); },
         get rack() { return { drawn: desk!.rack.drawn, others: others.length }; },

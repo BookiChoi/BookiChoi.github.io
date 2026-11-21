@@ -1,15 +1,15 @@
 // 방(three): 뒤 벽 + 걸레받이 + 나무 마루, 뒤 벽 왼쪽 창문(흰 프레임 + 하늘 그라데이션 유리), 오른쪽 책장(프레임 병합 1메시 + 뒷판 + 책 InstancedMesh 1개),
-// 앞쪽 의자(뒤에서 보임), 창밖 풍경(이미지, 시차·헤이즈), 벽 그림 3점(컷아웃 + 흐린 그림자 판). 책장 프레임은 오프화이트 도장, 안쪽 뒷판만 라이트 오크. 벽·걸레받이·창문은 그림자를 받기만 한다(castShadow false: 창문 쪽 키라이트가 벽에 막히지 않게)
+// 앞쪽 의자(뒤에서 보임), 창밖 풍경(포털 셰이더, 헤이즈), 벽 그림 3점(컷아웃 + 흐린 그림자 판). 책장 프레임은 오프화이트 도장, 안쪽 뒷판만 라이트 오크. 벽·걸레받이·창문은 그림자를 받기만 한다(castShadow false: 창문 쪽 키라이트가 벽에 막히지 않게)
 import {
-  BoxGeometry, Color, CylinderGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, SRGBColorSpace,
-  Texture, Vector3, type BufferGeometry, type Material, type Scene,
+  BoxGeometry, ClampToEdgeWrapping, Color, CylinderGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion,
+  ShaderMaterial, SRGBColorSpace, Texture, Vector2, Vector3, type BufferGeometry, type Material, type PerspectiveCamera, type Scene,
 } from 'three';
 import { blurRect } from '../stage/covers';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DESK } from './desk.config';
 import { canvas2, loadImage, seeded } from './kit3d';
-import { wallZ, type Pose } from './rig';
+import { wallZ } from './rig';
 
 const C = DESK.desk3d;
 const R = C.room;
@@ -128,36 +128,72 @@ export function buildRoom(scene: Scene, tex: (c: HTMLCanvasElement, o?: { repeat
   glass.position.set(W.cx, cy, wallZ + 0.004);
   scene.add(frame, glass);
 
-  // 창밖 풍경: 그라데이션 유리 바로 앞 판에 이미지(조명 영향 없음). 로드되면 크로스페이드, 실패하면 그라데이션 그대로.
-  // 시차: 텍스처의 일부(repeat)만 보이고, 카메라 방위·고도에 따라 offset을 ±parallax 안에서 옮긴다(포즈가 바뀐 프레임에서만)
+  // 창밖 풍경("포털"): 유리 앞 판의 셰이더가 카메라 → 유리 위 점 시선을 유리 뒤 distanceM의 가상 평면(폭 widthM, 이미지 비율)과 만나게 해 uv를 얻는다.
+  // 그래서 카메라가 옆으로 가면 풍경이 창틀에 대해 밀리고, 가까이 가면 더 넓게 보인다. 카메라 위치는 three 기본 uniform(cameraPosition)이라 갱신 코드가 없다.
+  // 로드 전·실패 시에는 그라데이션 유리, 로드되면 uOpacity 크로스페이드. 이미지 밖(uv가 0..1을 넘음)은 가장자리 줄을 넘은 만큼 넓게 흐려
+  // 늘어난 줄무늬 대신 하늘·땅 색이 번져 이어진다(보통 동선의 포즈에서는 이미지 밖이 보이지 않게 widthM·distanceM을 정했다)
   const V = W.view;
   const glassW = W.w - 2 * f;
   const glassH = W.h - 2 * f;
-  const viewMat = new MeshBasicMaterial({ transparent: true, opacity: 0, fog: false });
+  const viewZ = wallZ + 0.0045;
+  const viewMat = new ShaderMaterial({
+    uniforms: {
+      uMap: { value: null },
+      uOpacity: { value: 0 },
+      uCenter: { value: new Vector3(W.cx, cy, viewZ) },
+      uDist: { value: V.distanceM },
+      uSize: { value: new Vector2(V.widthM, V.widthM) },
+      uSoft: { value: V.edgeSoft },
+    },
+    vertexShader: `varying vec3 vWorld;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWorld = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+    fragmentShader: `uniform sampler2D uMap;
+uniform float uOpacity, uDist, uSoft;
+uniform vec3 uCenter;
+uniform vec2 uSize;
+varying vec3 vWorld;
+void main() {
+  vec3 d = vWorld - cameraPosition;
+  float t = (uCenter.z - uDist - cameraPosition.z) / d.z; // 유리 뒤 가상 평면(z = 유리 − D)까지
+  vec2 uv = (cameraPosition.xy + d.xy * t - uCenter.xy) / uSize + 0.5;
+  float ox = max(-uv.x, uv.x - 1.0);
+  float oy = max(-uv.y, uv.y - 1.0);
+  vec2 cu = clamp(uv, 0.0, 1.0);
+  // 이미지 밖: 가장자리 줄을 그대로 늘리면 줄무늬가 되므로, 넘은 쪽과 수직 방향으로 넘은 만큼 넓게 9탭 평균(하늘·땅 색이 번져 이어진다)
+  vec2 ax = ox > oy ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
+  float r = 0.3 * smoothstep(0.0, uSoft, max(ox, oy));
+  vec3 c = vec3(0.0);
+  for (int i = -4; i <= 4; i++) c += texture2D(uMap, clamp(cu + ax * (float(i) * r / 4.0), 0.0, 1.0)).rgb;
+  c /= 9.0;
+  gl_FragColor = vec4(c, uOpacity);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+    transparent: true,
+  });
   const view = new Mesh(new PlaneGeometry(glassW, glassH), viewMat);
-  view.position.set(W.cx, cy, wallZ + 0.0045);
+  view.position.set(W.cx, cy, viewZ);
   view.visible = false;
   const haze = new Mesh(new PlaneGeometry(glassW, glassH), new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: V.haze, fog: false, depthWrite: false }));
   haze.position.set(W.cx, cy, wallZ + 0.005);
   haze.visible = V.haze > 0;
   scene.add(view, haze);
   let viewFade: { t0: number } | null = null;
-  let parallax: number = V.parallax;
-  let lastView = '';
+  let viewAspect = 1;
   void imageTexture(opts.mobile ? V.srcMobile : V.src).then((t) => {
     if (!t) return;
     const img = t.image as HTMLImageElement;
-    const ia = img.naturalWidth / img.naturalHeight;
-    // 이미지를 유리 비율로 cover 한 뒤 repeat만큼만 보인다(나머지가 시차 여유)
-    const rx = V.repeat * Math.min(1, glassW / glassH / ia);
-    const ry = V.repeat * Math.min(1, ia / (glassW / glassH));
-    t.repeat.set(rx, ry);
-    t.offset.set((1 - rx) / 2, (1 - ry) / 2);
-    viewMat.map = t;
-    viewMat.needsUpdate = true;
+    viewAspect = img.naturalWidth / img.naturalHeight;
+    t.wrapS = t.wrapT = ClampToEdgeWrapping;
+    const u = viewMat.uniforms;
+    u.uMap.value = t;
+    u.uSize.value.set(V.widthM, V.widthM / viewAspect);
     view.visible = true;
     viewFade = { t0: performance.now() };
-    lastView = '';
     opts.onChange();
   });
 
@@ -191,23 +227,33 @@ export function buildRoom(scene: Scene, tex: (c: HTMLCanvasElement, o?: { repeat
     });
   }
 
-  /** 창밖 시차: 포즈가 바뀐 프레임에서만 offset 갱신 */
-  const updateView = (p: Pose) => {
-    const m = viewMat.map;
-    if (!m) return;
-    const key = `${p.azim.toFixed(4)},${p.elev.toFixed(4)},${parallax}`;
-    if (key === lastView) return;
-    lastView = key;
-    const cl = (v: number) => Math.max(-1, Math.min(1, v));
-    const dx = cl(p.azim / (Math.PI / 12)) * parallax; // 방위 ±15° → ±parallax
-    const dy = cl((p.elev - Math.PI / 6) / (Math.PI / 6)) * parallax; // 고도 30° 기준 ±30°
-    m.offset.set((1 - m.repeat.x) / 2 - dx, (1 - m.repeat.y) / 2 + dy);
+  /** ?debug 확인용: 지금 카메라에서 유리(화면 안 부분) 위 40×50 격자점 중 이미지 밖(uv가 0..1 밖)인 비율. 셰이더와 같은 식. 유리가 화면에 없으면 null */
+  const viewOutside = (camera: PerspectiveCamera) => {
+    const u = viewMat.uniforms;
+    const cam = camera.position;
+    let all = 0;
+    let out = 0;
+    const r = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }; // 보이는 유리가 덮는 uv 범위
+    const p = new Vector3();
+    for (let j = 0; j < 50; j++) for (let i = 0; i < 40; i++) {
+      p.set(W.cx - glassW / 2 + ((i + 0.5) * glassW) / 40, cy - glassH / 2 + ((j + 0.5) * glassH) / 50, viewZ);
+      const n = p.clone().project(camera);
+      if (Math.abs(n.x) > 1 || Math.abs(n.y) > 1 || n.z > 1) continue;
+      all++;
+      const t = (viewZ - u.uDist.value - cam.z) / (p.z - cam.z);
+      const ux = (cam.x + (p.x - cam.x) * t - W.cx) / u.uSize.value.x + 0.5;
+      const uy = (cam.y + (p.y - cam.y) * t - cy) / u.uSize.value.y + 0.5;
+      if (ux < 0 || ux > 1 || uy < 0 || uy > 1) out++;
+      r.x0 = Math.min(r.x0, ux); r.x1 = Math.max(r.x1, ux); r.y0 = Math.min(r.y0, uy); r.y1 = Math.max(r.y1, uy);
+    }
+    const f = (v: number) => +v.toFixed(3);
+    return all ? { outside: f(out / all), visiblePts: all, uv: [f(r.x0), f(r.x1), f(r.y0), f(r.y1)] } : null;
   };
   /** 창밖 크로스페이드 진행(진행 중이면 true = 렌더 계속) */
   const tick = (now: number) => {
     if (!viewFade) return false;
     const u = Math.min(1, (now - viewFade.t0) / V.fadeMs);
-    viewMat.opacity = u;
+    viewMat.uniforms.uOpacity.value = u;
     if (u >= 1) { viewFade = null; glass.visible = false; return false; } // 다 보이면 그라데이션 판은 끈다
     return true;
   };
@@ -287,13 +333,18 @@ export function buildRoom(scene: Scene, tex: (c: HTMLCanvasElement, o?: { repeat
   for (const o of [seat, back, ...rods]) { o.castShadow = o.receiveShadow = true; scene.add(o); }
 
   return {
-    updateView,
     tick,
+    viewOutside,
+    /** ?debug 비교용: 가상 평면 거리·폭(m) */
+    setView(o: { distanceM?: number; widthM?: number }) {
+      const u = viewMat.uniforms;
+      if (o.distanceM !== undefined) u.uDist.value = o.distanceM;
+      if (o.widthM !== undefined) u.uSize.value.set(o.widthM, o.widthM / viewAspect);
+    },
     /** ?debug 비교용 */
     setArtMaterial(kind: 'basic' | 'standard') { for (const a of arts) a.mesh.material = kind === 'basic' ? a.basic : a.std; },
     /** M1g처럼 평면 판(상자 숨김, 사진은 벽 + 1.5 cm) — 전·후 비교 캡처용 */
     setArtFlat(flat: boolean) { for (const a of arts) { a.box.visible = !flat; a.mesh.position.z = flat ? a.flatZ : a.z; } },
-    setParallax(v: number) { parallax = v; lastView = ''; },
     setHaze(v: number) { (haze.material as MeshBasicMaterial).opacity = v; haze.visible = v > 0; },
     dispose() { for (const t of images) t.dispose(); for (const a of arts) { a.basic.dispose(); a.std.dispose(); } },
   };
