@@ -2,16 +2,16 @@
 // + 책상 위 물건(연필, 메모장) + 파일꽂이(rack3d) + 소품 판(props, src null이면 건너뜀) + 창문 쪽 키라이트·환경광·벽의 빛 면(선택)·비네트.
 // 숫자는 desk.config.ts desk3d. 동적 import되는 3D 청크 안에서만 쓰인다(상세 진입 청크에 three가 들어가지 않게)
 import {
-  AdditiveBlending, BoxGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial,
-  MeshDepthMaterial, MeshStandardMaterial, PlaneGeometry, RGBADepthPacking, Scene, SphereGeometry, Vector3,
-  type Material, type PerspectiveCamera, type Texture,
+  AdditiveBlending, Box3, BoxGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial,
+  MeshStandardMaterial, PlaneGeometry, Scene, SphereGeometry, Vector3, type Material, type PerspectiveCamera, type Texture,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { blurRect, texture } from '../stage/covers';
-import { DESK, type PropDef } from './desk.config';
+import { DESK } from './desk.config';
 import { canvas2, coverCrop, loadImage, seeded, softShape, type Target } from './kit3d';
+import { buildProps } from './props3d';
 import { buildRack, type OtherProject } from './rack3d';
-import { camPos, selectPose, sheetLayout, wallZ } from './rig';
+import { sheetLayout, wallZ } from './rig';
 import { buildRoom } from './room3d';
 
 const C = DESK.desk3d;
@@ -119,7 +119,7 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[] 
   const legMat = wood(woodC((T.height - T.thick) / T.leg, { cx: 0.2, cy: 0.5, scale: 0.6 }, true));
   const D = T.drawers;
   const drawerMat = wood(woodC(D.frontW / D.frontH, { cx: 0.7, cy: 0.4, scale: 0.35 }), D.tint);
-  const shelfMat = wood(woodC(1, { cx: 0.5, cy: 0.6, scale: 0.6 }), D.tint);
+  const shelfBackMat = wood(woodC(1, { cx: 0.5, cy: 0.6, scale: 0.6 }), C.room.bookshelf.backTint); // 책장 안쪽 뒷판: 라이트 오크
 
   const top = new Mesh(new RoundedBoxGeometry(T.w, T.thick, T.d, 2, T.radius), topMat);
   top.position.y = topY - T.thick / 2;
@@ -151,7 +151,7 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[] 
     for (const o of [f, k]) { o.castShadow = o.receiveShadow = true; scene.add(o); }
   }
 
-  buildRoom(scene, tex, shelfMat);
+  buildRoom(scene, tex, shelfBackMat);
 
   // 시트: 매우 얇은 분할 상자(약한 말림). 윗면(+y)에 canvas 질감(이미지 위쪽 = 먼 쪽 −z)
   const lay = sheetLayout();
@@ -210,7 +210,8 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[] 
   scene.add(memo);
 
   // 파일꽂이(다른 프로젝트 폴더)
-  targets.push(...buildRack(scene, tex, opts.others));
+  const rack = buildRack(scene, tex, opts.others);
+  targets.push(...rack.targets);
 
   // 조명: 창문 쪽(왼쪽 위 뒤) 키라이트(그림자: 책상·책장·의자·폴더 → 바닥·벽) + 따뜻한 환경광
   scene.add(new HemisphereLight(C.light.hemi.sky, C.light.hemi.ground, C.light.hemi.intensity));
@@ -259,45 +260,20 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[] 
   vignette.frustumCulled = false;
   const VD = 0.06; // 카메라 near(0.05) 바로 뒤
 
-  // 소품: src가 null이면 요청 없이 건너뛴다. 로드 실패도 조용히 건너뛴다(에셋 도착 전). upright·floor는 선택 화면 카메라(가로 화면 기준)를 한 번만 향한다
-  const selCam = camPos(selectPose(16 / 10));
-  const addProps = async (defs: readonly PropDef[]) => {
-    for (const p of defs) {
-      if (!p.src) continue;
-      let im: HTMLImageElement;
-      try { im = await loadImage(p.src); } catch { continue; }
-      const map = tex(coverCrop(im, im.naturalWidth / im.naturalHeight, 1024));
-      const h = (p.widthM * im.naturalHeight) / im.naturalWidth;
-      const g = new Group();
-      const mesh = new Mesh(new PlaneGeometry(p.widthM, h), new MeshStandardMaterial({ map, transparent: true, alphaTest: 0.5, roughness: 0.8 }));
-      const rot = (p.rotationDeg * Math.PI) / 180;
-      if (p.kind === 'flat') {
-        mesh.rotation.x = -Math.PI / 2;
-        g.position.set(p.x, (p.baseY ?? topY) + 0.0005, p.z);
-        g.rotation.y = rot;
-        if (p.shadow) { const s = contact(p.widthM, h, 0.25); s.position.y = -0.0003; g.add(s); }
-      } else {
-        mesh.position.y = h / 2;
-        g.position.set(p.x, p.baseY ?? (p.kind === 'floor' ? 0 : topY), p.z);
-        g.rotation.y = Math.atan2(selCam[0] - p.x, selCam[2] - p.z) + rot;
-        if (p.shadow) {
-          mesh.castShadow = true;
-          mesh.customDepthMaterial = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, map, alphaTest: 0.5 }); // 알파 모양대로 그림자
-          const s = contact(p.widthM * 0.9, p.widthM * 0.3, 0.3);
-          s.position.y = 0.0003;
-          g.add(s);
-        }
-      }
-      g.add(mesh);
-      scene.add(g);
-    }
-  };
-  await addProps(C.props);
+  // 소품(절차적 3D): 머그, 연필꽂이, 조명, 책 더미, 액자, 화분. hover·클릭 대상이 아니다
+  const props = buildProps(scene, tex);
 
   return {
     scene,
     targets,
-    addProps,
+    rack,
+    /** ?debug 확인용: 소품·폴더 밑면 y와 놓인 면의 차이(m). 폴더는 상판 기준 */
+    grounding() {
+      const out: Record<string, number> = {};
+      for (const p of props) out[p.name] = new Box3().setFromObject(p.group).min.y - p.base;
+      for (const t of rack.targets) out[t.id] = new Box3().setFromObject(t.mesh).min.y - topY;
+      return out;
+    },
     /** 비네트 판을 카메라에 붙이고 화면 크기에 맞춘다(resize마다) */
     fitVignette(camera: PerspectiveCamera) {
       if (vignette.parent !== camera) { camera.add(vignette); scene.add(camera); }

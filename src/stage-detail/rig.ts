@@ -70,11 +70,11 @@ export function selectPose(aspect: number, elevDeg: number = C.camera.select.ele
   return { target: [0, C.table.height, 0], elev, azim, dist: fitDist(elev, azim, aspect) };
 }
 
-/** 인트로 시작: 사람 눈높이 eyeY, 책상 가운데에서 back만큼 떨어진 곳 */
-export function introPose(): Pose {
-  const { eyeY, back, azimDeg } = C.camera.intro;
-  const h = eyeY - C.table.height;
-  return { target: [0, C.table.height, 0], elev: Math.atan2(h, back), azim: rad(azimDeg), dist: Math.hypot(h, back) };
+/** 인트로 시작: 눈높이 eyeY, 책상 가운데에서 back만큼 앞, 시선은 높이 targetY(창문까지 보이게). back은 ?debug 비교용으로 덮어쓸 수 있다 */
+export function introPose(back: number = C.camera.intro.back): Pose {
+  const { eyeY, targetY, azimDeg } = C.camera.intro;
+  const h = eyeY - targetY;
+  return { target: [0, targetY, 0], elev: Math.atan2(h, back), azim: rad(azimDeg), dist: Math.hypot(h, back) };
 }
 
 /** 인트로 보간. 거리는 로그 공간(가까워지는 속도가 일정하게 보이게) */

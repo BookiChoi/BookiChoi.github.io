@@ -2,12 +2,12 @@
 // 쓰는 곳: [slug].astro(첫 렌더용 CSS 변수), camera.ts, scene.ts, blueprint.ts. WebGL 없음(CSS transform, SVG).
 
 /**
- * 소품 하나. x, z: 상판 가운데 기준 위치(m, floor는 바닥 위 같은 좌표), widthM: 판 폭(높이는 이미지 비율).
+ * 소품 하나. x, z: 상판 가운데 기준 위치(m, floor는 바닥 위 같은 좌표), heightM(실제 높이) 또는 widthM(판 폭) 하나로 크기를 정하고 나머지는 이미지 비율.
  * flat: 상판 위에 눕는다(rotationDeg = y축 회전). upright: 상판 위에 서고 선택 화면 카메라 쪽을 한 번만 향한다(+ rotationDeg).
  * floor: 바닥에 선다(방향 규칙은 upright와 같음). shadow: 그림자(upright·floor는 그림자 지도 + 밑동 접촉 그림자, flat은 접촉 그림자).
  * src: null이면 요청 없이 건너뛴다(에셋이 오면 '/detail/props/….webp'만 채운다). baseY: 상판·바닥이 아닌 높이에 놓을 때(책장 위 등)
  */
-export interface PropDef { name: string; src: string | null; kind: 'flat' | 'upright' | 'floor'; x: number; z: number; widthM: number; rotationDeg: number; shadow: boolean; baseY?: number }
+export interface PropDef { name: string; src: string | null; kind: 'flat' | 'upright' | 'floor'; x: number; z: number; widthM?: number; heightM?: number; rotationDeg: number; shadow: boolean; baseY?: number }
 
 /** 사진 폭·높이 대비 비율(0..1) */
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
@@ -85,20 +85,32 @@ export const DESK = {
     },
     // 방: 뒤 벽(창문) + 걸레받이 + 나무 마루 + 오른쪽 책장 + 앞쪽 의자. 안개·배경도 따뜻한 벽 계열이라 검은 허공이 생기지 않는다
     room: {
-      wall: { gap: 0.02, w: 8, h: 2.8, color: '#efe8dc' }, // gap: 상판 뒤 모서리와 벽 사이(벽에 붙인 책상)
-      baseboard: { h: 0.08, thick: 0.015, color: '#ddd3c4' },
+      // glow: 벽 자체 밝기(emissive 세기). 키라이트가 창문 쪽(뒤)에서 와서 앞을 향한 벽면은 환경광만 받아 회베이지로 가라앉기 때문
+      wall: { gap: 0.02, w: 8, h: 2.8, color: '#f3eee6', glow: 0.35 }, // gap: 상판 뒤 모서리와 벽 사이(벽에 붙인 책상)
+      baseboard: { h: 0.08, thick: 0.015, color: '#f8f6f2' },
       floor: { size: 12, color: '#a88a6a', plankW: 0.14, plankL: 1.2, texM: 2.4 }, // texM: 바닥 질감 한 장이 덮는 크기(m, 반복)
       fog: { color: '#e9e0d2', near: 5, far: 13 },
       vignette: { max: 0.25, color: '#3a2c20' }, // 화면 가장자리 부드러운 어둠(카메라에 붙인 판)
       // 창문: 뒤 벽 왼쪽(책상 왼쪽 위 ~ 왼쪽 바깥). 유리는 하늘 그라데이션(빛 계산 없음, 글자 없음)
       window: { cx: -0.7, bottom: 0.95, w: 0.9, h: 1.1, frame: 0.05, depth: 0.04, color: '#f7f5f0', sky: ['#bcd7ef', '#e3eef6', '#f6f1e6'] as const },
       // 장식 책장: 책상 오른쪽, 벽에 붙임. 2열 × 3단 큐브, 칸 일부만 책(seed 고정, 글자 없음)
-      bookshelf: { x0: 0.64, w: 0.8, h: 1.2, d: 0.3, cols: 2, rows: 3, board: 0.018, filled: 4, seed: 9, colors: ['#7d8c7a', '#a5856a', '#6f7c8f', '#b9a78b', '#8e6f6f', '#5f6b63'] as const },
+      // paint: 프레임(오프화이트 도장), backTint: 안쪽 뒷판(라이트 오크 = 상판 사진 × 밝은 색)
+      bookshelf: { x0: 0.64, w: 0.8, h: 1.2, d: 0.3, cols: 2, rows: 3, board: 0.018, filled: 4, seed: 9, paint: '#ece7dd', backTint: '#f3ebdf', colors: ['#7d8c7a', '#a5856a', '#6f7c8f', '#b9a78b', '#8e6f6f', '#5f6b63'] as const },
       // 의자(뒤에서 보임): 좌판 가운데 z = seatZ. 좌판 앞끝(seatZ − seat/2)이 상판 앞 모서리(d/2)보다 안쪽 = 책상 밑으로 조금 밀어 넣음
-      chair: { x: 0, seatZ: 0.52, seatY: 0.46, seat: 0.44, seatT: 0.05, backH: 0.42, backT: 0.04, legR: 0.012, fabric: '#7b8794', legColor: '#4a4038' },
+      chair: { x: 0, seatZ: 0.52, seatY: 0.46, seat: 0.44, seatT: 0.05, backH: 0.42, backT: 0.04, legR: 0.012, fabric: '#c9bba3', legColor: '#6a5a48' }, // 귀리색 천(역광이어도 등받이가 죽지 않게 밝은 톤)
     },
-    // 프로젝트 파일꽂이: 상판 뒤 왼쪽 낮은 계단식 트레이에 다른 프로젝트 폴더를 앞뒤로 세워 꽂는다(뒤로 갈수록 step만큼 높게)
-    rack: { cx: -0.42, cz: -0.25, w: 0.3, d: 0.16, h: 0.06, step: 0.05, folderW: 0.2, tiltDeg: 12, liftM: 0.03, color: '#b89b7a' },
+    // 프로젝트 폴더 줄: 책상 뒤 벽을 따라 "현재 프로젝트를 뺀 다른 프로젝트" 폴더를 등(spine)이 카메라(+z) 쪽으로 오게 한 줄로 세운다.
+    // 왼쪽 끝 x0에 L자 북엔드, 오른쪽으로 gap 간격. 다음 폴더가 x1(청사진 뒤 끝 무렵)을 넘으면 멈춘다(계산상 cap ≈ (x1 − x0) / 평균 두께 = 12).
+    // 그보다 많은 프로젝트는 3D에 그리지 않는다(숨긴 nav의 <a> 링크에는 항상 전부 있다).
+    // 깊이: 뒤 끝 = 상판 뒤 모서리 + backGap, 앞 끝 = 뒤 끝 + depth(시트 뒤 끝 −0.1485보다 1cm 넘게 뒤)
+    rack: {
+      x0: -0.55, x1: -0.05, backGap: 0.02, depth: 0.17, gap: 0.002,
+      thick: [0.035, 0.045] as const, height: [0.29, 0.31] as const, // slug seed로 이 범위 안에서 조금씩 다르게
+      tiltEvery: 3, tiltDeg: [1, 3] as const, // 대략 tiltEvery권마다 하나를 1~3° 기울인다(아래 모서리 축)
+      bookend: { t: 0.004, h: 0.12, foot: 0.04, color: '#9c958c' }, // L자 북엔드(무광 웜그레이): 세운 판 높이 h, 바닥 판 길이 foot(줄 바깥 왼쪽으로, 상판 왼쪽 모서리 −0.6 안)
+      spine: { sat: 0.28, light: 0.46, side: 0.82 }, // 등 색 hsl(coverHue, sat, light), 윗면·옆면은 그 밝기 × side
+      liftM: 0.03, pullM: 0.02, // hover: 위로 liftM, 카메라 쪽(+z)으로 pullM
+    },
     light: {
       // 키라이트: 창문 쪽(왼쪽 위 뒤). 상판 사진에 구운 빛과 같은 쪽. z를 −0.45로 얕게 두어 앞면(서랍, 의자 등받이, 폴더 표지, 책장 안)이 어둡지 않게
       key: { dir: [-1.2, 2.0, -0.45] as const, color: '#fff2e0', intensity: 2.6 },
@@ -112,22 +124,22 @@ export const DESK = {
     camera: {
       fov: 35,
       // 인트로: 사람 눈높이(바닥 1.6m)에서 책상 앞 3.2m → 고도 atan(0.85 / 3.2) ≈ 15°. 벽·창문·책장·책상·의자가 한 화면에. 약 4초 동안 select로
-      intro: { eyeY: 1.6, back: 3.2, azimDeg: -10, durationMs: 4000, ease: 'inOutCubic' as const },
+      intro: { eyeY: 1.6, back: 2.7, targetY: 1.0, azimDeg: -10, durationMs: 4000, ease: 'inOutCubic' as const }, // targetY: 시작 시선 높이(창문 위 끝 2.05m가 잘리지 않게)
       // 선택 화면: 고도 45~70°. 시트 묶음 + 둘레 fitMarginM과 벽 위 showWallY 높이 두 점이 화면 폭(세로 화면은 높이도)의 fitFrac 안에 들어오는 거리
       select: { elevDeg: 50, azimDeg: 0, fitFrac: 0.95, fitMarginM: 0.12, showWallY: 1.1 },
     },
     lift: { height: 0.012, ms: 200, ease: 'outCubic' as const, shadowGrow: 0.18, shadowGain: 0.35 }, // 호버 뜸(150~250ms), 뜰수록 그림자가 커지고 진해진다
     // 기웃거림(선택 화면, 마우스만): 포인터 위치 × 진폭만큼 카메라 각도를 옮기고 지수 감쇠로 따라간다. 놓으면 0으로
     peek: { azimDeg: 2.5, elevDeg: 1.6, follow: 5, settle: 0.002 }, // follow: 초당 감쇠 계수, settle: 이 각도(도) 안이면 멈춘 것으로 본다
-    // 소품 자리. 에셋이 오면 src만 '/detail/props/….webp'로 채운다(알파 있는 PNG/WebP 한 장 = 판 하나). null이면 건너뛴다
+    // 소품(절차적 3D, props3d.ts가 name으로 골라 만든다). 위치·높이만 여기서 정한다. src·kind는 예전 사진 판 슬롯과 같은 모양을 남겨 둔 것(지금은 쓰지 않음).
+    // 액자는 폴더 줄(x −0.55 ~ −0.05)과 겹쳐 책장 위로 옮겼다
     props: [
-      { name: 'lamp', src: null, kind: 'upright', x: 0.42, z: -0.24, widthM: 0.28, rotationDeg: 0, shadow: true },
-      { name: 'plant', src: null, kind: 'upright', x: 1.04, z: -0.22, widthM: 0.3, rotationDeg: 0, shadow: true, baseY: 1.2 },
-      { name: 'pencil-cup', src: null, kind: 'upright', x: 0.53, z: -0.08, widthM: 0.08, rotationDeg: 0, shadow: true },
-      { name: 'mug', src: null, kind: 'upright', x: 0.55, z: 0.26, widthM: 0.1, rotationDeg: 0, shadow: true },
-      { name: 'frame', src: null, kind: 'upright', x: -0.15, z: -0.28, widthM: 0.13, rotationDeg: 0, shadow: true },
-      { name: 'books', src: null, kind: 'upright', x: 0.15, z: -0.27, widthM: 0.18, rotationDeg: 0, shadow: true },
-      { name: 'phone', src: null, kind: 'flat', x: -0.5, z: 0.27, widthM: 0.08, rotationDeg: -12, shadow: true },
+      { name: 'lamp', src: null, kind: 'upright', x: 0.48, z: -0.27, heightM: 0.38, rotationDeg: -25, shadow: true },
+      { name: 'books', src: null, kind: 'upright', x: 0.82, z: -0.2, heightM: 0.11, rotationDeg: 6, shadow: true, baseY: 1.2 },
+      { name: 'frame', src: null, kind: 'upright', x: 1.03, z: -0.24, heightM: 0.18, rotationDeg: -8, shadow: true, baseY: 1.2 },
+      { name: 'plant', src: null, kind: 'upright', x: 1.27, z: -0.2, heightM: 0.18, rotationDeg: 0, shadow: true, baseY: 1.2 },
+      { name: 'pencil-cup', src: null, kind: 'upright', x: 0.42, z: 0.27, heightM: 0.1, rotationDeg: 0, shadow: true },
+      { name: 'mug', src: null, kind: 'upright', x: 0.535, z: 0.25, heightM: 0.09, rotationDeg: 200, shadow: true },
     ] as PropDef[],
   },
 } as const;

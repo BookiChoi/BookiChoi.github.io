@@ -36,8 +36,8 @@ const idx = siblings.findIndex((e) => e.id === entry.id);
 const prev = siblings[(idx - 1 + siblings.length) % siblings.length];
 const next = siblings[(idx + 1) % siblings.length];
 const href = (e: (typeof siblings)[number]) => `/${lang}/projects/${e.id.split('/')[0]}/`;
-// 3D 책상 파일꽂이: 현재 프로젝트를 뺀 다른 프로젝트(slug, 제목만). JSON 안 '<'는 이스케이프(</script> 방지)
-const others = siblings.filter((e) => e.id !== entry.id).map((e) => ({ slug: e.id.split('/')[0], title: e.data.title }));
+// 3D 책상 파일꽂이: 현재 프로젝트를 뺀 다른 프로젝트(slug, 제목, 표지 hue만). JSON 안 '<'는 이스케이프(</script> 방지)
+const others = siblings.filter((e) => e.id !== entry.id).map((e) => ({ slug: e.id.split('/')[0], title: e.data.title, hue: e.data.coverHue }));
 const othersJson = JSON.stringify(others).replaceAll('<', '\\u003c');
 const meta: [string, string][] = [
   [t.company, data.company],

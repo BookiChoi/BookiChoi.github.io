@@ -1,7 +1,7 @@
 // 3D 책상 장면: 인트로 카메라 → 선택 화면(호버 뜸, 라벨, 마우스 기웃거림, 파일꽂이 폴더 클릭 → 다른 프로젝트). 시트 클릭·오버레이는 마일스톤 2.
 // 렌더는 필요할 때만(인트로, 뜸 트윈, 기웃거림이 가라앉기 전). 실패(WebGL 없음, 문맥 손실, 예외)하면 세로 읽기로 되돌린다
 import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Raycaster, Vector2, Vector3, WebGLRenderer } from 'three';
-import { DESK, type PropDef } from './desk.config';
+import { DESK } from './desk.config';
 import { buildDesk } from './desk3d';
 import type { Target } from './kit3d';
 import type { OtherProject } from './rack3d';
@@ -68,11 +68,14 @@ export async function createDesk3d(root: HTMLElement) {
   const lang = html.lang || location.pathname.split('/')[1];
   let others: OtherProject[] = [];
   try {
-    const raw = JSON.parse(document.getElementById('desk-projects')?.textContent ?? '[]') as { slug: string; title: string }[];
-    others = raw.map((p) => ({ slug: p.slug, title: p.title, href: `/${lang}/projects/${p.slug}/` }));
+    const raw = JSON.parse(document.getElementById('desk-projects')?.textContent ?? '[]') as { slug: string; title: string; hue: number }[];
+    others = raw.map((p) => ({ slug: p.slug, title: p.title, hue: Number(p.hue) || 0, href: `/${lang}/projects/${p.slug}/` }));
   } catch {
     others = []; // 데이터가 깨졌으면 폴더 없이
   }
+  // ?debug&others=N: 홀더 레이아웃 확인용 가짜 목록(이 조건에서만 불러오는 별도 모듈)
+  const fakeN = debug ? new URLSearchParams(location.search).get('others') : null;
+  if (fakeN !== null) others = (await import('./debugOthers')).fakeOthers(others, Number(fakeN), lang);
   try {
     desk = await buildDesk({ mobile, others });
   } catch (e) {
@@ -94,6 +97,7 @@ export async function createDesk3d(root: HTMLElement) {
   let state: State = reduced ? 'select' : 'wait';
   let introT0 = 0;
   let seekT: number | null = null; // ?debug 확인용: 인트로를 이 진행값에 멈춘다
+  let introBack: number | undefined; // ?debug 비교용 인트로 거리 덮어쓰기
   let start: Pose = introPose();
   let sel: Pose = selectPose(1);
   const peek = { cur: [0, 0], goal: [0, 0] };
@@ -110,7 +114,7 @@ export async function createDesk3d(root: HTMLElement) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     desk!.fitVignette(camera);
-    start = introPose();
+    start = introPose(introBack);
     sel = selectPose(camera.aspect, selElev);
   };
 
@@ -255,19 +259,47 @@ export async function createDesk3d(root: HTMLElement) {
         get lift() { return Object.fromEntries([...lift].map(([k, L]) => [k, +L.v.toFixed(3)])); },
         get targets() { return targets.map((t) => t.id); },
         setSelectElev(deg: number) { selElev = deg; layout(); frame(performance.now()); },
+        projectWorld(x: number, y: number, z: number) { const p = new Vector3(x, y, z).project(camera); return [((p.x + 1) / 2) * view.clientWidth, ((1 - p.y) / 2) * view.clientHeight]; },
+        setIntroBack(m: number) { introBack = m; layout(); frame(performance.now()); },
+        get rack() { return { drawn: desk!.rack.drawn, others: others.length }; },
+        grounding() { return desk!.grounding(); },
+        /** 폴더마다 표지(알파 있는 곳) 중 카메라에서 가리지 않고 보이는 비율: 마스크 격자 점마다 카메라 → 점 raycast의 첫 폴더가 자기인지 */
+        coverVisibility() {
+          const out: Record<string, number> = {};
+          const folders = targets.filter((t) => t.href);
+          for (const t of folders) {
+            const g = t.mesh.geometry;
+            g.computeBoundingBox();
+            const bb = g.boundingBox!;
+            let seen = 0;
+            let all = 0;
+            for (let iy = 1; iy < 12; iy++) for (let ix = 1; ix < 8; ix++) {
+              const u = ix / 8;
+              const v = iy / 12;
+              if (t.hitOk && !t.hitOk(new Vector2(u, v))) continue;
+              const pt = t.mesh.localToWorld(new Vector3(bb.min.x + u * (bb.max.x - bb.min.x), bb.min.y + v * (bb.max.y - bb.min.y), 0));
+              all++;
+              const dir = pt.clone().sub(camera.position).normalize();
+              ray.set(camera.position, dir);
+              const first = ray.intersectObjects(folders.map((f) => f.mesh), false).find((h) => { const f = byMesh.get(h.object as never); return f && (!f.hitOk || (h.uv && f.hitOk(h.uv))); });
+              if (first && first.object === t.mesh) seen++;
+            }
+            out[t.id] = all ? +(seen / all).toFixed(2) : 0;
+          }
+          return out;
+        },
         get peek() { return [...peek.cur]; },
         get stats() { return { ...stats, avg: stats.frames ? stats.sum / stats.frames : 0 }; },
         resetStats() { Object.assign(stats, { frames: 0, sum: 0, max: 0 }); },
         seekIntro(t: number) { seekT = t; frame(performance.now()); },
         skip: skipIntro,
-        async addProps(defs: PropDef[]) { await desk!.addProps(defs); wake(); }, // 확인 스크립트가 임시 소품(data URL)을 넣는다. 레포에는 시험 항목이 없다
-        /** 대상 메시 경계 상자 가운데(시트) 또는 위쪽 1/4(폴더: 앞 폴더에 가리지 않는 곳)의 화면 좌표 */
+        /** 대상의 화면 좌표: 시트는 경계 상자 가운데, 폴더는 등 면 위쪽 */
         project(id: string) {
           const t = byId.get(id)!;
           const g = t.mesh.geometry;
           g.computeBoundingBox();
           const c = g.boundingBox!.getCenter(new Vector3());
-          if (t.href) c.y = g.boundingBox!.max.y * 0.85;
+          if (t.href) { c.y = g.boundingBox!.max.y * 0.75; c.z = g.boundingBox!.max.z; } // 폴더: 등 면 위쪽(옆 폴더에 가리지 않는 곳)
           const p = t.mesh.localToWorld(c).project(camera);
           return [((p.x + 1) / 2) * view.clientWidth, ((1 - p.y) / 2) * view.clientHeight];
         },

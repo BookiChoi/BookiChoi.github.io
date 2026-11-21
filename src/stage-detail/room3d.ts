@@ -1,5 +1,5 @@
-// 방(three): 뒤 벽 + 걸레받이 + 나무 마루, 뒤 벽 왼쪽 창문(흰 프레임 + 하늘 그라데이션 유리), 오른쪽 책장(판 병합 1메시 + 책 InstancedMesh 1개),
-// 앞쪽 의자(뒤에서 보임). 벽·걸레받이·창문은 그림자를 받기만 한다(castShadow false: 창문 쪽 키라이트가 벽에 막히지 않게)
+// 방(three): 뒤 벽 + 걸레받이 + 나무 마루, 뒤 벽 왼쪽 창문(흰 프레임 + 하늘 그라데이션 유리), 오른쪽 책장(프레임 병합 1메시 + 뒷판 + 책 InstancedMesh 1개),
+// 앞쪽 의자(뒤에서 보임). 책장 프레임은 오프화이트 도장, 안쪽 뒷판만 라이트 오크. 벽·걸레받이·창문은 그림자를 받기만 한다(castShadow false: 창문 쪽 키라이트가 벽에 막히지 않게)
 import {
   BoxGeometry, Color, CylinderGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector3,
   type BufferGeometry, type Material, type Scene, type Texture,
@@ -79,7 +79,8 @@ function skyCanvas(): HTMLCanvasElement {
 
 export function buildRoom(scene: Scene, tex: (c: HTMLCanvasElement, o?: { repeat?: number }) => Texture, wood: Material) {
   // 벽·걸레받이·마루
-  const wall = new Mesh(new PlaneGeometry(R.wall.w, R.wall.h), new MeshStandardMaterial({ map: tex(plasterCanvas(R.wall.color), { repeat: 6 }), roughness: 0.95 }));
+  const plaster = tex(plasterCanvas(R.wall.color), { repeat: 6 });
+  const wall = new Mesh(new PlaneGeometry(R.wall.w, R.wall.h), new MeshStandardMaterial({ map: plaster, roughness: 0.95, emissive: '#ffffff', emissiveMap: plaster, emissiveIntensity: R.wall.glow }));
   wall.position.set(0, R.wall.h / 2, wallZ);
   wall.receiveShadow = true;
   const board = new Mesh(new BoxGeometry(R.wall.w, R.baseboard.h, R.baseboard.thick), new MeshStandardMaterial({ color: R.baseboard.color, roughness: 0.7 }));
@@ -120,10 +121,12 @@ export function buildRoom(scene: Scene, tex: (c: HTMLCanvasElement, o?: { repeat
   const parts: [number, number, number, number, number, number][] = [];
   for (let i = 0; i <= B.cols; i++) parts.push([B.x0 + t / 2 + (i * (B.w - t)) / B.cols, B.h / 2, bz, t, B.h, B.d]);
   for (let j = 0; j <= B.rows; j++) parts.push([(B.x0 + x1) / 2, t / 2 + (j * (B.h - t)) / B.rows, bz, B.w, t, B.d]);
-  parts.push([(B.x0 + x1) / 2, B.h / 2, wallZ + 0.008, B.w, B.h, 0.006]);
-  const shelf = new Mesh(boxes(parts), wood);
+  const shelf = new Mesh(boxes(parts), new MeshStandardMaterial({ color: B.paint, roughness: 0.7 })); // 프레임: 오프화이트 도장
   shelf.castShadow = shelf.receiveShadow = true;
-  scene.add(shelf);
+  const backPanel = new Mesh(new BoxGeometry(B.w - 2 * t, B.h - 2 * t, 0.006), wood); // 안쪽 뒷판: 라이트 오크
+  backPanel.position.set((B.x0 + x1) / 2, B.h / 2, wallZ + 0.008);
+  backPanel.receiveShadow = true;
+  scene.add(shelf, backPanel);
 
   const rand = seeded(B.seed);
   const cellW = (B.w - t) / B.cols - t;
