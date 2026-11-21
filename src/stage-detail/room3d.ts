@@ -1,14 +1,15 @@
 // 방(three): 뒤 벽 + 걸레받이 + 나무 마루, 뒤 벽 왼쪽 창문(흰 프레임 + 하늘 그라데이션 유리), 오른쪽 책장(프레임 병합 1메시 + 뒷판 + 책 InstancedMesh 1개),
-// 앞쪽 의자(뒤에서 보임). 책장 프레임은 오프화이트 도장, 안쪽 뒷판만 라이트 오크. 벽·걸레받이·창문은 그림자를 받기만 한다(castShadow false: 창문 쪽 키라이트가 벽에 막히지 않게)
+// 앞쪽 의자(뒤에서 보임), 창밖 풍경(이미지, 시차·헤이즈), 벽 그림 3점(컷아웃 + 흐린 그림자 판). 책장 프레임은 오프화이트 도장, 안쪽 뒷판만 라이트 오크. 벽·걸레받이·창문은 그림자를 받기만 한다(castShadow false: 창문 쪽 키라이트가 벽에 막히지 않게)
 import {
-  BoxGeometry, Color, CylinderGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector3,
-  type BufferGeometry, type Material, type Scene, type Texture,
+  BoxGeometry, Color, CylinderGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, SRGBColorSpace,
+  Texture, Vector3, type BufferGeometry, type Material, type Scene,
 } from 'three';
+import { blurRect } from '../stage/covers';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DESK } from './desk.config';
-import { canvas2, seeded } from './kit3d';
-import { wallZ } from './rig';
+import { canvas2, loadImage, seeded } from './kit3d';
+import { wallZ, type Pose } from './rig';
 
 const C = DESK.desk3d;
 const R = C.room;
@@ -77,7 +78,21 @@ function skyCanvas(): HTMLCanvasElement {
   return c;
 }
 
-export function buildRoom(scene: Scene, tex: (c: HTMLCanvasElement, o?: { repeat?: number }) => Texture, wood: Material) {
+export function buildRoom(scene: Scene, tex: (c: HTMLCanvasElement, o?: { repeat?: number }) => Texture, wood: Material, opts: { mobile: boolean; onChange: () => void }) {
+  const images: Texture[] = []; // 이미지 텍스처(dispose용)
+  /** 이미지 → 텍스처(뒤에서 불러온다. 실패하면 null, 출력 없음) */
+  const imageTexture = async (src: string) => {
+    try {
+      const t = new Texture(await loadImage(src));
+      t.colorSpace = SRGBColorSpace;
+      t.anisotropy = 8;
+      t.needsUpdate = true;
+      images.push(t);
+      return t;
+    } catch {
+      return null;
+    }
+  };
   // 벽·걸레받이·마루
   const plaster = tex(plasterCanvas(R.wall.color), { repeat: 6 });
   const wall = new Mesh(new PlaneGeometry(R.wall.w, R.wall.h), new MeshStandardMaterial({ map: plaster, roughness: 0.95, emissive: '#ffffff', emissiveMap: plaster, emissiveIntensity: R.wall.glow }));
@@ -112,6 +127,84 @@ export function buildRoom(scene: Scene, tex: (c: HTMLCanvasElement, o?: { repeat
   const glass = new Mesh(new PlaneGeometry(W.w - 2 * f, W.h - 2 * f), new MeshBasicMaterial({ map: tex(skyCanvas()), fog: false }));
   glass.position.set(W.cx, cy, wallZ + 0.004);
   scene.add(frame, glass);
+
+  // 창밖 풍경: 그라데이션 유리 바로 앞 판에 이미지(조명 영향 없음). 로드되면 크로스페이드, 실패하면 그라데이션 그대로.
+  // 시차: 텍스처의 일부(repeat)만 보이고, 카메라 방위·고도에 따라 offset을 ±parallax 안에서 옮긴다(포즈가 바뀐 프레임에서만)
+  const V = W.view;
+  const glassW = W.w - 2 * f;
+  const glassH = W.h - 2 * f;
+  const viewMat = new MeshBasicMaterial({ transparent: true, opacity: 0, fog: false });
+  const view = new Mesh(new PlaneGeometry(glassW, glassH), viewMat);
+  view.position.set(W.cx, cy, wallZ + 0.0045);
+  view.visible = false;
+  const haze = new Mesh(new PlaneGeometry(glassW, glassH), new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: V.haze, fog: false, depthWrite: false }));
+  haze.position.set(W.cx, cy, wallZ + 0.005);
+  haze.visible = V.haze > 0;
+  scene.add(view, haze);
+  let viewFade: { t0: number } | null = null;
+  let parallax: number = V.parallax;
+  let lastView = '';
+  void imageTexture(opts.mobile ? V.srcMobile : V.src).then((t) => {
+    if (!t) return;
+    const img = t.image as HTMLImageElement;
+    const ia = img.naturalWidth / img.naturalHeight;
+    // 이미지를 유리 비율로 cover 한 뒤 repeat만큼만 보인다(나머지가 시차 여유)
+    const rx = V.repeat * Math.min(1, glassW / glassH / ia);
+    const ry = V.repeat * Math.min(1, ia / (glassW / glassH));
+    t.repeat.set(rx, ry);
+    t.offset.set((1 - rx) / 2, (1 - ry) / 2);
+    viewMat.map = t;
+    viewMat.needsUpdate = true;
+    view.visible = true;
+    viewFade = { t0: performance.now() };
+    lastView = '';
+    opts.onChange();
+  });
+
+  // 벽 그림: 컷아웃 판(벽에서 offset) + 뒤 흐린 그림자 판(아래·오른쪽으로 조금)
+  const A = R.art;
+  const shadowTex = tex(blurRect(0.2));
+  const arts: { mesh: Mesh; basic: MeshBasicMaterial; std: MeshStandardMaterial }[] = [];
+  for (const it of A.items) {
+    void imageTexture(it.src).then((t) => {
+      if (!t) return;
+      const img = t.image as HTMLImageElement;
+      const h = (it.widthM * img.naturalHeight) / img.naturalWidth;
+      const k = A.basicColor;
+      const basic = new MeshBasicMaterial({ map: t, color: new Color(k, k, k), alphaTest: 0.5 });
+      const std = new MeshStandardMaterial({ map: t, alphaTest: 0.5, roughness: 0.75 });
+      const mesh = new Mesh(new PlaneGeometry(it.widthM, h), A.material === 'basic' ? basic : std);
+      mesh.position.set(it.x, it.y, wallZ + A.offset);
+      mesh.receiveShadow = true;
+      const g = 1 / (1 - 2 * 0.2); // blurRect(0.2)의 불투명한 가운데가 액자 크기와 같게
+      const sh = new Mesh(new PlaneGeometry((it.widthM + A.shadow.grow) * g, (h + A.shadow.grow) * g), new MeshBasicMaterial({ map: shadowTex, color: 0x000000, transparent: true, opacity: A.shadow.opacity, depthWrite: false }));
+      sh.position.set(it.x + A.shadow.dx, it.y + A.shadow.dy, wallZ + 0.001);
+      scene.add(sh, mesh);
+      arts.push({ mesh, basic, std });
+      opts.onChange();
+    });
+  }
+
+  /** 창밖 시차: 포즈가 바뀐 프레임에서만 offset 갱신 */
+  const updateView = (p: Pose) => {
+    const m = viewMat.map;
+    if (!m) return;
+    const key = `${p.azim.toFixed(4)},${p.elev.toFixed(4)},${parallax}`;
+    if (key === lastView) return;
+    lastView = key;
+    const cl = (v: number) => Math.max(-1, Math.min(1, v));
+    const dx = cl(p.azim / (Math.PI / 12)) * parallax; // 방위 ±15° → ±parallax
+    const dy = cl((p.elev - Math.PI / 6) / (Math.PI / 6)) * parallax; // 고도 30° 기준 ±30°
+    m.offset.set((1 - m.repeat.x) / 2 - dx, (1 - m.repeat.y) / 2 + dy);
+  };
+  /** 창밖 크로스페이드 진행(진행 중이면 true = 렌더 계속) */
+  const tick = (now: number) => {
+    if (!viewFade) return false;
+    const u = Math.min(1, (now - viewFade.t0) / V.fadeMs);
+    viewMat.opacity = u;
+    if (u >= 1) { viewFade = null; glass.visible = false; return false; } // 다 보이면 그라데이션 판은 끈다
+    return true;
+  };
 
   // 책장: 옆판·칸막이·선반·뒤판을 병합(1메시), 책은 InstancedMesh 1개(인스턴스별 색)
   const B = R.bookshelf;
@@ -186,4 +279,14 @@ export function buildRoom(scene: Scene, tex: (c: HTMLCanvasElement, o?: { repeat
     rods.push(post);
   }
   for (const o of [seat, back, ...rods]) { o.castShadow = o.receiveShadow = true; scene.add(o); }
+
+  return {
+    updateView,
+    tick,
+    /** ?debug 비교용 */
+    setArtMaterial(kind: 'basic' | 'standard') { for (const a of arts) a.mesh.material = kind === 'basic' ? a.basic : a.std; },
+    setParallax(v: number) { parallax = v; lastView = ''; },
+    setHaze(v: number) { (haze.material as MeshBasicMaterial).opacity = v; haze.visible = v > 0; },
+    dispose() { for (const t of images) t.dispose(); for (const a of arts) { a.basic.dispose(); a.std.dispose(); } },
+  };
 }

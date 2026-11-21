@@ -92,7 +92,24 @@ export const DESK = {
       fog: { color: '#e9e0d2', near: 5, far: 13 },
       vignette: { max: 0.25, color: '#3a2c20' }, // 화면 가장자리 부드러운 어둠(카메라에 붙인 판)
       // 창문: 뒤 벽 왼쪽(책상 왼쪽 위 ~ 왼쪽 바깥). 유리는 하늘 그라데이션(빛 계산 없음, 글자 없음)
-      window: { cx: -0.7, bottom: 0.95, w: 0.9, h: 1.1, frame: 0.05, depth: 0.04, color: '#f7f5f0', sky: ['#bcd7ef', '#e3eef6', '#f6f1e6'] as const },
+      window: {
+        cx: -0.7, bottom: 0.95, w: 0.9, h: 1.1, frame: 0.05, depth: 0.04, color: '#f7f5f0', sky: ['#bcd7ef', '#e3eef6', '#f6f1e6'] as const,
+        // 창밖 풍경: 로드 전·실패 시에는 sky 그라데이션. 로드되면 fadeMs 동안 크로스페이드. 모바일은 srcMobile(폭 640).
+        // repeat: 텍스처 일부만 보여 시차 여유를 둔다, parallax: 카메라 방위·고도에 따라 uv를 옮기는 최대량(±), haze: 유리 앞 흰 판 불투명도(낮 햇빛 번짐)
+        view: { src: '/detail/view.webp', srcMobile: '/detail/view-640.webp', fadeMs: 400, repeat: 0.96, parallax: 0.02, haze: 0.1 },
+      },
+      // 벽 그림(액자 사진 컷아웃, 원점 = 그림 가운데): x, y 벽 위 위치(m), widthM 폭(높이는 이미지 비율). 벽에서 offset 띄우고 뒤에 흐린 그림자 판.
+      // material: 'basic'(사진에 구운 빛 그대로, color × basicColor) | 'standard'(방 조명을 받음)
+      art: {
+        offset: 0.015, material: 'basic' as 'basic' | 'standard', basicColor: 0.95,
+        shadow: { opacity: 0.22, dx: 0.01, dy: -0.014, grow: 0.04 },
+        items: [
+          // 인트로 시작 화면 오른쪽 위(벽 높이 약 1.68 m 위)는 고정 이전/다음 내비 아래라 그보다 낮게. 아래 끝은 조명(1.13)·책장 위 소품(약 1.38) 위
+          { src: '/detail/art-landscape.webp', x: 0.12, y: 1.52, widthM: 0.55 }, // x −0.155 ~ 0.395(창문 오른쪽 끝 −0.25보다 오른쪽)
+          { src: '/detail/art-portrait.webp', x: 0.62, y: 1.5, widthM: 0.28 }, // 풍경 옆, 조명 위
+          { src: '/detail/art-square.webp', x: 1.08, y: 1.53, widthM: 0.2 }, // 책장 위 액자(1.03)·화분(1.27) 사이 위
+        ],
+      },
       // 장식 책장: 책상 오른쪽, 벽에 붙임. 2열 × 3단 큐브, 칸 일부만 책(seed 고정, 글자 없음)
       // paint: 프레임(오프화이트 도장), backTint: 안쪽 뒷판(라이트 오크 = 상판 사진 × 밝은 색)
       bookshelf: { x0: 0.64, w: 0.8, h: 1.2, d: 0.3, cols: 2, rows: 3, board: 0.018, filled: 4, seed: 9, paint: '#ece7dd', backTint: '#f3ebdf', colors: ['#7d8c7a', '#a5856a', '#6f7c8f', '#b9a78b', '#8e6f6f', '#5f6b63'] as const },

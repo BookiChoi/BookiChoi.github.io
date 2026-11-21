@@ -92,7 +92,7 @@ function curledSheet(w: number, d: number): BoxGeometry {
   return g;
 }
 
-export async function buildDesk(opts: { mobile: boolean; others: OtherProject[] }) {
+export async function buildDesk(opts: { mobile: boolean; others: OtherProject[]; onChange?: () => void }) {
   const T = C.table;
   const topY = T.height;
   const scene = new Scene();
@@ -151,7 +151,7 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[] 
     for (const o of [f, k]) { o.castShadow = o.receiveShadow = true; scene.add(o); }
   }
 
-  buildRoom(scene, tex, shelfBackMat);
+  const room = buildRoom(scene, tex, shelfBackMat, { mobile: opts.mobile, onChange: () => opts.onChange?.() });
 
   // 시트: 매우 얇은 분할 상자(약한 말림). 윗면(+y)에 canvas 질감(이미지 위쪽 = 먼 쪽 −z)
   const lay = sheetLayout();
@@ -267,6 +267,7 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[] 
     scene,
     targets,
     rack,
+    room,
     /** ?debug 확인용: 소품·폴더 밑면 y와 놓인 면의 차이(m). 폴더는 상판 기준 */
     grounding() {
       const out: Record<string, number> = {};
@@ -293,6 +294,7 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[] 
         (o.customDepthMaterial as Material | undefined)?.dispose();
       });
       for (const t of textures) t.dispose();
+      room.dispose();
       key.shadow.map?.dispose();
     },
   };

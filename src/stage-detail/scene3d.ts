@@ -29,6 +29,7 @@ export async function createDesk3d(root: HTMLElement) {
 
   let renderer: WebGLRenderer | null = null;
   let desk: Awaited<ReturnType<typeof buildDesk>> | null = null;
+  let onAsync = () => {}; // 창밖·벽 그림 이미지가 뒤에서 로드되면 한 프레임(아래에서 wake로 바꾼다)
   let dead = false;
   const off: (() => void)[] = [];
   const on = (t: EventTarget, type: string, fn: (e: never) => void, o?: AddEventListenerOptions) => {
@@ -79,7 +80,7 @@ export async function createDesk3d(root: HTMLElement) {
   const fakeN = debug ? new URLSearchParams(location.search).get('others') : null;
   if (fakeN !== null) others = (await import('./debugOthers')).fakeOthers(others, Number(fakeN), lang);
   try {
-    desk = await buildDesk({ mobile, others });
+    desk = await buildDesk({ mobile, others, onChange: () => onAsync() });
   } catch (e) {
     fail(e);
     return null;
@@ -321,6 +322,8 @@ export async function createDesk3d(root: HTMLElement) {
 
     const p = pose(now);
     lastPose = p;
+    desk!.room.updateView(p); // 창밖 시차(포즈가 바뀐 프레임에서만)
+    if (desk!.room.tick(now)) busy = true; // 창밖 크로스페이드 중
     if (tween && now - tween.t0 >= tween.ms) { const done = tween.done; tween = null; done(); }
     camera.position.set(...camPos(p));
     camera.lookAt(...p.target);
@@ -335,6 +338,7 @@ export async function createDesk3d(root: HTMLElement) {
     running = true;
     raf = requestAnimationFrame(frame);
   };
+  onAsync = wake;
 
   const skipIntro = () => {
     if (state !== 'intro' && state !== 'wait') return;
@@ -435,6 +439,9 @@ export async function createDesk3d(root: HTMLElement) {
         get targets() { return targets.map((t) => t.id); },
         setSelectElev(deg: number) { selElev = deg; layout(); frame(performance.now()); },
         projectWorld(x: number, y: number, z: number) { const p = new Vector3(x, y, z).project(camera); return [((p.x + 1) / 2) * view.clientWidth, ((1 - p.y) / 2) * view.clientHeight]; },
+        setArtMaterial(k: 'basic' | 'standard') { desk!.room.setArtMaterial(k); frame(performance.now()); },
+        setParallax(v: number) { desk!.room.setParallax(v); frame(performance.now()); },
+        setHaze(v: number) { desk!.room.setHaze(v); frame(performance.now()); },
         setIntroBack(m: number) { introBack = m; layout(); frame(performance.now()); },
         get rack() { return { drawn: desk!.rack.drawn, others: others.length }; },
         grounding() { return desk!.grounding(); },
