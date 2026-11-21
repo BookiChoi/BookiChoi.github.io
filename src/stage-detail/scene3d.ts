@@ -5,12 +5,14 @@ import { DESK } from './desk.config';
 import { buildDesk } from './desk3d';
 import type { Target } from './kit3d';
 import type { OtherProject } from './rack3d';
-import { camPos, EASE, introAt, introPose, peekTarget, selectPose, type Pose } from './rig';
+import { buildBlueprint } from './blueprint';
+import { camPos, EASE, introAt, introPose, lerpPose, peekTarget, project, selectPose, sheetCorners, topPose, type Pose } from './rig';
 import { reducedMotion } from './kit';
 
 const C = DESK.desk3d;
 const MODE_CLASSES = ['desk-js', 'desk-3d', 'desk-reduced', 'desk-ready'];
-type State = 'wait' | 'intro' | 'select';
+type State = 'wait' | 'intro' | 'select' | 'toRead' | 'read' | 'toSelect';
+type SheetId = 'paper' | 'blueprint';
 
 export async function createDesk3d(root: HTMLElement) {
   const html = document.documentElement;
@@ -105,6 +107,22 @@ export async function createDesk3d(root: HTMLElement) {
   let hovered: Target | null = null;
   let selElev: number | undefined; // ?debug 비교 캡처용 고도 덮어쓰기
   const stats = { renders: 0, frames: 0, sum: 0, max: 0, last: 0 };
+  // 읽기: 종이·설계도를 고르면 탑뷰로 이동 → 오버레이(dialog). tween 중 들어온 입력은 무시한다(큐 없음: 연타에도 상태가 꼬이지 않게)
+  const R = C.read;
+  const dialog = root.querySelector<HTMLDialogElement>('.desk-read');
+  const readBody = root.querySelector<HTMLElement>('.desk-read-body');
+  const closeBtn = root.querySelector<HTMLButtonElement>('.desk-read-close');
+  const paperEl = root.querySelector<HTMLElement>('.desk-paper');
+  const paperHome = paperEl ? { parent: paperEl.parentElement!, next: paperEl.nextSibling } : null;
+  const picks = new Map([...root.querySelectorAll<HTMLButtonElement>('.desk-pick')].map((b) => [b.dataset.sheet as SheetId, b]));
+  let readId: SheetId | null = null;
+  let topP: Pose | null = null;
+  let tween: { from: Pose; to: Pose; t0: number; ms: number; done: () => void } | null = null;
+  let appeared = false;
+  let closingByUs = false;
+  let lastPose: Pose | null = null;
+  let bpSvg: SVGSVGElement | null = null;
+  let holdU: number | null = null; // ?debug 캡처용: 이동 진행을 이 값에 멈춘다
 
   const layout = () => {
     if (band) root.style.setProperty('--band-h', `${band.offsetHeight}px`);
@@ -116,12 +134,133 @@ export async function createDesk3d(root: HTMLElement) {
     desk!.fitVignette(camera);
     start = introPose(introBack);
     sel = selectPose(camera.aspect, selElev);
+    if (readId && (state === 'toRead' || state === 'read')) {
+      fitTop();
+      if (tween) tween.to = topP!;
+      placeOverlay();
+    }
   };
+
+  /** 탑뷰 포즈: 시트 4모서리가 화면 여백(marginX, marginY px) 안에 들어오게 */
+  const fitTop = () => {
+    const w = view.clientWidth;
+    const h = view.clientHeight;
+    topP = topPose(readId!, w / h, 1 - (2 * R.marginX) / w, 1 - (2 * R.marginY) / h);
+  };
+  /** 오버레이 = 탑뷰 포즈에서 시트(레스트, 리프트 0) 4모서리 투영의 사각형(뷰 좌표 → 화면 좌표) */
+  const overlayRect = () => {
+    const w = view.clientWidth;
+    const h = view.clientHeight;
+    const vr = view.getBoundingClientRect();
+    const px = sheetCorners(readId!).map((q) => { const n = project(topP!, w / h, q)!; return [vr.left + ((n[0] + 1) / 2) * w, vr.top + ((1 - n[1]) / 2) * h]; });
+    const xs = px.map((q) => q[0]);
+    const ys = px.map((q) => q[1]);
+    return { left: Math.min(...xs), top: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys), corners: px };
+  };
+  const placeOverlay = () => {
+    if (!dialog || !readId || !topP) return;
+    const r = overlayRect();
+    Object.assign(dialog.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    dialog.style.setProperty('--pf', `${r.height * R.fontPerPx}px`);
+  };
+  const fade = (to: number, ms: number) => dialog!.animate([{ opacity: dialog!.style.opacity || getComputedStyle(dialog!).opacity }, { opacity: to }], { duration: ms, easing: 'ease', fill: 'forwards' });
+
+  /** 오버레이 내용: 종이는 1단계 .desk-paper를 그대로 옮겨 오고(복제 없음), 설계도는 SVG를 만든다(한 번) */
+  const fillOverlay = (id: SheetId) => {
+    if (!readBody) return;
+    if (id === 'paper' && paperEl) {
+      readBody.append(paperEl);
+      dialog!.setAttribute('aria-label', root.querySelector('h1')?.textContent?.trim() ?? '');
+    } else {
+      if (!bpSvg) {
+        const title = root.querySelector('h1')?.textContent?.trim() ?? '';
+        const metaRows = [...root.querySelectorAll('.meta dt')].map((dt): [string, string] => [dt.textContent?.trim() ?? '', dt.nextElementSibling?.textContent?.trim() ?? '']);
+        const nums = new Set([...root.querySelectorAll<HTMLElement>('.chapter[data-num]')].map((el) => el.dataset.num ?? ''));
+        bpSvg = buildBlueprint({ aspect: C.sheets.blueprint.d / C.sheets.blueprint.w, rows: [['', title], ...metaRows], nums, zones: DESK.blueprint.zones, wideTitle: false });
+      }
+      readBody.append(bpSvg);
+      dialog!.setAttribute('aria-label', label.dataset.blueprint ?? '');
+    }
+  };
+  const emptyOverlay = () => {
+    if (paperEl && paperHome && paperEl.parentElement === readBody) paperHome.parent.insertBefore(paperEl, paperHome.next);
+    bpSvg?.remove();
+  };
+
+  const openRead = (id: SheetId) => {
+    if (state !== 'select' || !dialog || dialog.open) return; // 이동 중·읽는 중 입력은 무시
+    const now = performance.now();
+    readId = id;
+    setHover(null, now); // 리프트를 0으로 되돌리며 이동
+    peek.goal = [0, 0];
+    fitTop();
+    fillOverlay(id);
+    dialog.getAnimations().forEach((an) => an.cancel()); // 지난 페이드(fill forwards)를 지운다
+    dialog.style.opacity = '0';
+    dialog.showModal(); // 배경 inert + 포커스 가두기(닫기 버튼이 첫 포커스)
+    placeOverlay();
+    root.classList.add('is-reading');
+    appeared = false;
+    if (reduced) {
+      state = 'read';
+      tween = null;
+      peek.cur = [0, 0];
+      appeared = true;
+      fade(1, R.reducedFadeMs);
+      frame(now);
+      return;
+    }
+    state = 'toRead';
+    tween = { from: lastPose ?? sel, to: topP!, t0: now, ms: R.moveMs, done: () => { state = 'read'; } };
+    peek.cur = [0, 0]; // 돌아올 때 select 포즈에서 기웃거림이 튀지 않게(이동은 lastPose에서 시작)
+    wake();
+  };
+
+  const focusBack = (id: SheetId | null) => { if (id) picks.get(id)?.focus({ preventScroll: true }); };
+  const closeRead = () => {
+    if (state !== 'read' || !dialog) return; // 이동 중·닫는 중(이중 Esc)에는 무시
+    state = 'toSelect';
+    const id = readId;
+    fade(0, reduced ? R.reducedFadeMs : R.fadeOutMs).finished.then(() => {
+      if (state !== 'toSelect') return; // close 이벤트 쪽에서 이미 맞췄다
+      closingByUs = true; // close 이벤트는 비동기로 온다: 그 이벤트에서 푼다
+      dialog.close();
+      emptyOverlay();
+      root.classList.remove('is-reading');
+      const now = performance.now();
+      if (reduced) {
+        state = 'select';
+        readId = null;
+        frame(now);
+        focusBack(id);
+        return;
+      }
+      tween = { from: topP!, to: sel, t0: now, ms: R.moveMs, done: () => { state = 'select'; readId = null; focusBack(id); } };
+      wake();
+    }, () => {});
+  };
+  /** dialog가 우리 닫기 말고 다른 경로로 닫혔을 때(열림/닫힘 불일치) 상태 기계를 맞춘다 */
+  const reconcileClosed = () => {
+    if (closingByUs) { closingByUs = false; return; }
+    if (state !== 'toRead' && state !== 'read' && state !== 'toSelect') return;
+    const id = readId;
+    dialog?.getAnimations().forEach((a) => a.cancel());
+    emptyOverlay();
+    root.classList.remove('is-reading');
+    tween = null;
+    state = 'select';
+    readId = null;
+    frame(performance.now());
+    focusBack(id);
+  };
+
 
   const pose = (now: number): Pose => {
     if (seekT !== null) return introAt(start, sel, seekT);
     if (state === 'wait') return start;
     if (state === 'intro') return introAt(start, sel, (now - introT0) / C.camera.intro.durationMs);
+    if (tween) return lerpPose(tween.from, tween.to, EASE.inOutCubic(Math.min(1, (now - tween.t0) / tween.ms)));
+    if (state === 'read' || state === 'toSelect') return topP!;
     return { ...sel, azim: sel.azim + peek.cur[0], elev: sel.elev + peek.cur[1] };
   };
 
@@ -161,6 +300,12 @@ export async function createDesk3d(root: HTMLElement) {
     if (state === 'intro' && seekT === null && now - introT0 >= C.camera.intro.durationMs) state = 'select';
 
     let busy = state === 'intro' && seekT === null;
+    if (tween && holdU !== null) tween.t0 = now - holdU * tween.ms;
+    if (tween) {
+      const u = (now - tween.t0) / tween.ms;
+      if (state === 'toRead' && !appeared && u >= R.appearAt) { appeared = true; fade(1, R.fadeInMs); }
+      busy = true;
+    }
     for (const t of targets) {
       const L = lift.get(t.id)!;
       const u = Math.min(1, (now - L.t0) / t.liftMs);
@@ -175,6 +320,8 @@ export async function createDesk3d(root: HTMLElement) {
     else peek.cur = [...peek.goal];
 
     const p = pose(now);
+    lastPose = p;
+    if (tween && now - tween.t0 >= tween.ms) { const done = tween.done; tween = null; done(); }
     camera.position.set(...camPos(p));
     camera.lookAt(...p.target);
     renderer!.render(scene, camera);
@@ -220,8 +367,22 @@ export async function createDesk3d(root: HTMLElement) {
   on(view, 'click', (e: MouseEvent) => {
     if (state !== 'select') return;
     const t = pick(e.clientX, e.clientY);
-    if (t?.href) location.href = t.href; // 폴더 → 다른 프로젝트(마우스·터치 공통). 시트 클릭은 마일스톤 2
+    if (t?.href) location.href = t.href; // 폴더 → 다른 프로젝트(마우스·터치 공통)
+    else if (t && (t.id === 'paper' || t.id === 'blueprint')) openRead(t.id); // 시트 → 탑뷰 읽기
   });
+  // 키보드: 숨긴 시트 버튼. 포커스 = hover 리프트, Enter/Space(click) = 클릭과 같은 열기
+  for (const [id, b] of picks) {
+    on(b, 'focus', () => { if (state === 'select') { setHover(byId.get(id) ?? null, performance.now()); wake(); } });
+    on(b, 'blur', () => { if (state === 'select') { setHover(null, performance.now()); wake(); } });
+    on(b, 'click', () => openRead(id));
+  }
+  // 닫기: "책상으로" 버튼, Esc(문서 keydown에서 가로채 기본 닫기를 막고 우리 애니메이션), dialog cancel도 막는다. 다른 경로로 닫혀도 close에서 맞춘다
+  if (dialog) {
+    if (closeBtn) on(closeBtn, 'click', closeRead);
+    on(document, 'keydown', (e: KeyboardEvent) => { if (dialog.open && e.key === 'Escape') { e.preventDefault(); closeRead(); } }, { capture: true });
+    on(dialog, 'cancel', (e: Event) => { e.preventDefault(); closeRead(); });
+    on(dialog, 'close', reconcileClosed);
+  }
   // 키보드: 숨긴 nav(다른 프로젝트 링크)에 포커스가 오면 그 폴더를 띄우고 라벨
   const nav = document.querySelector<HTMLElement>('.desk-others');
   if (nav) {
@@ -255,6 +416,20 @@ export async function createDesk3d(root: HTMLElement) {
     Object.assign(window, {
       __desk3d: {
         get state() { return state; },
+        get readId() { return readId; },
+        openRead,
+        closeRead,
+        holdTween(u: number | null) { holdU = u; frame(performance.now()); },
+        /** 오버레이 사각형과 실제 3D 시트 4모서리 투영(three 카메라)의 차이(px, 최대) */
+        overlayError() {
+          if (!dialog?.open || !readId) return null;
+          const r = dialog.getBoundingClientRect();
+          const vr = view.getBoundingClientRect();
+          const px = sheetCorners(readId).map((q) => { const v = new Vector3(...q).project(camera); return [vr.left + ((v.x + 1) / 2) * view.clientWidth, vr.top + ((1 - v.y) / 2) * view.clientHeight]; });
+          const xs = px.map((q) => q[0]);
+          const ys = px.map((q) => q[1]);
+          return +Math.max(Math.abs(r.left - Math.min(...xs)), Math.abs(r.right - Math.max(...xs)), Math.abs(r.top - Math.min(...ys)), Math.abs(r.bottom - Math.max(...ys))).toFixed(2);
+        },
         get hovered() { return hovered?.id ?? null; },
         get lift() { return Object.fromEntries([...lift].map(([k, L]) => [k, +L.v.toFixed(3)])); },
         get targets() { return targets.map((t) => t.id); },

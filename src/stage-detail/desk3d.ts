@@ -271,7 +271,11 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[] 
     grounding() {
       const out: Record<string, number> = {};
       for (const p of props) out[p.name] = new Box3().setFromObject(p.group).min.y - p.base;
-      for (const t of rack.targets) out[t.id] = new Box3().setFromObject(t.mesh).min.y - topY;
+      for (const t of rack.targets) {
+        const b = new Box3(); // 보이는 부분만(피킹 상자 제외)
+        for (const c of t.mesh.parent!.children) if (c !== t.mesh) b.expandByObject(c);
+        out[t.id] = b.min.y - topY;
+      }
       return out;
     },
     /** 비네트 판을 카메라에 붙이고 화면 크기에 맞춘다(resize마다) */

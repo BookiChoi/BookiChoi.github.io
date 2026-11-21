@@ -1,11 +1,13 @@
-// 프로젝트 폴더 줄(three): 책상 뒤 벽을 따라 "현재 프로젝트를 뺀 다른 프로젝트" 폴더를 등(spine)이 카메라(+z) 쪽으로 오게 한 줄로 세운다.
-// 왼쪽 끝에 L자 북엔드, 오른쪽으로 쌓다가 다음 폴더가 rack.x1을 넘으면 멈춘다. 그보다 많은 프로젝트는 3D에 그리지 않는다
+// 프로젝트 폴더 줄(three): 책상 뒤 벽을 따라 "현재 프로젝트를 뺀 다른 프로젝트" 파일철을 등(왼쪽 가장자리, 탭 쪽)이 카메라(+z)를 향하게 세운다.
+// 홈 S5 파일철과 같은 물건으로 보이게: 모양·서류 6장 배치·색은 src/stage/coverArt.ts(LAYOUT, arrange, sheetH, cardCanvas)를 import해서 쓰고,
+// export되지 않은 판·카드 색은 config(rack.color)에 복제했다. 홈의 3D 빌더(books.ts: 압출, 결 맵, PMREM)는 가져오지 않는다(3D 청크·생성 시간이 크게 늘어서) → 상자 근사.
+// 모든 파일철이 같은 크림색이고 프로젝트는 등 쪽 끝에 세운 카드의 마크로만 구분한다(제목 글자 없음, hover 라벨).
+// 줄은 rack.x0부터 pitch 간격, 다음 파일철이 rack.x1을 넘으면 멈춘다. 그보다 많은 프로젝트는 3D에 그리지 않는다
 // (숨긴 nav의 <a> 링크에는 항상 전부 있으므로 키보드·스크린리더로는 모두 갈 수 있다).
-// 등 질감: coverHue 천 색 + 홈과 같은 인화 사진 카드(cardCanvas, 프로젝트 마크) 작게 + 가는 가로줄 두 개. 제목 글자는 없다(hover 라벨).
-// 돌려주는 Target은 폴더 메시뿐이다(북엔드는 hover·클릭 대상이 아니다)
-import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Vector3, type Scene, type Texture } from 'three';
+// 돌려주는 Target의 mesh는 보이지 않는 피킹 상자다(북엔드는 hover·클릭 대상이 아니다)
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector3, type Scene, type Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { cardCanvas, rng } from '../stage/coverArt';
+import { arrange, cardCanvas, LAYOUT, rng, sheetH } from '../stage/coverArt';
 import { DESK } from './desk.config';
 import { canvas2, type Target } from './kit3d';
 
@@ -13,49 +15,49 @@ const C = DESK.desk3d;
 const K = C.rack;
 export interface OtherProject { slug: string; title: string; hue: number; href: string }
 
-/** 등 질감: 천 색 + 가장자리 명암 + 약한 결 + 카드(마크) + 가는 줄 두 개 */
-function spineCanvas(p: OtherProject, th: number, h: number): HTMLCanvasElement {
-  const W = 64;
-  const H = Math.round((W * h) / th);
+/** 카드: 테두리 + 어두운 안쪽에 홈 카드의 마크 부분을 잘라 꽉 차게. hue는 ACCENT에 없는 slug의 마크 색 폴백(accentOf)에 쓰인다 */
+function cardFace(p: OtherProject): HTMLCanvasElement {
+  const scale = 0.5;
+  const u = 1024 * scale;
+  const src = cardCanvas({ slug: p.slug, title: p.title, summary: '', hue: p.hue, order: 0, href: p.href }, scale);
+  // cardCanvas 안의 마크 상자(같은 계산): 안쪽 폭의 90% × 0.6
+  const L = LAYOUT.card;
+  const l = L.side * u;
+  const t = L.topB * u;
+  const iw = src.width - 2 * l;
+  const ih = src.height - t - L.bottomB * u;
+  const mw = iw * 0.9;
+  const mh = mw * 0.6;
+  const mx = l + (iw - mw) / 2;
+  const my = t + (ih - mh) / 2;
+  const W = 180;
+  const H = Math.round((W * K.card.h) / K.card.w);
   const [c, x] = canvas2(W, H);
-  const base = new Color().setHSL(p.hue / 360, K.spine.sat, K.spine.light);
-  x.fillStyle = `#${base.getHexString()}`;
+  const b = 7;
+  x.fillStyle = K.color.cardBorder;
   x.fillRect(0, 0, W, H);
-  const r = rng(`spine:${p.slug}`);
-  for (let i = 0; i < 1400; i++) {
-    x.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${0.04 * r()})`;
-    x.fillRect(r() * W, r() * H, 1, 1 + r() * 3); // 세로 결(천)
-  }
-  const edge = x.createLinearGradient(0, 0, W, 0);
-  edge.addColorStop(0, 'rgba(0,0,0,0.22)');
-  edge.addColorStop(0.15, 'rgba(0,0,0,0)');
-  edge.addColorStop(0.85, 'rgba(0,0,0,0)');
-  edge.addColorStop(1, 'rgba(0,0,0,0.22)');
-  x.fillStyle = edge;
-  x.fillRect(0, 0, W, H);
-  // 카드(홈 폴더와 같은 마크): 등 폭의 76%, 위쪽에
-  const card = cardCanvas({ slug: p.slug, title: p.title, summary: '', hue: p.hue, order: 0, href: p.href }, 0.12);
-  const cw = W * 0.76;
-  const ch = (cw * card.height) / card.width;
-  x.drawImage(card, (W - cw) / 2, H * 0.1, cw, ch);
-  x.fillStyle = 'rgba(255,255,255,0.35)';
-  x.fillRect(W * 0.18, H * 0.1 + ch + H * 0.05, W * 0.64, Math.max(1, H * 0.004));
-  x.fillRect(W * 0.18, H * 0.1 + ch + H * 0.07, W * 0.64, Math.max(1, H * 0.004));
+  x.fillStyle = K.color.cardInner;
+  x.fillRect(b, b, W - 2 * b, H - 2 * b - 10); // 아래 테두리가 조금 넓은 인화 사진 모양
+  const dw = W - 2 * b;
+  const dh = (dw * mh) / mw;
+  x.drawImage(src, mx, my, mw, mh, b, b + (H - 2 * b - 10 - dh) / 2, dw, dh);
   return c;
 }
 
 export function buildRack(scene: Scene, tex: (c: HTMLCanvasElement) => Texture, others: OtherProject[]) {
   const top = C.table.height;
+  const U = K.unitM;
+  const depth = U; // 파일철 폭(LAYOUT x 1) → 월드 z
   const backZ = -C.table.d / 2 + K.backGap;
-  const zc = backZ + K.depth / 2;
+  const zc = backZ + depth / 2;
   const targets: Target[] = [];
 
   // 북엔드: L자(세운 판 + 바닥 판, 바닥 판은 줄 바깥 왼쪽으로) 무광 웜그레이
   const B = K.bookend;
   const bookend = new Mesh(
     mergeGeometries([
-      new BoxGeometry(B.t, B.h, K.depth * 0.8).translate(K.x0 - B.t / 2, B.h / 2, zc),
-      new BoxGeometry(B.foot, B.t, K.depth * 0.8).translate(K.x0 - B.foot / 2, B.t / 2, zc),
+      new BoxGeometry(B.t, B.h, B.depth).translate(K.x0 - B.t / 2, B.h / 2, zc),
+      new BoxGeometry(B.foot, B.t, B.depth).translate(K.x0 - B.foot / 2, B.t / 2, zc),
     ], false)!,
     new MeshStandardMaterial({ color: B.color, roughness: 0.85 }),
   );
@@ -63,42 +65,88 @@ export function buildRack(scene: Scene, tex: (c: HTMLCanvasElement) => Texture, 
   bookend.castShadow = bookend.receiveShadow = true;
   scene.add(bookend);
 
-  // 폴더: 단위 상자 하나를 크기만 바꿔 같이 쓴다(아래 끝이 원점). 재질은 폴더마다 등(질감) 1 + 나머지 면 1
-  const unit = new BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  let x = K.x0 + K.gap;
+  // 공유: 단위 상자(크기는 scale), 판 재질 2, 서류 재질 6, 카드 판, 피킹 재질
+  const unit = new BoxGeometry(1, 1, 1);
+  const frontMat = new MeshStandardMaterial({ color: K.color.front, roughness: 0.8 });
+  const backMat = new MeshStandardMaterial({ color: K.color.back, roughness: 0.8 });
+  const sheetMats = LAYOUT.sheets.map((s) => new MeshStandardMaterial({ color: s.color, roughness: 0.85 }));
+  const cardGeo = new PlaneGeometry(K.card.w, K.card.h);
+  const pickMat = new MeshBasicMaterial({ visible: false });
+  const H = (LAYOUT.box.y1 - LAYOUT.box.y0) * U;
+  // LAYOUT 좌표(u: 폭, v: 높이) → 파일철 로컬: z = −u × U(u = −0.5인 왼쪽 가장자리가 카메라 쪽), y = (v − box.y0) × U
+  const Z = (uu: number) => -uu * U;
+  const Y = (v: number) => (v - LAYOUT.box.y0) * U;
+  const box = (parent: Group, mat: MeshStandardMaterial, x: number, sx: number, u0: number, u1: number, v0: number, v1: number) => {
+    const m = new Mesh(unit, mat);
+    m.scale.set(sx, Y(v1) - Y(v0), (u1 - u0) * U);
+    m.position.set(x, (Y(v0) + Y(v1)) / 2, (Z(u0) + Z(u1)) / 2);
+    m.castShadow = m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  };
+
+  let x = K.x0 + K.gapStart;
   for (const [i, p] of others.entries()) {
     const r = rng(`folder:${p.slug}`);
     const th = K.thick[0] + r() * (K.thick[1] - K.thick[0]);
-    const h = K.height[0] + r() * (K.height[1] - K.height[0]);
     const lean = i % K.tiltEvery === K.tiltEvery - 1 ? ((K.tiltDeg[0] + r() * (K.tiltDeg[1] - K.tiltDeg[0])) * Math.PI) / 180 : 0;
-    const extra = h * Math.sin(lean); // 오른쪽으로 기운 만큼 다음 폴더를 민다
-    if (x + th + extra > K.x1) break; // 줄 끝: 남은 프로젝트는 3D에 없다(nav 링크에는 있다)
-    const side = new Color().setHSL(p.hue / 360, K.spine.sat, K.spine.light * K.spine.side);
-    const sideMat = new MeshStandardMaterial({ color: side, roughness: 0.85 });
-    const spineMat = new MeshStandardMaterial({ map: tex(spineCanvas(p, th, h)), roughness: 0.85 });
-    const mesh = new Mesh(unit, [sideMat, sideMat, sideMat, sideMat, spineMat, sideMat]); // +x, −x, +y, −y, +z(등), −z
-    mesh.scale.set(th, h, K.depth);
-    mesh.castShadow = mesh.receiveShadow = true;
+    const extra = H * Math.sin(lean); // 오른쪽으로 기운 만큼 다음 파일철을 민다
+    const slot = Math.max(K.pitch, Math.max(th, K.card.w) + 0.004);
+    if (x + slot + extra > K.x1) break; // 줄 끝: 남은 프로젝트는 3D에 없다(nav 링크에는 있다)
+
+    const f = new Group(); // 파일철(로컬 x = 두께, 가운데 0, 밑면 y = 0)
+    const pt = 0.0015; // 판 두께
+    const back = LAYOUT.back;
+    const tab = { u0: back[4][0], u1: back[3][0], v0: back[2][1], v1: back[4][1] }; // 왼쪽 위 탭(−0.5 ~ −0.165, 0.47 ~ 0.65)
+    box(f, backMat, -th / 2 + pt / 2, pt, -0.475, 0.5, LAYOUT.box.y0, back[1][1]); // 뒤판 본판
+    box(f, backMat, -th / 2 + pt / 2, pt, tab.u0, tab.u1, tab.v0, tab.v1); // 탭
+    box(f, backMat, -th / 2 + pt / 2, pt, -0.5, -0.475, LAYOUT.box.y0, back[5][1]); // 탭 아래 왼쪽 단차
+    const front = LAYOUT.front;
+    box(f, frontMat, th / 2 - pt / 2, pt, front[3][0], 0.5, front[3][1], front[1][1]); // 앞판 위쪽
+    box(f, frontMat, th / 2 - pt / 2, pt, front[4][0], 0.5, LAYOUT.box.y0, front[3][1]); // 앞판 아래 계단(왼쪽으로 돌출)
+    box(f, backMat, 0, th, -0.475, 0.5, LAYOUT.box.y0, LAYOUT.box.y0 + 0.012 / U); // 아래 접힌 면(밑면)
+    // 서류 6장: 홈과 같은 arrange(slug) 배치·각도, 판 사이 두께 위치를 조금씩
+    arrange(p.slug).forEach((pl, j) => {
+      const s = LAYOUT.sheets[j];
+      const m = new Mesh(unit, sheetMats[j]);
+      m.scale.set(0.0008, sheetH(s) * U, s.w * U);
+      m.rotation.x = pl.angle;
+      m.position.set(-th / 2 + pt + ((j + 0.5) * (th - 2 * pt)) / LAYOUT.sheets.length, Y(pl.cy), Z(pl.cx));
+      m.castShadow = m.receiveShadow = true;
+      f.add(m);
+    });
+    // 카드: 등 쪽 끝(z = +U/2)에 카메라를 향해 세운다. 위 끝은 앞판 위 끝보다 topBelow 아래(서류 윗면 계단을 가리지 않게)
+    const card = new Mesh(cardGeo, new MeshStandardMaterial({ map: tex(cardFace(p)), roughness: 0.6 }));
+    card.position.set(0, Y(front[1][1]) - K.card.topBelow - K.card.h / 2, U / 2 + 0.002);
+    card.rotation.z = (K.card.tiltDeg * Math.PI) / 180;
+    card.castShadow = card.receiveShadow = true;
+    f.add(card);
+    // 피킹 상자: 파일철 + 솟은 서류 + 카드를 덮는 보이지 않는 상자(hover·클릭 대상)
+    const pick = new Mesh(unit, pickMat);
+    pick.scale.set(Math.max(th, K.card.w), H + 0.04, U + 0.004);
+    pick.position.set(0, (H + 0.04) / 2, 0.002);
+    f.add(pick);
+
     // 기울 때는 오른쪽 아래 모서리가 축(그 모서리가 상판에 닿은 채 위가 오른쪽으로)
     const pivot = new Group();
-    pivot.position.set(x + th, 0, 0);
+    pivot.position.set(x + slot / 2 + th / 2, 0, 0);
     pivot.rotation.z = -lean;
-    mesh.position.x = -th / 2;
-    pivot.add(mesh);
+    f.position.x = -th / 2;
+    pivot.add(f);
     const g = new Group();
     g.add(pivot);
     g.position.set(0, top, zc);
     scene.add(g);
     targets.push({
       id: `folder:${p.slug}`,
-      mesh,
+      mesh: pick,
       liftMs: C.lift.ms,
       label: p.title,
       href: p.href,
       lift(v: number) { g.position.y = top + v * K.liftM; g.position.z = zc + v * K.pullM; },
-      anchor: () => mesh.localToWorld(new Vector3(0, 1, 0.5)),
+      anchor: () => f.localToWorld(new Vector3(0, H + 0.04, 0)),
     });
-    x += th + extra + K.gap;
+    x += slot + extra;
   }
   return { targets, drawn: targets.length, bookend };
 }

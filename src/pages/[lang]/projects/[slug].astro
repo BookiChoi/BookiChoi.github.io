@@ -68,6 +68,11 @@ const meta: [string, string][] = [
         <div class="desk-view">
           <canvas class="desk-canvas" aria-hidden="true"></canvas>
           <div class="desk-label" aria-hidden="true" data-paper={t.deskPaper} data-blueprint={t.deskBlueprint}></div>
+          {/* 읽기 오버레이(3D에서 종이·설계도를 고르면 탑뷰 위에 연다). 종이는 아래 .desk-paper를 그대로 옮겨 오고, 설계도는 SVG를 만든다 */}
+          <dialog class="desk-read">
+            <div class="desk-read-body"></div>
+            <button type="button" class="desk-read-close">{t.deskBack}</button>
+          </dialog>
           <div class="desk-world">
             <div class="desk-plate">
               {/* src는 3D가 아닐 때(?flat)만 바로 아래 스크립트가 넣는다: 3D 모드에서는 이 사진을 받지 않는다. JS 꺼짐이면 이 사진은 원래 숨어 있다 */}
@@ -120,6 +125,11 @@ const meta: [string, string][] = [
             </div>
           </div>
           <div class="desk-vignette" aria-hidden="true"></div>
+        </div>
+        {/* 3D의 종이·설계도를 고르는 실제 버튼(키보드·스크린리더용, 3D 모드에서만 시각적으로 숨김. 포커스가 오면 보인다). 포커스 = hover, Enter/Space = 클릭 */}
+        <div class="desk-picks">
+          <button type="button" class="desk-pick" data-sheet="paper">{t.deskPaper}</button>
+          <button type="button" class="desk-pick" data-sheet="blueprint">{t.deskBlueprint}</button>
         </div>
         {/* 3D 파일꽂이의 폴더와 같은 링크(키보드·스크린리더용, 3D 모드에서만 시각적으로 숨김. 포커스가 오면 보인다) */}
         {others.length > 0 && (

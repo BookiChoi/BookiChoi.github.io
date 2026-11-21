@@ -99,16 +99,20 @@ export const DESK = {
       // 의자(뒤에서 보임): 좌판 가운데 z = seatZ. 좌판 앞끝(seatZ − seat/2)이 상판 앞 모서리(d/2)보다 안쪽 = 책상 밑으로 조금 밀어 넣음
       chair: { x: 0, seatZ: 0.52, seatY: 0.46, seat: 0.44, seatT: 0.05, backH: 0.42, backT: 0.04, legR: 0.012, fabric: '#c9bba3', legColor: '#6a5a48' }, // 귀리색 천(역광이어도 등받이가 죽지 않게 밝은 톤)
     },
-    // 프로젝트 폴더 줄: 책상 뒤 벽을 따라 "현재 프로젝트를 뺀 다른 프로젝트" 폴더를 등(spine)이 카메라(+z) 쪽으로 오게 한 줄로 세운다.
-    // 왼쪽 끝 x0에 L자 북엔드, 오른쪽으로 gap 간격. 다음 폴더가 x1(청사진 뒤 끝 무렵)을 넘으면 멈춘다(계산상 cap ≈ (x1 − x0) / 평균 두께 = 12).
-    // 그보다 많은 프로젝트는 3D에 그리지 않는다(숨긴 nav의 <a> 링크에는 항상 전부 있다).
-    // 깊이: 뒤 끝 = 상판 뒤 모서리 + backGap, 앞 끝 = 뒤 끝 + depth(시트 뒤 끝 −0.1485보다 1cm 넘게 뒤)
+    // 프로젝트 폴더 줄: 책상 뒤 벽을 따라 "현재 프로젝트를 뺀 다른 프로젝트" 파일철을 등(왼쪽 가장자리, 탭 쪽)이 카메라(+z)를 향하게 세운다.
+    // 모양·서류 배치는 홈 S5와 같다(src/stage/coverArt.ts의 LAYOUT·arrange·sheetH를 import). 모든 파일철이 같은 크림색이고 프로젝트는 카드 마크로만 구분한다.
+    // 줄: 왼쪽 끝 x0에 L자 북엔드, 간격 pitch로 오른쪽으로. 다음 파일철이 x1을 넘으면 멈춘다(cap ≈ (x1 − x0) / pitch).
+    // 그보다 많은 프로젝트는 3D에 그리지 않는다(숨긴 nav의 <a> 링크에는 항상 전부 있다)
     rack: {
-      x0: -0.55, x1: -0.05, backGap: 0.02, depth: 0.17, gap: 0.002,
-      thick: [0.035, 0.045] as const, height: [0.29, 0.31] as const, // slug seed로 이 범위 안에서 조금씩 다르게
+      x0: -0.55, x1: -0.05, backGap: 0.02, pitch: 0.04, gapStart: 0.004, // gapStart: 북엔드와 첫 파일철 사이
+      unitM: 0.17, // LAYOUT 1 단위 = 파일철 폭(m). 높이 = 1.3 × unitM ≈ 0.221
+      thick: [0.025, 0.03] as const, // 파일철 두께(서류 포함), slug seed로 이 범위 안에서
       tiltEvery: 3, tiltDeg: [1, 3] as const, // 대략 tiltEvery권마다 하나를 1~3° 기울인다(아래 모서리 축)
-      bookend: { t: 0.004, h: 0.12, foot: 0.04, color: '#9c958c' }, // L자 북엔드(무광 웜그레이): 세운 판 높이 h, 바닥 판 길이 foot(줄 바깥 왼쪽으로, 상판 왼쪽 모서리 −0.6 안)
-      spine: { sat: 0.28, light: 0.46, side: 0.82 }, // 등 색 hsl(coverHue, sat, light), 윗면·옆면은 그 밝기 × side
+      bookend: { t: 0.004, h: 0.12, foot: 0.04, depth: 0.14, color: '#9c958c' }, // L자 북엔드(무광 웜그레이), 바닥 판은 줄 바깥 왼쪽으로(상판 왼쪽 모서리 −0.6 안)
+      // 색: coverArt.ts의 C(export 안 됨)에서 복제 — 앞판 front, 뒤판·탭 back, 카드 테두리 cardBorder, 카드 안쪽 cardInner
+      color: { front: '#e7dfd2', back: '#d9cfbf', cardBorder: '#f6f3ec', cardInner: '#1a1f27' },
+      // 카드: 등 쪽 끝(카메라 쪽)에 카메라를 향해 세운 인화 카드. 마크를 카드에 꽉 차게(cardCanvas의 마크 부분을 잘라 키운다). 폭 < pitch라 이웃 카드와 겹치지 않는다
+      card: { w: 0.036, h: 0.046, tiltDeg: 3, topBelow: 0.006 }, // topBelow: 카드 위 끝이 파일철 앞판 위 끝보다 이만큼 아래(서류 윗면 계단을 가리지 않게)
       liftM: 0.03, pullM: 0.02, // hover: 위로 liftM, 카메라 쪽(+z)으로 pullM
     },
     light: {
@@ -128,6 +132,9 @@ export const DESK = {
       // 선택 화면: 고도 45~70°. 시트 묶음 + 둘레 fitMarginM과 벽 위 showWallY 높이 두 점이 화면 폭(세로 화면은 높이도)의 fitFrac 안에 들어오는 거리
       select: { elevDeg: 50, azimDeg: 0, fitFrac: 0.95, fitMarginM: 0.12, showWallY: 1.1 },
     },
+    // 읽기(종이·설계도를 고르면): 탑뷰 고도, 카메라 이동 시간, 오버레이 등장(이동 진행 appearAt부터 fadeInMs), 닫기(fadeOutMs 뒤 카메라 복귀),
+    // reduced-motion 페이드, 화면 여백(px: 좌우 marginX, 위아래 marginY — 위에는 "책상으로" 버튼과 헤더가 들어간다), 종이 글자 크기 비율(오버레이 높이 740px에서 14px, 1단계와 같은 비)
+    read: { elevDeg: 89, moveMs: 700, appearAt: 0.85, fadeInMs: 250, fadeOutMs: 150, reducedFadeMs: 350, marginX: 48, marginY: 76, fontPerPx: 14 / 740 },
     lift: { height: 0.012, ms: 200, ease: 'outCubic' as const, shadowGrow: 0.18, shadowGain: 0.35 }, // 호버 뜸(150~250ms), 뜰수록 그림자가 커지고 진해진다
     // 기웃거림(선택 화면, 마우스만): 포인터 위치 × 진폭만큼 카메라 각도를 옮기고 지수 감쇠로 따라간다. 놓으면 0으로
     peek: { azimDeg: 2.5, elevDeg: 1.6, follow: 5, settle: 0.002 }, // follow: 초당 감쇠 계수, settle: 이 각도(도) 안이면 멈춘 것으로 본다

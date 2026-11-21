@@ -88,6 +88,37 @@ export function introAt(a: Pose, b: Pose, t: number): Pose {
   };
 }
 
+/** 두 포즈 사이 보간(ease 적용된 e). 거리는 로그 공간 */
+export function lerpPose(a: Pose, b: Pose, e: number): Pose {
+  return {
+    target: [lerp(a.target[0], b.target[0], e), lerp(a.target[1], b.target[1], e), lerp(a.target[2], b.target[2], e)],
+    elev: lerp(a.elev, b.elev, e),
+    azim: lerp(a.azim, b.azim, e),
+    dist: Math.exp(lerp(Math.log(a.dist), Math.log(b.dist), e)),
+  };
+}
+
+/** 읽기 탑뷰: 시트(id) 위 고도 C.read.elevDeg, 시트 4모서리가 NDC ±fx(가로) / ±fy(세로) 안에 들어오는 가장 가까운 거리 */
+export function topPose(id: 'paper' | 'blueprint', aspect: number, fx: number, fy: number): Pose {
+  const s = sheetLayout()[id];
+  const y = C.table.height;
+  const target: V3 = [s.cx, y, 0];
+  const elev = rad(C.read.elevDeg);
+  const pts = sheetCorners(id);
+  const ok = (dist: number) => pts.every((q) => { const n = project({ target, elev, azim: 0, dist }, aspect, q); return !!n && Math.abs(n[0]) <= fx && Math.abs(n[1]) <= fy; });
+  let lo = 0.05;
+  let hi = 10;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (ok(m)) hi = m; else lo = m; }
+  return { target, elev, azim: 0, dist: hi };
+}
+
+/** 시트 윗면 네 모서리(레스트 위치, 리프트 0): 왼쪽 위(먼 쪽) → 오른쪽 위 → 오른쪽 아래 → 왼쪽 아래 */
+export function sheetCorners(id: 'paper' | 'blueprint'): V3[] {
+  const s = sheetLayout()[id];
+  const y = C.table.height + C.sheets.thick + 0.0004;
+  return [[s.cx - s.w / 2, y, -s.d / 2], [s.cx + s.w / 2, y, -s.d / 2], [s.cx + s.w / 2, y, s.d / 2], [s.cx - s.w / 2, y, s.d / 2]];
+}
+
 /** 기웃거림 목표(라디안): 포인터 NDC(-1..1) × 진폭. 위로 올리면 고도가 낮아져 앞쪽을 들여다본다 */
 export const peekTarget = (nx: number, ny: number): [number, number] => [nx * rad(C.peek.azimDeg), -ny * rad(C.peek.elevDeg)];
 
