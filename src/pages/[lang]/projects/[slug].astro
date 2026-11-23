@@ -127,6 +127,8 @@ const meta: [string, string][] = [
           <div class="desk-vignette" aria-hidden="true"></div>
         </div>
         {/* 3D의 종이·설계도를 고르는 실제 버튼(키보드·스크린리더용, 3D 모드에서만 시각적으로 숨김. 포커스가 오면 보인다). 포커스 = hover, Enter/Space = 클릭 */}
+        {/* 3D 방 안에서 프로젝트가 바뀌면(swap.ts) 새 제목을 스크린리더에 알린다 */}
+        <p class="desk-live" aria-live="polite"></p>
         <div class="desk-picks">
           <button type="button" class="desk-pick" data-sheet="paper">{t.deskPaper}</button>
           <button type="button" class="desk-pick" data-sheet="blueprint">{t.deskBlueprint}</button>

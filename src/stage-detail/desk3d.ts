@@ -182,7 +182,8 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[];
         shadow.scale.set(sx * grow, sz * grow, 1);
         sm.opacity = ss.opacity * (1 + v * C.lift.shadowGain);
       },
-      anchor: () => new Vector3(mesh.position.x, mesh.position.y, -cfg.d / 2),
+      anchor: () => new Vector3(mesh.position.x, mesh.position.y, mesh.position.z - cfg.d / 2),
+      shift(dz) { mesh.position.z = -dz; shadow.position.z = ss.offset[1] - dz; },
     });
   }
 
@@ -210,7 +211,7 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[];
   scene.add(memo);
 
   // 파일꽂이(다른 프로젝트 폴더)
-  const rack = buildRack(scene, tex, opts.others);
+  let rack = buildRack(scene, opts.others);
   targets.push(...rack.targets);
 
   // 조명: 창문 쪽(왼쪽 위 뒤) 키라이트(그림자: 책상·책장·의자·폴더 → 바닥·벽) + 따뜻한 환경광
@@ -266,8 +267,17 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[];
   return {
     scene,
     targets,
-    rack,
+    get rack() { return rack; },
     room,
+    /** 프로젝트 전환: 폴더 줄을 버리고 새 목록으로 다시 만든다(예전 x를 넘겨 slide 연출). targets 배열은 그 자리에서 바꾼다 */
+    rebuildRack(next: OtherProject[]) {
+      const prevX = rack.positions;
+      for (const t of rack.targets) targets.splice(targets.indexOf(t), 1);
+      rack.dispose();
+      rack = buildRack(scene, next, prevX);
+      targets.push(...rack.targets);
+      return rack;
+    },
     /** ?debug 확인용: 소품·폴더 밑면 y와 놓인 면의 차이(m). 폴더는 상판 기준 */
     grounding() {
       const out: Record<string, number> = {};

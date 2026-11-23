@@ -47,7 +47,7 @@ export function softShape(w: number, h: number, blur: number, draw: (x: CanvasRe
   return c;
 }
 
-/** hover·클릭 대상(시트, 폴더). lift(v): 뜸 0..1 적용. anchor(): 라벨을 붙일 월드 위치. hitOk(uv): 투명한 곳이면 false(뒤 대상으로) */
+/** hover·클릭 대상(시트, 폴더). lift(v): 뜸 0..1 적용(전환 연출에서는 1을 조금 넘기도 한다). anchor(): 라벨을 붙일 월드 위치. hitOk(uv): 투명한 곳이면 false(뒤 대상으로) */
 export interface Target {
   id: string;
   mesh: Mesh;
@@ -57,4 +57,6 @@ export interface Target {
   label?: string;
   href?: string;
   hitOk?(uv: Vector2): boolean;
+  /** 프로젝트 전환 연출: 뒤(−z)로 dz만큼 빠진다(시트) */
+  shift?(dz: number): void;
 }

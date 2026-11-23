@@ -4,10 +4,13 @@
 // 모든 파일철이 같은 크림색이고 프로젝트는 등 쪽 끝에 세운 카드의 마크로만 구분한다(제목 글자 없음, hover 라벨).
 // 줄은 rack.x0부터 pitch 간격, 다음 파일철이 rack.x1을 넘으면 멈춘다. 그보다 많은 프로젝트는 3D에 그리지 않는다
 // (숨긴 nav의 <a> 링크에는 항상 전부 있으므로 키보드·스크린리더로는 모두 갈 수 있다).
-// 돌려주는 Target의 mesh는 보이지 않는 피킹 상자다(북엔드는 hover·클릭 대상이 아니다)
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector3, type Scene, type Texture } from 'three';
+// 돌려주는 Target의 mesh는 보이지 않는 피킹 상자다(북엔드는 hover·클릭 대상이 아니다).
+// 프로젝트 전환(M3) 때는 줄 전체를 dispose하고 새로 만든다. 지오메트리·재질·카드 텍스처는 이 rack이 직접 모아 두었다가 dispose에서 푼다.
+// prevX(slug → 예전 x)를 주면 이미 있던 폴더는 예전 자리에서, 새로 들어온 폴더는 위에서 시작하고 slide(e)로 제자리에 온다
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector3, type BufferGeometry, type Material, type Scene, type Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { arrange, cardCanvas, LAYOUT, rng, sheetH } from '../stage/coverArt';
+import { texture } from '../stage/covers';
 import { DESK } from './desk.config';
 import { canvas2, type Target } from './kit3d';
 
@@ -44,7 +47,11 @@ function cardFace(p: OtherProject): HTMLCanvasElement {
   return c;
 }
 
-export function buildRack(scene: Scene, tex: (c: HTMLCanvasElement) => Texture, others: OtherProject[]) {
+export function buildRack(scene: Scene, others: OtherProject[], prevX?: Map<string, number>) {
+  const textures: Texture[] = [];
+  const tex = (c: HTMLCanvasElement) => { const t = texture(c); textures.push(t); return t; };
+  const slides: { pivot: Group; x: number; dx: number; dy: number }[] = [];
+  const positions = new Map<string, number>();
   const top = C.table.height;
   const U = K.unitM;
   const depth = U; // 파일철 폭(LAYOUT x 1) → 월드 z
@@ -129,7 +136,11 @@ export function buildRack(scene: Scene, tex: (c: HTMLCanvasElement) => Texture, 
 
     // 기울 때는 오른쪽 아래 모서리가 축(그 모서리가 상판에 닿은 채 위가 오른쪽으로)
     const pivot = new Group();
-    pivot.position.set(x + slot / 2 + th / 2, 0, 0);
+    const px = x + slot / 2 + th / 2;
+    pivot.position.set(px, 0, 0);
+    positions.set(p.slug, px);
+    const was = prevX?.get(p.slug);
+    slides.push({ pivot, x: px, dx: was === undefined ? 0 : was - px, dy: was === undefined ? K.swapDrop : 0 }); // 줄로 돌아온 폴더는 위에서 내려온다
     pivot.rotation.z = -lean;
     f.position.x = -th / 2;
     pivot.add(f);
@@ -148,5 +159,27 @@ export function buildRack(scene: Scene, tex: (c: HTMLCanvasElement) => Texture, 
     });
     x += slot + extra;
   }
-  return { targets, drawn: targets.length, bookend };
+  /** 전환 연출: e 0 = 예전 자리(또는 위), 1 = 제자리 */
+  const slide = (e: number) => { for (const s of slides) { s.pivot.position.x = s.x + (1 - e) * s.dx; s.pivot.position.y = (1 - e) * s.dy; } };
+  if (prevX) slide(0);
+  return {
+    targets,
+    drawn: targets.length,
+    bookend,
+    positions,
+    slide,
+    /** 줄 전체를 장면에서 떼고 GPU 자원을 푼다(카드 텍스처, 지오메트리, 재질) */
+    dispose() {
+      const geos = new Set<BufferGeometry>();
+      const mats = new Set<Material>();
+      const roots = [bookend, ...targets.map((t) => t.mesh.parent!.parent!.parent!)];
+      for (const r of roots) {
+        r.traverse((o) => { if (o instanceof Mesh) { geos.add(o.geometry); for (const m of ([] as Material[]).concat(o.material)) mats.add(m); } });
+        r.removeFromParent();
+      }
+      for (const g of geos) g.dispose();
+      for (const m of mats) m.dispose();
+      for (const t of textures) t.dispose();
+    },
+  };
 }

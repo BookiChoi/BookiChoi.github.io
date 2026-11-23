@@ -135,7 +135,10 @@ export const DESK = {
       // 카드: 등 쪽 끝(카메라 쪽)에 카메라를 향해 세운 인화 카드. 마크를 카드에 꽉 차게(cardCanvas의 마크 부분을 잘라 키운다). 폭 < pitch라 이웃 카드와 겹치지 않는다
       card: { w: 0.036, h: 0.046, tiltDeg: 3, topBelow: 0.006 }, // topBelow: 카드 위 끝이 파일철 앞판 위 끝보다 이만큼 아래(서류 윗면 계단을 가리지 않게)
       liftM: 0.03, pullM: 0.02, // hover: 위로 liftM, 카메라 쪽(+z)으로 pullM
+      swapDrop: 0.04, // 프로젝트 전환 때 줄로 돌아온 폴더가 내려오기 시작하는 높이
     },
+    // 프로젝트 전환(M3): 시트가 riseLift(뜸 비율) 만큼 뜨며 backM 뒤로 빠지는 시간 outMs → 데이터 교체 → 내려앉기·폴더 미끄러짐 inMs. 데이터가 timeoutMs 안에 안 오면 일반 이동
+    swap: { outMs: 200, inMs: 250, riseLift: 1.25, backM: 0.04, timeoutMs: 1500 },
     light: {
       // 키라이트: 창문 쪽(왼쪽 위 뒤). 상판 사진에 구운 빛과 같은 쪽. z를 −0.45로 얕게 두어 앞면(서랍, 의자 등받이, 폴더 표지, 책장 안)이 어둡지 않게
       key: { dir: [-1.2, 2.0, -0.45] as const, color: '#fff2e0', intensity: 2.6 },

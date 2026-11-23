@@ -1,17 +1,18 @@
-// 3D 책상 장면: 인트로 카메라 → 선택 화면(호버 뜸, 라벨, 마우스 기웃거림, 파일꽂이 폴더 클릭 → 다른 프로젝트). 시트 클릭·오버레이는 마일스톤 2.
+// 3D 책상 장면: 인트로 카메라 → 선택 화면(호버 뜸, 라벨, 마우스 기웃거림) → 시트 클릭 = 탑뷰 읽기, 폴더·이전/다음 = 같은 방에서 프로젝트 전환(swap.ts).
 // 렌더는 필요할 때만(인트로, 뜸 트윈, 기웃거림이 가라앉기 전). 실패(WebGL 없음, 문맥 손실, 예외)하면 세로 읽기로 되돌린다
 import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Raycaster, Vector2, Vector3, WebGLRenderer } from 'three';
 import { DESK } from './desk.config';
 import { buildDesk } from './desk3d';
 import type { Target } from './kit3d';
 import type { OtherProject } from './rack3d';
+import { createSwapper, type OtherRaw } from './swap';
 import { buildBlueprint } from './blueprint';
 import { camPos, EASE, introAt, introPose, lerpPose, peekTarget, project, selectPose, sheetCorners, topPose, type Pose } from './rig';
 import { reducedMotion } from './kit';
 
 const C = DESK.desk3d;
 const MODE_CLASSES = ['desk-js', 'desk-3d', 'desk-reduced', 'desk-ready'];
-type State = 'wait' | 'intro' | 'select' | 'toRead' | 'read' | 'toSelect';
+type State = 'wait' | 'intro' | 'select' | 'toRead' | 'read' | 'toSelect' | 'swap';
 type SheetId = 'paper' | 'blueprint';
 
 export async function createDesk3d(root: HTMLElement) {
@@ -21,7 +22,8 @@ export async function createDesk3d(root: HTMLElement) {
   const label = root.querySelector<HTMLElement>('.desk-label');
   if (!view || !canvas || !label) return null;
   const band = root.querySelector<HTMLElement>('.desk-paper .attribution');
-  const bandHome = band ? { parent: band.parentElement!, next: band.nextSibling } : null;
+  /** 출처 띠(장면에서는 .desk 바로 뒤 sticky). 프로젝트 전환 때 swap.ts가 내용을 바꾸거나 새로 만들므로 매번 찾는다 */
+  const bandEl = () => document.querySelector<HTMLElement>('main > .attribution');
   const mobile = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600;
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const reduced = reducedMotion();
@@ -50,7 +52,9 @@ export async function createDesk3d(root: HTMLElement) {
     if (debug) console.warn('desk3d: 세로 읽기로', why);
     destroy();
     html.classList.remove(...MODE_CLASSES);
-    if (band && bandHome) bandHome.parent.insertBefore(band, bandHome.next);
+    const b = bandEl(); // 그때의 종이(전환됐을 수도 있다) 챕터 10으로 되돌린다
+    const ch10 = root.querySelector('.desk-paper .chapter[data-num="10"]');
+    if (b && ch10) { b.hidden = false; ch10.append(b); }
     root.style.removeProperty('--band-h');
   };
 
@@ -67,12 +71,12 @@ export async function createDesk3d(root: HTMLElement) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? C.render.dprMaxMobile : C.render.dprMax));
   on(canvas, 'webglcontextlost', (e: Event) => { e.preventDefault(); fail('context lost'); });
 
-  // 다른 프로젝트(파일꽂이 폴더): [slug].astro가 slug와 제목만 JSON으로 넘긴다
+  // 다른 프로젝트(파일꽂이 폴더): [slug].astro가 slug·제목·hue만 JSON으로 넘긴다(전환 때는 swap.ts가 새 목록을 준다)
   const lang = html.lang || location.pathname.split('/')[1];
+  const toOthers = (raw: OtherRaw[]): OtherProject[] => raw.map((p) => ({ slug: p.slug, title: p.title, hue: Number(p.hue) || 0, href: `/${lang}/projects/${p.slug}/` }));
   let others: OtherProject[] = [];
   try {
-    const raw = JSON.parse(document.getElementById('desk-projects')?.textContent ?? '[]') as { slug: string; title: string; hue: number }[];
-    others = raw.map((p) => ({ slug: p.slug, title: p.title, hue: Number(p.hue) || 0, href: `/${lang}/projects/${p.slug}/` }));
+    others = toOthers(JSON.parse(document.getElementById('desk-projects')?.textContent ?? '[]') as OtherRaw[]);
   } catch {
     others = []; // 데이터가 깨졌으면 폴더 없이
   }
@@ -93,9 +97,10 @@ export async function createDesk3d(root: HTMLElement) {
   const { scene, targets } = desk;
   const camera = new PerspectiveCamera(C.camera.fov, 1, 0.05, 50);
   const ray = new Raycaster();
-  const meshes = targets.map((t) => t.mesh);
-  const byMesh = new Map(targets.map((t) => [t.mesh, t]));
-  const byId = new Map(targets.map((t) => [t.id, t]));
+  // 대상 목록(시트 + 폴더). 프로젝트 전환으로 폴더 줄이 바뀌면 refreshTargets로 다시 만든다(같은 id의 뜸 상태는 이어 간다)
+  let meshes = targets.map((t) => t.mesh);
+  let byMesh = new Map(targets.map((t) => [t.mesh, t]));
+  let byId = new Map(targets.map((t) => [t.id, t]));
 
   let state: State = reduced ? 'select' : 'wait';
   let introT0 = 0;
@@ -104,7 +109,17 @@ export async function createDesk3d(root: HTMLElement) {
   let start: Pose = introPose();
   let sel: Pose = selectPose(1);
   const peek = { cur: [0, 0], goal: [0, 0] };
-  const lift = new Map(targets.map((t) => [t.id, { v: 0, from: 0, to: 0, t0: 0 }]));
+  let lift = new Map(targets.map((t) => [t.id, { v: 0, from: 0, to: 0, t0: 0 }]));
+  const refreshTargets = () => {
+    meshes = targets.map((t) => t.mesh);
+    byMesh = new Map(targets.map((t) => [t.mesh, t]));
+    byId = new Map(targets.map((t) => [t.id, t]));
+    lift = new Map(targets.map((t) => [t.id, lift.get(t.id) ?? { v: 0, from: 0, to: 0, t0: 0 }]));
+  };
+  // 프로젝트 전환 연출: 시트가 뜨며 뒤로 빠짐(out) → 데이터 교체 → 내려앉고 폴더가 미끄러짐(in)
+  const SW = C.swap;
+  let swapAnim: { t0: number; ms: number; dir: 'out' | 'in'; done: () => void } | null = null;
+  let swapSlow = 1; // ?debug 캡처용: 연출을 이 배수만큼 느리게
   let hovered: Target | null = null;
   let selElev: number | undefined; // ?debug 비교 캡처용 고도 덮어쓰기
   const stats = { renders: 0, frames: 0, sum: 0, max: 0, last: 0 };
@@ -113,8 +128,7 @@ export async function createDesk3d(root: HTMLElement) {
   const dialog = root.querySelector<HTMLDialogElement>('.desk-read');
   const readBody = root.querySelector<HTMLElement>('.desk-read-body');
   const closeBtn = root.querySelector<HTMLButtonElement>('.desk-read-close');
-  const paperEl = root.querySelector<HTMLElement>('.desk-paper');
-  const paperHome = paperEl ? { parent: paperEl.parentElement!, next: paperEl.nextSibling } : null;
+  let paperHome: { el: HTMLElement; parent: HTMLElement; next: ChildNode | null } | null = null; // 읽기 동안 옮겨 둔 종이의 원래 자리(종이는 전환으로 바뀌므로 열 때마다 찾는다)
   const picks = new Map([...root.querySelectorAll<HTMLButtonElement>('.desk-pick')].map((b) => [b.dataset.sheet as SheetId, b]));
   let readId: SheetId | null = null;
   let topP: Pose | null = null;
@@ -127,7 +141,8 @@ export async function createDesk3d(root: HTMLElement) {
   let fixedPose: Pose | null = null; // ?debug 캡처용: 카메라를 이 포즈에 고정한다
 
   const layout = () => {
-    if (band) root.style.setProperty('--band-h', `${band.offsetHeight}px`);
+    const b = bandEl();
+    root.style.setProperty('--band-h', `${b && !b.hidden ? b.offsetHeight : 0}px`);
     const w = view.clientWidth;
     const h = view.clientHeight;
     renderer!.setSize(w, h, false);
@@ -170,7 +185,9 @@ export async function createDesk3d(root: HTMLElement) {
   /** 오버레이 내용: 종이는 1단계 .desk-paper를 그대로 옮겨 오고(복제 없음), 설계도는 SVG를 만든다(한 번) */
   const fillOverlay = (id: SheetId) => {
     if (!readBody) return;
+    const paperEl = root.querySelector<HTMLElement>('.desk-paper');
     if (id === 'paper' && paperEl) {
+      paperHome = { el: paperEl, parent: paperEl.parentElement!, next: paperEl.nextSibling };
       readBody.append(paperEl);
       dialog!.setAttribute('aria-label', root.querySelector('h1')?.textContent?.trim() ?? '');
     } else {
@@ -185,7 +202,8 @@ export async function createDesk3d(root: HTMLElement) {
     }
   };
   const emptyOverlay = () => {
-    if (paperEl && paperHome && paperEl.parentElement === readBody) paperHome.parent.insertBefore(paperEl, paperHome.next);
+    if (paperHome && paperHome.el.parentElement === readBody) paperHome.parent.insertBefore(paperHome.el, paperHome.next);
+    paperHome = null;
     bpSvg?.remove();
   };
 
@@ -274,6 +292,7 @@ export async function createDesk3d(root: HTMLElement) {
       const to = id === t?.id && !reduced ? 1 : 0;
       if (L.to !== to) Object.assign(L, { from: L.v, to, t0: now });
     }
+    if (t?.href) swapper.prefetch(t.href); // 폴더에 올라가면 그 프로젝트 페이지를 미리 받는다
     canvas.style.cursor = t ? 'pointer' : '';
     label.textContent = t ? (t.label ?? label.dataset[t.id] ?? '') : '';
     label.classList.toggle('is-on', !!t);
@@ -309,12 +328,21 @@ export async function createDesk3d(root: HTMLElement) {
       if (state === 'toRead' && !appeared && u >= R.appearAt) { appeared = true; fade(1, R.fadeInMs); }
       busy = true;
     }
+    let sw = 0; // 전환 연출 진행: 시트 뜸·뒤로 빠짐(0..1)
+    if (swapAnim) {
+      const u = Math.min(1, (now - swapAnim.t0) / (swapAnim.ms * swapSlow));
+      const e = EASE.inOutCubic(u);
+      sw = swapAnim.dir === 'out' ? e : 1 - e;
+      if (swapAnim.dir === 'in') desk!.rack.slide(e);
+      busy = true;
+      if (u >= 1) { const done = swapAnim.done; swapAnim = null; done(); }
+    } else if (state === 'swap') sw = 1; // 데이터를 기다리는 동안은 빠진 채
     for (const t of targets) {
       const L = lift.get(t.id)!;
       const u = Math.min(1, (now - L.t0) / t.liftMs);
       L.v = L.from + (L.to - L.from) * EASE[C.lift.ease](u);
       if (u < 1) busy = true;
-      t.lift(L.v);
+      if (t.shift) { t.lift(Math.max(L.v, sw * SW.riseLift)); t.shift(sw * SW.backM); } else t.lift(L.v);
     }
     const k = 1 - Math.exp(-C.peek.follow * dt);
     for (const i of [0, 1]) peek.cur[i] += (peek.goal[i] - peek.cur[i]) * k;
@@ -372,12 +400,13 @@ export async function createDesk3d(root: HTMLElement) {
   on(view, 'click', (e: MouseEvent) => {
     if (state !== 'select') return;
     const t = pick(e.clientX, e.clientY);
-    if (t?.href) location.href = t.href; // 폴더 → 다른 프로젝트(마우스·터치 공통)
+    if (t?.href) { if (!swapper.go(t.href)) location.href = t.href; } // 폴더 → 같은 방에서 그 프로젝트로(못 하면 일반 이동)
     else if (t && (t.id === 'paper' || t.id === 'blueprint')) openRead(t.id); // 시트 → 탑뷰 읽기
   });
   // 키보드: 숨긴 시트 버튼. 포커스 = hover 리프트, Enter/Space(click) = 클릭과 같은 열기
   for (const [id, b] of picks) {
-    on(b, 'focus', () => { if (state === 'select') { setHover(byId.get(id) ?? null, performance.now()); wake(); } });
+    // 마우스로 전환한 뒤의 보이지 않는 포커스로는 띄우지 않는다
+    on(b, 'focus', () => { if (state === 'select' && b.matches(':focus-visible')) { setHover(byId.get(id) ?? null, performance.now()); wake(); } });
     on(b, 'blur', () => { if (state === 'select') { setHover(null, performance.now()); wake(); } });
     on(b, 'click', () => openRead(id));
   }
@@ -388,16 +417,14 @@ export async function createDesk3d(root: HTMLElement) {
     on(dialog, 'cancel', (e: Event) => { e.preventDefault(); closeRead(); });
     on(dialog, 'close', reconcileClosed);
   }
-  // 키보드: 숨긴 nav(다른 프로젝트 링크)에 포커스가 오면 그 폴더를 띄우고 라벨
-  const nav = document.querySelector<HTMLElement>('.desk-others');
-  if (nav) {
-    on(nav, 'focusin', (e: FocusEvent) => {
-      const slug = (e.target as HTMLElement).dataset?.slug;
-      setHover((slug && byId.get(`folder:${slug}`)) || null, performance.now());
-      wake();
-    });
-    on(nav, 'focusout', () => { setHover(null, performance.now()); wake(); });
-  }
+  // 키보드: 숨긴 nav(다른 프로젝트 링크)에 포커스가 오면 그 폴더를 띄우고 라벨. nav는 전환으로 바뀌므로 .desk에 위임한다
+  on(root, 'focusin', (e: FocusEvent) => {
+    const a = (e.target as Element | null)?.closest?.<HTMLElement>('.desk-others a');
+    if (!a || state !== 'select') return;
+    setHover(byId.get(`folder:${a.dataset.slug}`) ?? null, performance.now());
+    wake();
+  });
+  on(root, 'focusout', (e: FocusEvent) => { if ((e.target as Element | null)?.closest?.('.desk-others') && state === 'select') { setHover(null, performance.now()); wake(); } });
   on(view, 'pointerleave', () => {
     setHover(null, performance.now());
     peek.goal = [0, 0];
@@ -411,6 +438,33 @@ export async function createDesk3d(root: HTMLElement) {
   on(document, 'visibilitychange', () => { if (!document.hidden) { prev = 0; wake(); } });
   on(window, 'pagehide', destroy);
 
+  // 프로젝트 전환(swap.ts): 화면 쪽 구현. 읽기·인트로·전환 중에는 받지 않는다(일반 이동)
+  const swapWait = (dir: 'out' | 'in', ms: number) => new Promise<void>((done) => { swapAnim = { t0: performance.now(), ms, dir, done }; wake(); });
+  const swapper = createSwapper(root, {
+    ready: () => state === 'select' && !dialog?.open && !fixedPose,
+    async run(apply) {
+      state = 'swap';
+      peek.goal = [0, 0];
+      try {
+        if (!reduced) await swapWait('out', SW.outMs);
+        const next = await apply(); // 데이터가 늦으면 여기서 기다린다(타임아웃·폴백은 swap.ts)
+        bpSvg = null; // 청사진은 새 제목·메타로 다음에 다시 만든다
+        setHover(null, performance.now());
+        desk!.rebuildRack(toOthers(next));
+        refreshTargets();
+        layout(); // 출처 띠 높이가 바뀌었을 수 있다
+        if (reduced) desk!.rack.slide(1);
+        else await swapWait('in', SW.inMs);
+      } finally {
+        swapAnim = null;
+        state = 'select';
+        wake();
+      }
+    },
+    focusPaper: (visible) => picks.get('paper')?.focus({ preventScroll: true, focusVisible: visible } as FocusOptions),
+  });
+  off.push(() => swapper.destroy());
+
   // 준비: 출처 띠를 장면 밖으로 옮기고(1단계와 같은 sticky 띠), 첫 프레임을 그린 뒤 desk-ready
   if (band) root.after(band);
   layout();
@@ -421,6 +475,9 @@ export async function createDesk3d(root: HTMLElement) {
     Object.assign(window, {
       __desk3d: {
         get state() { return state; },
+        /** renderer.info.memory(지오메트리·텍스처 수): 전환을 거듭해도 늘지 않는지 */
+        info() { return { ...renderer!.info.memory, programs: renderer!.info.programs?.length ?? 0 }; },
+        setSwapSlow(k: number) { swapSlow = k; },
         get readId() { return readId; },
         openRead,
         closeRead,
