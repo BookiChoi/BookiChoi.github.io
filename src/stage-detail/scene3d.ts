@@ -146,8 +146,12 @@ export async function createDesk3d(root: HTMLElement) {
   const chaptersParam = debug ? qs.get('chapters') : null;
   let bpPlan: Plan | null = null;
   let bpGrid: ReturnType<typeof blueprintGrid> | null = null;
-  /** poses: 정류장 포즈(구역들 챕터 순 + 마지막 표제란) */
-  interface Tour { segs: Seg[]; total: number; poses: Pose[]; track: HTMLElement; spacer: HTMLElement; sheet: HTMLElement; nav: HTMLElement; btns: HTMLButtonElement[]; cur: number; active: number }
+  /**
+   * poses: 정류장 포즈(구역들 챕터 순 + 마지막 표제란). ppm: 같은 줌의 화면 px / 월드 m.
+   * glide: 스크롤 경로와 따로 카메라만 움직이는 tween(구역 버튼의 직선 이동, 이동 중 스크롤이면 이어 받기). y = 버튼이 맞춘 scrollTop(이어 받기는 없음)
+   */
+  interface Glide { from: Pose; to: () => Pose; t0: number; ms: number; y?: number }
+  interface Tour { segs: Seg[]; total: number; poses: Pose[]; ppm: number; track: HTMLElement; spacer: HTMLElement; sheet: HTMLElement; nav: HTMLElement; btns: HTMLButtonElement[]; cur: number; active: number; glide: Glide | null }
   let tour: Tour | null = null;
   const zoneNums = () => {
     const nums = chaptersParam ? chaptersParam.split(',').map((n) => n.trim().padStart(2, '0')) : [...root.querySelectorAll<HTMLElement>('.chapter[data-num]')].map((el) => el.dataset.num ?? '');
@@ -216,13 +220,48 @@ export async function createDesk3d(root: HTMLElement) {
       tp = { ...at(tc, d), target: [clampTarget(tc, d, aspect, h, TT.edgePx)[0], tc[1], z] };
     }
     t.poses.push(tp);
-    const ppm = h / (2 * D * tan); // 같은 줌의 화면 px / 월드 m: 이동 길이 ∝ 화면에서 움직이는 거리
+    const ppm = (t.ppm = h / (2 * D * tan)); // 같은 줌의 화면 px / 월드 m: 이동 길이 ∝ 화면에서 움직이는 거리
     Object.assign(t, segments(t.poses.map((p) => [p.target[0] * ppm, p.target[2] * ppm]), h));
     t.spacer.style.height = `${t.total + h}px`;
   };
   const tourPose = (t: Tour, y: number): Pose => {
     const { seg, t: u } = segAt(t.segs, y);
     return seg.kind === 'dwell' ? t.poses[seg.from] : travelPose(t.poses[seg.from], t.poses[seg.to], u);
+  };
+  /** 지금 화면의 여행 포즈(진행 중인 glide 포함) */
+  const glidePose = (t: Tour, now: number): Pose => {
+    const g = t.glide;
+    if (!g) return tourPose(t, t.cur);
+    return lerpPose(g.from, g.to(), EASE.inOutCubic(Math.min(1, (now - g.t0) / (g.ms * glideSlow))));
+  };
+  let glideSlow = 1; // ?debug 캡처용: 버튼 이동을 이 배수만큼 느리게
+  /**
+   * 구역 버튼: 스크롤 경로(챕터 순 트랙)를 따라가면 중간 구역을 전부 지나치므로, scrollTop은 목표 머무름 위치로 한 번에 맞추고
+   * 카메라는 지금 화면에서 목표 정류장으로 직선 이동한다(glide). cur도 같은 값이라 스크롤 추종은 움직이지 않고 aria-current는 바로 바뀐다
+   */
+  const goZone = (t: Tour, i: number) => {
+    const now = performance.now();
+    const { seg } = segAt(t.segs, t.cur);
+    if (!t.glide && seg.kind === 'dwell' && seg.from === i) return; // 이미 그 구역
+    const from = glidePose(t, now);
+    t.track.scrollTop = dwellY(t.segs, i);
+    const y = t.track.scrollTop; // 브라우저가 맞춘 실제 값(반올림)
+    t.cur = y;
+    const to = t.poses[i];
+    const px = Math.hypot(to.target[0] - from.target[0], to.target[2] - from.target[2]) * t.ppm;
+    const G = TT.glide;
+    t.glide = { from, to: () => t.poses[i], t0: now, ms: Math.min(G.maxMs, Math.max(G.minMs, px * G.msPerPx)), y };
+    markTour(t);
+    wake();
+  };
+  /** 버튼 이동 중 사용자가 스크롤(휠·터치·키)하면 지금 화면에서 스크롤 추종 포즈로 짧게 섞어 이어 받는다(튀지 않게) */
+  const onTrackScroll = (t: Tour) => {
+    const g = t.glide;
+    if (g?.y !== undefined && Math.abs(t.track.scrollTop - g.y) > 1.5) {
+      const now = performance.now();
+      t.glide = { from: glidePose(t, now), to: () => tourPose(t, t.cur), t0: now, ms: TT.glide.handoffMs };
+    }
+    wake();
   };
   /** 오버레이 판: 청사진 시트 4모서리를 이 포즈로 투영한 사각형(뷰 좌표). 실제 크기로 배치해 SVG가 그 해상도로 다시 그려진다 */
   const placeSheet = (t: Tour, p: Pose) => {
@@ -264,15 +303,15 @@ export async function createDesk3d(root: HTMLElement) {
       b.className = 'bp-go';
       // 기존 챕터 제목(번호 + 제목) 그대로. 없으면 구역 부호
       b.textContent = root.querySelector(`.chapter[data-num="${num}"] h2`)?.textContent?.trim().replace(/\s+/g, ' ') || `Z-${num}`;
-      b.addEventListener('click', () => { if (tour) tour.track.scrollTo({ top: dwellY(tour.segs, i), behavior: 'smooth' }); });
+      b.addEventListener('click', () => { if (tour && state === 'read') goZone(tour, i); }); // click이라 Enter·모바일 탭도 같은 경로
       const li = document.createElement('li');
       li.append(b);
       ol.append(li);
       return b;
     });
     nav.append(ol);
-    track.addEventListener('scroll', wake, { passive: true });
-    return { segs: [], total: 0, poses: [], track, spacer, sheet, nav, btns, cur: 0, active: -2 }; // 정류장·트랙은 dialog가 열린 뒤 placeOverlay → tourGeom
+    track.addEventListener('scroll', () => { if (tour) onTrackScroll(tour); }, { passive: true });
+    return { segs: [], total: 0, poses: [], ppm: 1, track, spacer, sheet, nav, btns, cur: 0, active: -2, glide: null }; // 정류장·트랙은 dialog가 열린 뒤 placeOverlay → tourGeom
   };
 
   /** 탑뷰 포즈: 시트 4모서리가 화면 여백(marginX, marginY px) 안에 들어오게 */
@@ -297,7 +336,7 @@ export async function createDesk3d(root: HTMLElement) {
       const vr = view.getBoundingClientRect();
       Object.assign(dialog.style, { left: `${vr.left}px`, top: `${vr.top}px`, width: `${vr.width}px`, height: `${vr.height}px` });
       tourGeom(tour);
-      placeSheet(tour, state === 'toRead' ? tour.poses[0] : tourPose(tour, tour.cur));
+      placeSheet(tour, state === 'toRead' ? tour.poses[0] : glidePose(tour, performance.now()));
       return;
     }
     const r = overlayRect();
@@ -412,7 +451,7 @@ export async function createDesk3d(root: HTMLElement) {
     if (state === 'wait') return start;
     if (state === 'intro') return introAt(start, sel, (now - introT0) / C.camera.intro.durationMs);
     if (tween) return lerpPose(tween.from, tween.to, EASE.inOutCubic(Math.min(1, (now - tween.t0) / tween.ms)));
-    if (state === 'read' || state === 'toSelect') return tour ? tourPose(tour, tour.cur) : topP!;
+    if (state === 'read' || state === 'toSelect') return tour ? glidePose(tour, now) : topP!;
     return { ...sel, azim: sel.azim + peek.cur[0], elev: sel.elev + peek.cur[1] };
   };
 
@@ -485,11 +524,16 @@ export async function createDesk3d(root: HTMLElement) {
       tour.cur += (goal - tour.cur) * (1 - Math.exp(-TT.follow * dt));
       if (Math.abs(goal - tour.cur) > TT.settlePx) busy = true;
       else tour.cur = goal;
+      if (tour.glide) busy = true; // 버튼 이동·이어 받기 중(끝 프레임은 아래에서 u = 1로 그린 뒤 푼다)
     }
 
     const p = pose(now);
     lastPose = p;
-    if (tour && (state === 'read' || state === 'toSelect')) { placeSheet(tour, p); markTour(tour); }
+    if (tour && (state === 'read' || state === 'toSelect')) {
+      placeSheet(tour, p);
+      markTour(tour);
+      if (tour.glide && now - tour.glide.t0 >= tour.glide.ms * glideSlow) tour.glide = null; // 끝: to() = tourPose(cur)라 잔여 움직임 없음
+    }
     if (desk!.room.tick(now)) busy = true; // 창밖 크로스페이드 중
     if (tween && now - tween.t0 >= tween.ms) { const done = tween.done; tween = null; done(); }
     camera.position.set(...camPos(p));
@@ -628,7 +672,12 @@ export async function createDesk3d(root: HTMLElement) {
         /** 청사진 여행(?debug): 배치, 트랙 구간, 위치 고정(px, null = 스크롤), 구역 i 머무름 위치 */
         tour: {
           plan: () => bpPlan && { order: bpPlan.order, cells: Object.fromEntries(bpPlan.cells), adjacent: bpPlan.adjacent, meanDist: +bpPlan.meanDist.toFixed(2), ok: bpPlan.ok, tries: bpPlan.tries },
-          info: () => tour && { total: tour.total, viewH: view.clientHeight, cur: tour.cur, active: tour.active, segs: tour.segs.map((s) => [s.kind, s.from, s.to, Math.round(s.a), Math.round(s.b)]) },
+          /** 구역 버튼과 같은 경로(i = 챕터 순 구역 번호) */
+          go(i: number) { if (tour && state === 'read') goZone(tour, i); },
+          setGlideSlow(k: number) { glideSlow = k; },
+          /** 지금 화면 포즈(목표점 x·z m, 거리 m): 프레임별 기록용 */
+          pose: () => lastPose && { x: lastPose.target[0], z: lastPose.target[2], dist: lastPose.dist },
+          info: () => tour && { glide: !!tour.glide, glideMs: tour.glide?.ms ?? null, ppm: tour.ppm, poses: tour.poses.map((p) => [p.target[0], p.target[2], p.dist]), scrollTop: tour.track.scrollTop, total: tour.total, viewH: view.clientHeight, cur: tour.cur, active: tour.active, segs: tour.segs.map((s) => [s.kind, s.from, s.to, Math.round(s.a), Math.round(s.b)]) },
           hold(y: number | null) { tourHold = y; wake(); },
           dwellY: (i: number) => (tour ? dwellY(tour.segs, i) : null),
         },

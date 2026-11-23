@@ -163,7 +163,9 @@ export const DESK = {
     // 스크롤 길이: 정류장마다 머무름 dwellVh × 뷰 높이, 이동은 max(minMovePx, 화면에서 움직이는 px × scrollPerPx)(이동 속도 일정).
     // 클램프: 화면이 시트 밖(책상)을 보지 않게 목표점을 시트 안쪽으로, 기울기(1°) 여유 edgePx. 세로 화면은 표제란(+ titleMarginU)이 안 들어가 마지막 이동만 줌아웃.
     // follow: 스크롤 추종(초당 감쇠, 8 ≈ 120ms). 배치: 연속 이웃 쌍 ≤ ⌊(N−1)/3⌋, 평균 맨해튼 거리 ≥ minMeanDist, 최대 retry번 다시 뽑기
-    tour: { dwellVh: 0.5, scrollPerPx: 0.6, minMovePx: 160, marginU: 16, fitX: 0.9, fitY: 0.8, titleMarginU: 10, edgePx: 2, follow: 8, settlePx: 0.5, minMeanDist: 1.6, retry: 30 },
+    // glide: 구역 버튼은 스크롤 경로(중간 구역)를 거치지 않고 지금 화면에서 목표로 직선 이동. 시간 = clamp(minMs, maxMs, 화면 이동 px × msPerPx).
+    // 이동 중 사용자가 스크롤하면 handoffMs 동안 지금 위치에서 스크롤 추종 포즈로 섞여 이어 받는다
+    tour: { dwellVh: 0.5, scrollPerPx: 0.6, minMovePx: 160, marginU: 16, fitX: 0.9, fitY: 0.8, titleMarginU: 10, edgePx: 2, follow: 8, settlePx: 0.5, minMeanDist: 1.6, retry: 30, glide: { msPerPx: 0.55, minMs: 450, maxMs: 900, handoffMs: 250 } },
     lift: { height: 0.012, ms: 200, ease: 'outCubic' as const, shadowGrow: 0.18, shadowGain: 0.35 }, // 호버 뜸(150~250ms), 뜰수록 그림자가 커지고 진해진다
     // 기웃거림(선택 화면, 마우스만): 포인터 위치 × 진폭만큼 카메라 각도를 옮기고 지수 감쇠로 따라간다. 놓으면 0으로
     peek: { azimDeg: 2.5, elevDeg: 1.6, follow: 5, settle: 0.002 }, // follow: 초당 감쇠 계수, settle: 이 각도(도) 안이면 멈춘 것으로 본다
