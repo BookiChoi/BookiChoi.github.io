@@ -114,6 +114,18 @@ export function fitRectPose(pts: V3[], target: V3, aspect: number, fx: number, f
   return { target, elev, azim: 0, dist: hi };
 }
 
+/**
+ * 위에서 보는 포즈(거리 dist)의 목표점을 청사진 시트 안쪽으로 당겨 화면에 시트 밖(책상)이 보이지 않게 한다.
+ * 보이는 반폭·반높이 = dist × tan(fov/2) × (aspect, 1)(1° 기울기는 무시하고 edgePx만큼 더 안쪽). 보이는 크기가 시트보다 크면 그 축은 가운데
+ */
+export function clampTarget(target: V3, dist: number, aspect: number, viewH: number, edgePx: number): V3 {
+  const s = sheetLayout().blueprint;
+  const hh = dist * Math.tan(rad(C.camera.fov) / 2);
+  const m = (2 * hh * edgePx) / viewH;
+  const clamp = (v: number, c: number, half: number, size: number) => (2 * (half + m) >= size ? c : Math.min(c + size / 2 - half - m, Math.max(c - size / 2 + half + m, v)));
+  return [clamp(target[0], s.cx, hh * aspect, s.w), target[1], clamp(target[2], 0, hh, s.d)];
+}
+
 /** 청사진 SVG 좌표(폭 U, 높이 H, 위 = 먼 쪽 −z) → 청사진 시트 윗면 월드 좌표 */
 export function blueprintToWorld(x: number, y: number, U: number, H: number): V3 {
   const s = sheetLayout().blueprint;

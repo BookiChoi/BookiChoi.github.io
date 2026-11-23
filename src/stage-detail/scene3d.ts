@@ -7,8 +7,8 @@ import type { Target } from './kit3d';
 import type { OtherProject } from './rack3d';
 import { createSwapper, type OtherRaw } from './swap';
 import { blueprintGrid, buildBlueprint, type ZoneRect } from './blueprint';
-import { blueprintToWorld, camPos, EASE, fitRectPose, introAt, introPose, lerpPose, peekTarget, project, selectPose, sheetCorners, topPose, type Pose, type V3 } from './rig';
-import { buildMinimap, dwellY, hash, makePlan, rng, segAt, segments, travelPose, type Plan, type Seg } from './tour';
+import { blueprintToWorld, camPos, clampTarget, EASE, fitRectPose, introAt, introPose, lerpPose, peekTarget, project, selectPose, sheetCorners, topPose, type Pose, type V3 } from './rig';
+import { dwellY, hash, makePlan, rng, segAt, segments, travelPose, type Plan, type Seg } from './tour';
 import { reducedMotion } from './kit';
 
 const C = DESK.desk3d;
@@ -146,7 +146,8 @@ export async function createDesk3d(root: HTMLElement) {
   const chaptersParam = debug ? qs.get('chapters') : null;
   let bpPlan: Plan | null = null;
   let bpGrid: ReturnType<typeof blueprintGrid> | null = null;
-  interface Tour { segs: Seg[]; total: number; poses: Pose[]; mids: (Pose | null)[]; track: HTMLElement; spacer: HTMLElement; sheet: HTMLElement; nav: HTMLElement; btns: HTMLButtonElement[]; mini: ReturnType<typeof buildMinimap>; cur: number; active: number }
+  /** poses: 정류장 포즈(구역들 챕터 순 + 마지막 표제란) */
+  interface Tour { segs: Seg[]; total: number; poses: Pose[]; track: HTMLElement; spacer: HTMLElement; sheet: HTMLElement; nav: HTMLElement; btns: HTMLButtonElement[]; cur: number; active: number }
   let tour: Tour | null = null;
   const zoneNums = () => {
     const nums = chaptersParam ? chaptersParam.split(',').map((n) => n.trim().padStart(2, '0')) : [...root.querySelectorAll<HTMLElement>('.chapter[data-num]')].map((el) => el.dataset.num ?? '');
@@ -174,13 +175,10 @@ export async function createDesk3d(root: HTMLElement) {
     sel = selectPose(camera.aspect, selElev);
     if (readId && (state === 'toRead' || state === 'read')) {
       fitTop();
-      if (tween) tween.to = topP!;
-      if (tour) { // 진행 비율을 유지한 채 트랙 길이·구역 포즈를 다시 계산
-        const f = tour.total ? tour.track.scrollTop / tour.total : 0;
-        tourGeom(tour);
-        tour.track.scrollTop = tour.cur = f * tour.total;
-      }
+      const f = tour?.total ? tour.track.scrollTop / tour.total : 0; // 여행: 진행 비율을 유지한 채 정류장·트랙을 다시 계산(placeOverlay)
       placeOverlay();
+      if (tour) tour.track.scrollTop = tour.cur = f * tour.total;
+      if (tween) tween.to = tour ? tour.poses[0] : topP!;
     }
   };
 
@@ -192,26 +190,39 @@ export async function createDesk3d(root: HTMLElement) {
     const c = blueprintToWorld(r.x + r.w / 2, r.y + r.h / 2, U, H);
     return [pts, [c[0], C.table.height, c[2]]];
   };
-  /** 화면 크기에 따른 값: 구역 포즈, 이동 중 줌아웃 기준(두 구역을 합친 사각형), 트랙 구간·길이 */
-  const tourGeom = (t: Pick<Tour, 'segs' | 'total' | 'poses' | 'mids' | 'spacer'>) => {
-    const aspect = view.clientWidth / view.clientHeight;
-    const rects = bpPlan!.order.map((n) => bpGrid!.cell(bpPlan!.cells.get(n)!));
-    const fit = (r: ZoneRect) => { const [pts, c] = zoneWorld(r, TT.marginU); return fitRectPose(pts, c, aspect, TT.fitX, TT.fitY); };
-    t.poses = rects.map(fit);
-    t.mids = rects.map((r, i) => {
-      if (i === 0) return null;
-      const q = rects[i - 1];
-      const x = Math.min(q.x, r.x);
-      const y = Math.min(q.y, r.y);
-      return fit({ x, y, w: Math.max(q.x + q.w, r.x + r.w) - x, h: Math.max(q.y + q.h, r.y + r.h) - y });
-    });
-    Object.assign(t, segments(bpPlan!, view.clientHeight));
-    t.spacer.style.height = `${t.total + view.clientHeight}px`;
+  /**
+   * 화면 크기에 따른 값(dialog가 열린 뒤): 정류장 포즈와 트랙 구간·길이.
+   * 줌 일정: 모든 정류장이 같은 거리(칸 하나 + marginU 맞춤, 칸 크기는 모두 같다). 목표점은 시트 안쪽으로 클램프(책상이 안 보이게).
+   * 세로 화면은 그 줌에 표제란이 안 들어가 마지막 정류장만 표제란 폭에 맞춰 멀어지고, 표제란 아래 끝을 구역 버튼 줄 위에 둔다
+   */
+  const tourGeom = (t: Tour) => {
+    const w = view.clientWidth;
+    const h = view.clientHeight;
+    const aspect = w / h;
+    const tan = Math.tan((C.camera.fov * Math.PI) / 360);
+    const [pts0, c0] = zoneWorld(bpGrid!.cell(0), TT.marginU);
+    const D = fitRectPose(pts0, c0, aspect, TT.fitX, TT.fitY).dist;
+    const at = (c: V3, dist: number): Pose => ({ target: clampTarget(c, dist, aspect, h, TT.edgePx), elev: (R.elevDeg * Math.PI) / 180, azim: 0, dist });
+    t.poses = bpPlan!.order.map((n) => at(zoneWorld(bpGrid!.cell(bpPlan!.cells.get(n)!), 0)[1], D));
+    const title = bpGrid!.title;
+    const [tpts, tc] = zoneWorld(title, TT.titleMarginU);
+    let tp = at(tc, D);
+    if (aspect < 1) {
+      const d = fitRectPose(tpts, tc, aspect, TT.fitX, 0.99).dist;
+      const wpp = (2 * d * tan) / h; // 월드 m / 화면 px
+      const navTop = t.nav.getBoundingClientRect().top - view.getBoundingClientRect().top;
+      const bottomZ = blueprintToWorld(0, title.y + title.h + TT.titleMarginU, bpGrid!.U, bpGrid!.H)[2];
+      const z = bottomZ - (Math.min(h, navTop) - h / 2) * wpp; // 화면 아래쪽 = +z
+      tp = { ...at(tc, d), target: [clampTarget(tc, d, aspect, h, TT.edgePx)[0], tc[1], z] };
+    }
+    t.poses.push(tp);
+    const ppm = h / (2 * D * tan); // 같은 줌의 화면 px / 월드 m: 이동 길이 ∝ 화면에서 움직이는 거리
+    Object.assign(t, segments(t.poses.map((p) => [p.target[0] * ppm, p.target[2] * ppm]), h));
+    t.spacer.style.height = `${t.total + h}px`;
   };
   const tourPose = (t: Tour, y: number): Pose => {
     const { seg, t: u } = segAt(t.segs, y);
-    const P = (k: number) => (k < 0 ? topP! : t.poses[k]);
-    return seg.kind === 'dwell' ? P(seg.from) : travelPose(P(seg.from), P(seg.to), seg.from < 0 ? null : t.mids[seg.to], u);
+    return seg.kind === 'dwell' ? t.poses[seg.from] : travelPose(t.poses[seg.from], t.poses[seg.to], u);
   };
   /** 오버레이 판: 청사진 시트 4모서리를 이 포즈로 투영한 사각형(뷰 좌표). 실제 크기로 배치해 SVG가 그 해상도로 다시 그려진다 */
   const placeSheet = (t: Tour, p: Pose) => {
@@ -222,7 +233,7 @@ export async function createDesk3d(root: HTMLElement) {
     const ys = px.map((q) => q[1]);
     Object.assign(t.sheet.style, { left: `${Math.min(...xs)}px`, top: `${Math.min(...ys)}px`, width: `${Math.max(...xs) - Math.min(...xs)}px`, height: `${Math.max(...ys) - Math.min(...ys)}px` });
   };
-  /** 지금 구역(머무름이면 그 구역, 이동 중이면 가까운 쪽) → 버튼 aria-current, 미니맵 점 */
+  /** 지금 정류장(머무름이면 그 정류장, 이동 중이면 가까운 쪽) → 구역 버튼 aria-current. 표제란 정류장에는 버튼이 없어 표시도 없다 */
   const markTour = (t: Tour) => {
     const { seg, t: u } = segAt(t.segs, t.cur);
     const a = seg.kind === 'dwell' ? seg.from : u < 0.5 ? seg.from : seg.to;
@@ -230,9 +241,8 @@ export async function createDesk3d(root: HTMLElement) {
       t.btns.forEach((b, i) => (i === a ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
       t.active = a;
     }
-    t.mini.set(seg.from, seg.to, seg.kind === 'dwell' ? 0 : u);
   };
-  /** 트랙(스크롤 칸) + 판 + 구역 버튼 + 미니맵. 휠·스와이프는 브라우저 기본 스크롤 그대로(가로채지 않는다) */
+  /** 트랙(스크롤 칸) + 판 + 구역 버튼. 휠·스와이프는 브라우저 기본 스크롤 그대로(가로채지 않는다) */
   const makeTour = (svg: SVGSVGElement): Tour => {
     const sheet = document.createElement('div');
     sheet.className = 'bp-sheet';
@@ -260,12 +270,9 @@ export async function createDesk3d(root: HTMLElement) {
       ol.append(li);
       return b;
     });
-    const mini = buildMinimap(bpPlan!);
-    nav.append(ol, mini.svg);
-    const t: Tour = { segs: [], total: 0, poses: [], mids: [], track, spacer, sheet, nav, btns, mini, cur: 0, active: -2 };
-    tourGeom(t);
+    nav.append(ol);
     track.addEventListener('scroll', wake, { passive: true });
-    return t;
+    return { segs: [], total: 0, poses: [], track, spacer, sheet, nav, btns, cur: 0, active: -2 }; // 정류장·트랙은 dialog가 열린 뒤 placeOverlay → tourGeom
   };
 
   /** 탑뷰 포즈: 시트 4모서리가 화면 여백(marginX, marginY px) 안에 들어오게 */
@@ -286,10 +293,11 @@ export async function createDesk3d(root: HTMLElement) {
   };
   const placeOverlay = () => {
     if (!dialog || !readId || !topP) return;
-    if (tour) { // 여행: dialog는 뷰 전체(스크롤 칸), 판은 프레임마다 placeSheet
+    if (tour) { // 여행: dialog는 뷰 전체(스크롤 칸), 정류장·트랙을 다시 계산, 판은 프레임마다 placeSheet
       const vr = view.getBoundingClientRect();
       Object.assign(dialog.style, { left: `${vr.left}px`, top: `${vr.top}px`, width: `${vr.width}px`, height: `${vr.height}px` });
-      placeSheet(tour, state === 'toRead' ? topP : lastPose ?? topP);
+      tourGeom(tour);
+      placeSheet(tour, state === 'toRead' ? tour.poses[0] : tourPose(tour, tour.cur));
       return;
     }
     const r = overlayRect();
@@ -311,7 +319,7 @@ export async function createDesk3d(root: HTMLElement) {
         const title = root.querySelector('h1')?.textContent?.trim() ?? '';
         const metaRows = [...root.querySelectorAll('.meta dt')].map((dt): [string, string] => [dt.textContent?.trim() ?? '', dt.nextElementSibling?.textContent?.trim() ?? '']);
         bpPlan ??= newPlan();
-        const input = { aspect: C.sheets.blueprint.d / C.sheets.blueprint.w, rows: [['', title], ...metaRows] as [string, string][], nums: new Set(bpPlan.order), zones: DESK.blueprint.zones, wideTitle: false, cells: bpPlan.cells };
+        const input = { aspect: C.sheets.blueprint.d / C.sheets.blueprint.w, rows: [['', title], ...metaRows] as [string, string][], nums: new Set(bpPlan.order), zones: DESK.blueprint.zones, wideTitle: false, cells: bpPlan.cells, debugCells: debug };
         bpGrid = blueprintGrid(input);
         bpSvg = buildBlueprint(input);
       }
@@ -341,9 +349,7 @@ export async function createDesk3d(root: HTMLElement) {
     dialog.getAnimations().forEach((an) => an.cancel()); // 지난 페이드(fill forwards)를 지운다
     dialog.style.opacity = '0';
     dialog.showModal(); // 배경 inert + 포커스 가두기(닫기 버튼이 첫 포커스)
-    // 여행: 첫 포커스는 트랙(방향키·PageDown이 바로 스크롤). 열자마자 뷰 전체 테두리가 그려지지 않게 표시만 끈다
-    tour?.track.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
-    placeOverlay();
+    placeOverlay(); // 여행: 첫 포커스는 트랙(방향키·PageDown이 바로 스크롤)
     root.classList.add('is-reading');
     appeared = false;
     if (reduced) {
@@ -356,7 +362,7 @@ export async function createDesk3d(root: HTMLElement) {
       return;
     }
     state = 'toRead';
-    tween = { from: lastPose ?? sel, to: topP!, t0: now, ms: R.moveMs, done: () => { state = 'read'; } };
+    tween = { from: lastPose ?? sel, to: tour ? tour.poses[0] : topP!, t0: now, ms: R.moveMs, done: () => { state = 'read'; } }; // 여행이면 개요 없이 첫 구역으로
     peek.cur = [0, 0]; // 돌아올 때 select 포즈에서 기웃거림이 튀지 않게(이동은 lastPose에서 시작)
     wake();
   };
@@ -522,6 +528,9 @@ export async function createDesk3d(root: HTMLElement) {
     return null;
   };
   on(window, 'keydown', skipIntro);
+  // 마지막 입력이 키보드인지(dialog data-kb): Chrome은 dialog가 처음 준 트랙 포커스를 마우스로 열어도 :focus-visible로 봐서, 트랙 테두리는 키보드일 때만 그린다
+  on(window, 'keydown', () => dialog?.toggleAttribute('data-kb', true), { capture: true });
+  on(window, 'pointerdown', () => dialog?.toggleAttribute('data-kb', false), { capture: true });
   on(view, 'pointerdown', skipIntro);
   on(view, 'pointermove', (e: PointerEvent) => {
     if (state !== 'select' || e.pointerType !== 'mouse' || !finePointer || reduced) return;

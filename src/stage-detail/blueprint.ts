@@ -1,4 +1,4 @@
-// 청사진 오버레이(SVG, aria-hidden): 격자, 표제란(frontmatter 값만), 존 2~9 빈 박스. 이동 경로는 다음 단계.
+// 청사진 오버레이(SVG, aria-hidden): 격자, 표제란(frontmatter 값만). 구역 2~9는 보이는 틀 없이 칸 좌표만 가진 빈 그룹(본문 연출을 붙일 자리).
 // 좌표는 폭 DESK.blueprint.unit 기준. 색·선 굵기는 detail.css의 .bp-* 규칙(상세 전용 변수)에서 정한다
 import { DESK } from './desk.config';
 
@@ -16,6 +16,8 @@ export interface BlueprintInput {
   wideTitle: boolean;
   /** 챕터 번호 → 칸 번호(0..cols×rows−1, 왼쪽 위부터 가로). 없으면 번호 순 고정 칸(02 → 0) */
   cells?: Map<string, number>;
+  /** 개발용(?debug): 8칸 테두리와 칸·챕터 번호를 옅게 그린다. 공개 화면에서는 끈다 */
+  debugCells?: boolean;
 }
 
 export interface ZoneRect { x: number; y: number; w: number; h: number }
@@ -35,7 +37,10 @@ export function blueprintGrid(input: Pick<BlueprintInput, 'aspect' | 'rows' | 'z
   const zw = (U - 2 * I - 2 * gap - (cols - 1) * gap) / cols;
   const zh = (ty - gap - ay - (rows - 1) * gap) / rows;
   const cell = (k: number): ZoneRect => ({ x: ax + (k % cols) * (zw + gap), y: ay + Math.floor(k / cols) * (zh + gap), w: zw, h: zh });
-  return { U, H, I, ty, th, cell, count: Math.min(8, cols * rows) };
+  const tw = input.wideTitle ? U - 2 * I : B.titleBlock.w;
+  /** 표제란 사각형(오른쪽 아래, 모바일은 아래쪽 전체 폭) */
+  const title: ZoneRect = { x: U - I - tw, y: ty, w: tw, h: th };
+  return { U, H, I, ty, th, cell, title, count: Math.min(8, cols * rows) };
 }
 
 const el = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, text?: string) => {
@@ -67,10 +72,7 @@ export function buildBlueprint(input: BlueprintInput): SVGSVGElement {
 
   // 표제란: 오른쪽 아래(모바일은 아래쪽 전체 폭). frontmatter 값만, 지어낸 문구 없음
   const rowH = B.titleBlock.rowH;
-  const tw = input.wideTitle ? U - 2 * I : B.titleBlock.w;
-  const th = rowH * input.rows.length;
-  const tx = U - I - tw;
-  const ty = H - I - th;
+  const { x: tx, y: ty, w: tw, h: th } = grid.title;
   const labelW = tw * 0.3;
   const g = el('g', { class: 'bp-title' });
   g.append(el('rect', { x: tx, y: ty, width: tw, height: th, class: 'bp-box' }));
@@ -84,17 +86,24 @@ export function buildBlueprint(input: BlueprintInput): SVGSVGElement {
   g.append(el('path', { d: `M${tx + labelW - 8} ${ty}V${ty + th}`, class: 'bp-rule' }));
   svg.append(g);
 
-  // 존 2~9: 표제란 위 영역을 cols × rows로 나눈 빈 박스. 칸은 cells(랜덤 배치) 또는 번호 순 고정, 없는 챕터·남는 칸은 격자만.
+  // 개발용 칸 표시(?debug): 8칸 옅은 점선 + 칸 번호
+  if (input.debugCells) {
+    for (let k = 0; k < grid.count; k++) {
+      const { x, y, w, h } = grid.cell(k);
+      svg.append(el('rect', { x, y, width: w, height: h, class: 'bp-debug' }), el('text', { x: x + 8, y: y + h - 8, class: 'bp-debug-text', 'font-size': 11 }, `c${k}`));
+    }
+  }
+
+  // 구역 2~9: 표제란 위 영역을 cols × rows로 나눈 칸 중 하나(cells = 랜덤 배치, 없으면 번호 순 고정). 보이는 틀·글자 없이 칸 좌표만 가진 빈 그룹.
   // DOM 순서는 칸 위치와 무관하게 챕터 번호 순
   for (let n = 2; n <= 9; n++) {
     const num = String(n).padStart(2, '0');
     if (!input.nums.has(num)) continue;
     const k = input.cells ? input.cells.get(num) : n - 2;
     if (k === undefined || k >= grid.count) continue;
-    const { x, y, w, h } = grid.cell(k);
-    const z = el('g', { class: 'bp-zone', 'data-zone': num });
-    z.append(el('rect', { x, y, width: w, height: h, class: 'bp-zone-box' }));
-    z.append(el('text', { x: x + 10, y: y + 22, class: 'bp-label', 'font-size': 14 }, `Z-${num}`));
+    const { x, y } = grid.cell(k);
+    const z = el('g', { class: 'bp-zone', 'data-zone': num, 'data-cell': k, transform: `translate(${x} ${y})` });
+    if (input.debugCells) z.append(el('text', { x: 8, y: 20, class: 'bp-debug-text', 'font-size': 16 }, num));
     svg.append(z);
   }
   return svg;
