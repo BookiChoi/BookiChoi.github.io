@@ -374,3 +374,42 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-read .bp-svg { position: absolute; inset: 0; }
 /* 프로젝트 전환 알림(aria-live): 항상 시각적으로 숨김 */
 .desk-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* 청사진 카메라 여행(scene3d.ts, tour.ts): dialog가 뷰 전체를 덮고, 판(.bp-sheet)은 프레임마다 투영 사각형에 맞춘다.
+   트랙(.bp-track)은 투명한 스크롤 칸이라 휠·스와이프는 브라우저 기본 스크롤. 구역 버튼·미니맵·닫기는 트랙 밖이라 스크롤되지 않는다 */
+.desk-read.is-tour .bp-sheet { position: absolute; pointer-events: none; }
+.bp-track { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.bp-track::-webkit-scrollbar { display: none; }
+.bp-track:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.bp-spacer { width: 1px; }
+.desk-read.is-tour .desk-read-close { top: 1rem; bottom: auto; left: 1rem; }
+.bp-nav {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.5rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  font: 12px/1.3 var(--font-mono);
+}
+.bp-nav ol { display: flex; flex-direction: column; gap: 0.1rem; margin: 0; padding: 0; list-style: none; }
+.bp-go { display: block; width: 100%; max-width: 15rem; padding: 0.35rem 0.6rem; border: 0; border-left: 2px solid transparent; border-radius: 3px; background: transparent; color: var(--text-secondary); font: inherit; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.bp-go:hover { color: var(--text); }
+.bp-go[aria-current] { border-left-color: var(--accent); color: var(--text); }
+.bp-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bp-mini { display: block; width: 104px; height: auto; }
+.bp-mini-cell { fill: none; stroke: var(--bp-grid-major); stroke-width: 1; }
+.bp-mini-path { fill: none; stroke: var(--bp-line); stroke-width: 1.2; stroke-linejoin: round; }
+.bp-mini-num { fill: var(--bp-ink-2); font: 7px var(--font-mono); }
+.bp-mini-dot { fill: var(--accent); }
+/* 세로 화면: 아래쪽 한 줄(미니맵 + 가로로 넘기는 버튼) */
+@media (max-aspect-ratio: 1/1) {
+  .bp-nav { top: auto; bottom: 0.5rem; left: 0.5rem; right: 0.5rem; transform: none; flex-direction: row; align-items: center; }
+  .bp-nav ol { order: 2; flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .bp-mini { width: 72px; flex: none; }
+  .bp-go { min-height: 44px; border-left: 0; border-bottom: 2px solid transparent; }
+  .bp-go[aria-current] { border-bottom-color: var(--accent); }
+}

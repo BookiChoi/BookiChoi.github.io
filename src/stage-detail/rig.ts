@@ -101,15 +101,23 @@ export function lerpPose(a: Pose, b: Pose, e: number): Pose {
 /** 읽기 탑뷰: 시트(id) 위 고도 C.read.elevDeg, 시트 4모서리가 NDC ±fx(가로) / ±fy(세로) 안에 들어오는 가장 가까운 거리 */
 export function topPose(id: 'paper' | 'blueprint', aspect: number, fx: number, fy: number): Pose {
   const s = sheetLayout()[id];
-  const y = C.table.height;
-  const target: V3 = [s.cx, y, 0];
+  return fitRectPose(sheetCorners(id), [s.cx, C.table.height, 0], aspect, fx, fy);
+}
+
+/** 위(고도 C.read.elevDeg)에서 target을 보며 점 pts가 NDC ±fx / ±fy 안에 들어오는 가장 가까운 거리(이분 탐색) */
+export function fitRectPose(pts: V3[], target: V3, aspect: number, fx: number, fy: number): Pose {
   const elev = rad(C.read.elevDeg);
-  const pts = sheetCorners(id);
   const ok = (dist: number) => pts.every((q) => { const n = project({ target, elev, azim: 0, dist }, aspect, q); return !!n && Math.abs(n[0]) <= fx && Math.abs(n[1]) <= fy; });
-  let lo = 0.05;
+  let lo = 0.02;
   let hi = 10;
   for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (ok(m)) hi = m; else lo = m; }
   return { target, elev, azim: 0, dist: hi };
+}
+
+/** 청사진 SVG 좌표(폭 U, 높이 H, 위 = 먼 쪽 −z) → 청사진 시트 윗면 월드 좌표 */
+export function blueprintToWorld(x: number, y: number, U: number, H: number): V3 {
+  const s = sheetLayout().blueprint;
+  return [s.cx - s.w / 2 + (x / U) * s.w, C.table.height + C.sheets.thick + 0.0004, -s.d / 2 + (y / H) * s.d];
 }
 
 /** 시트 윗면 네 모서리(레스트 위치, 리프트 0): 왼쪽 위(먼 쪽) → 오른쪽 위 → 오른쪽 아래 → 왼쪽 아래 */

@@ -159,6 +159,10 @@ export const DESK = {
     // 읽기(종이·설계도를 고르면): 탑뷰 고도, 카메라 이동 시간, 오버레이 등장(이동 진행 appearAt부터 fadeInMs), 닫기(fadeOutMs 뒤 카메라 복귀),
     // reduced-motion 페이드, 화면 여백(px: 좌우 marginX, 위아래 marginY — 위에는 "책상으로" 버튼과 헤더가 들어간다), 종이 글자 크기 비율(오버레이 높이 740px에서 14px, 1단계와 같은 비)
     read: { elevDeg: 89, moveMs: 700, appearAt: 0.85, fadeInMs: 250, fadeOutMs: 150, reducedFadeMs: 350, marginX: 48, marginY: 76, fontPerPx: 14 / 740 },
+    // 청사진 카메라 여행(tour.ts). 스크롤 길이는 뷰 높이 배수: 전체 보기 overviewVh, 구역마다 머무름 dwellVh, 이동 travelVh + perCellVh × 맨해튼 거리.
+    // 구역 포즈: 구역(+ marginU, SVG 좌표)이 NDC ±fitX/±fitY 안. 이동 중 줌아웃: 두 구역을 합친 맞춤 거리 쪽으로 zoomOut(0..1)만큼.
+    // follow: 스크롤 추종(초당 감쇠, 8 ≈ 120ms). 배치: 연속 이웃 쌍 ≤ ⌊(N−1)/3⌋, 평균 맨해튼 거리 ≥ minMeanDist, 최대 retry번 다시 뽑기
+    tour: { overviewVh: 0.4, dwellVh: 0.6, travelVh: 0.7, perCellVh: 0.25, marginU: 16, fitX: 0.9, fitY: 0.8, zoomOut: 0.8, follow: 8, settlePx: 0.5, minMeanDist: 1.6, retry: 30 },
     lift: { height: 0.012, ms: 200, ease: 'outCubic' as const, shadowGrow: 0.18, shadowGain: 0.35 }, // 호버 뜸(150~250ms), 뜰수록 그림자가 커지고 진해진다
     // 기웃거림(선택 화면, 마우스만): 포인터 위치 × 진폭만큼 카메라 각도를 옮기고 지수 감쇠로 따라간다. 놓으면 0으로
     peek: { azimDeg: 2.5, elevDeg: 1.6, follow: 5, settle: 0.002 }, // follow: 초당 감쇠 계수, settle: 이 각도(도) 안이면 멈춘 것으로 본다

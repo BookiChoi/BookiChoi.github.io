@@ -6,8 +6,9 @@ import { buildDesk } from './desk3d';
 import type { Target } from './kit3d';
 import type { OtherProject } from './rack3d';
 import { createSwapper, type OtherRaw } from './swap';
-import { buildBlueprint } from './blueprint';
-import { camPos, EASE, introAt, introPose, lerpPose, peekTarget, project, selectPose, sheetCorners, topPose, type Pose } from './rig';
+import { blueprintGrid, buildBlueprint, type ZoneRect } from './blueprint';
+import { blueprintToWorld, camPos, EASE, fitRectPose, introAt, introPose, lerpPose, peekTarget, project, selectPose, sheetCorners, topPose, type Pose, type V3 } from './rig';
+import { buildMinimap, dwellY, hash, makePlan, rng, segAt, segments, travelPose, type Plan, type Seg } from './tour';
 import { reducedMotion } from './kit';
 
 const C = DESK.desk3d;
@@ -137,6 +138,26 @@ export async function createDesk3d(root: HTMLElement) {
   let closingByUs = false;
   let lastPose: Pose | null = null;
   let bpSvg: SVGSVGElement | null = null;
+  // 청사진 카메라 여행: 배치(bpPlan)는 페이지 진입·프로젝트 전환 때 새로 뽑고, 같은 프로젝트 안에서는(닫았다 다시 열어도) 유지한다.
+  // ?seed=<정수>면 seed와 slug로 재현, ?debug&chapters=2,3,5,8이면 청사진 입력의 챕터 번호만 덮어쓴다(검증용)
+  const TT = C.tour;
+  const qs = new URLSearchParams(location.search);
+  const seedParam = qs.get('seed');
+  const chaptersParam = debug ? qs.get('chapters') : null;
+  let bpPlan: Plan | null = null;
+  let bpGrid: ReturnType<typeof blueprintGrid> | null = null;
+  interface Tour { segs: Seg[]; total: number; poses: Pose[]; mids: (Pose | null)[]; track: HTMLElement; spacer: HTMLElement; sheet: HTMLElement; nav: HTMLElement; btns: HTMLButtonElement[]; mini: ReturnType<typeof buildMinimap>; cur: number; active: number }
+  let tour: Tour | null = null;
+  const zoneNums = () => {
+    const nums = chaptersParam ? chaptersParam.split(',').map((n) => n.trim().padStart(2, '0')) : [...root.querySelectorAll<HTMLElement>('.chapter[data-num]')].map((el) => el.dataset.num ?? '');
+    return nums.filter((n) => /^\d\d$/.test(n) && n >= '02' && n <= '09');
+  };
+  const newPlan = () => {
+    const slug = location.pathname.split('/')[3] ?? '';
+    const seed = seedParam !== null && /^-?\d+$/.test(seedParam) ? hash(`${seedParam}:${slug}`) : crypto.getRandomValues(new Uint32Array(1))[0];
+    return makePlan(zoneNums(), rng(seed));
+  };
+  let tourHold: number | null = null; // ?debug 캡처용: 여행 위치(px)를 스크롤 대신 이 값으로
   let holdU: number | null = null; // ?debug 캡처용: 이동 진행을 이 값에 멈춘다
   let fixedPose: Pose | null = null; // ?debug 캡처용: 카메라를 이 포즈에 고정한다
 
@@ -154,8 +175,97 @@ export async function createDesk3d(root: HTMLElement) {
     if (readId && (state === 'toRead' || state === 'read')) {
       fitTop();
       if (tween) tween.to = topP!;
+      if (tour) { // 진행 비율을 유지한 채 트랙 길이·구역 포즈를 다시 계산
+        const f = tour.total ? tour.track.scrollTop / tour.total : 0;
+        tourGeom(tour);
+        tour.track.scrollTop = tour.cur = f * tour.total;
+      }
       placeOverlay();
     }
+  };
+
+  // ---- 청사진 카메라 여행 ----
+  /** 구역 사각형(SVG 좌표, 둘레 m) 4모서리의 월드 좌표와 그 가운데(상판 높이) */
+  const zoneWorld = (r: ZoneRect, m: number): [V3[], V3] => {
+    const { U, H } = bpGrid!;
+    const pts = [[r.x - m, r.y - m], [r.x + r.w + m, r.y - m], [r.x + r.w + m, r.y + r.h + m], [r.x - m, r.y + r.h + m]].map(([x, y]) => blueprintToWorld(x, y, U, H));
+    const c = blueprintToWorld(r.x + r.w / 2, r.y + r.h / 2, U, H);
+    return [pts, [c[0], C.table.height, c[2]]];
+  };
+  /** 화면 크기에 따른 값: 구역 포즈, 이동 중 줌아웃 기준(두 구역을 합친 사각형), 트랙 구간·길이 */
+  const tourGeom = (t: Pick<Tour, 'segs' | 'total' | 'poses' | 'mids' | 'spacer'>) => {
+    const aspect = view.clientWidth / view.clientHeight;
+    const rects = bpPlan!.order.map((n) => bpGrid!.cell(bpPlan!.cells.get(n)!));
+    const fit = (r: ZoneRect) => { const [pts, c] = zoneWorld(r, TT.marginU); return fitRectPose(pts, c, aspect, TT.fitX, TT.fitY); };
+    t.poses = rects.map(fit);
+    t.mids = rects.map((r, i) => {
+      if (i === 0) return null;
+      const q = rects[i - 1];
+      const x = Math.min(q.x, r.x);
+      const y = Math.min(q.y, r.y);
+      return fit({ x, y, w: Math.max(q.x + q.w, r.x + r.w) - x, h: Math.max(q.y + q.h, r.y + r.h) - y });
+    });
+    Object.assign(t, segments(bpPlan!, view.clientHeight));
+    t.spacer.style.height = `${t.total + view.clientHeight}px`;
+  };
+  const tourPose = (t: Tour, y: number): Pose => {
+    const { seg, t: u } = segAt(t.segs, y);
+    const P = (k: number) => (k < 0 ? topP! : t.poses[k]);
+    return seg.kind === 'dwell' ? P(seg.from) : travelPose(P(seg.from), P(seg.to), seg.from < 0 ? null : t.mids[seg.to], u);
+  };
+  /** 오버레이 판: 청사진 시트 4모서리를 이 포즈로 투영한 사각형(뷰 좌표). 실제 크기로 배치해 SVG가 그 해상도로 다시 그려진다 */
+  const placeSheet = (t: Tour, p: Pose) => {
+    const w = view.clientWidth;
+    const h = view.clientHeight;
+    const px = sheetCorners('blueprint').map((q) => { const n = project(p, w / h, q)!; return [((n[0] + 1) / 2) * w, ((1 - n[1]) / 2) * h]; });
+    const xs = px.map((q) => q[0]);
+    const ys = px.map((q) => q[1]);
+    Object.assign(t.sheet.style, { left: `${Math.min(...xs)}px`, top: `${Math.min(...ys)}px`, width: `${Math.max(...xs) - Math.min(...xs)}px`, height: `${Math.max(...ys) - Math.min(...ys)}px` });
+  };
+  /** 지금 구역(머무름이면 그 구역, 이동 중이면 가까운 쪽) → 버튼 aria-current, 미니맵 점 */
+  const markTour = (t: Tour) => {
+    const { seg, t: u } = segAt(t.segs, t.cur);
+    const a = seg.kind === 'dwell' ? seg.from : u < 0.5 ? seg.from : seg.to;
+    if (a !== t.active) {
+      t.btns.forEach((b, i) => (i === a ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
+      t.active = a;
+    }
+    t.mini.set(seg.from, seg.to, seg.kind === 'dwell' ? 0 : u);
+  };
+  /** 트랙(스크롤 칸) + 판 + 구역 버튼 + 미니맵. 휠·스와이프는 브라우저 기본 스크롤 그대로(가로채지 않는다) */
+  const makeTour = (svg: SVGSVGElement): Tour => {
+    const sheet = document.createElement('div');
+    sheet.className = 'bp-sheet';
+    sheet.append(svg);
+    const track = document.createElement('div');
+    track.className = 'bp-track';
+    track.tabIndex = 0; // 방향키·PageDown 기본 스크롤
+    track.setAttribute('aria-label', label.dataset.blueprint ?? '');
+    const spacer = document.createElement('div');
+    spacer.className = 'bp-spacer';
+    track.append(spacer);
+    const nav = document.createElement('nav');
+    nav.className = 'bp-nav';
+    nav.setAttribute('aria-label', dialog?.dataset.tourLabel ?? '');
+    const ol = document.createElement('ol');
+    const btns = bpPlan!.order.map((num, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bp-go';
+      // 기존 챕터 제목(번호 + 제목) 그대로. 없으면 구역 부호
+      b.textContent = root.querySelector(`.chapter[data-num="${num}"] h2`)?.textContent?.trim().replace(/\s+/g, ' ') || `Z-${num}`;
+      b.addEventListener('click', () => { if (tour) tour.track.scrollTo({ top: dwellY(tour.segs, i), behavior: 'smooth' }); });
+      const li = document.createElement('li');
+      li.append(b);
+      ol.append(li);
+      return b;
+    });
+    const mini = buildMinimap(bpPlan!);
+    nav.append(ol, mini.svg);
+    const t: Tour = { segs: [], total: 0, poses: [], mids: [], track, spacer, sheet, nav, btns, mini, cur: 0, active: -2 };
+    tourGeom(t);
+    track.addEventListener('scroll', wake, { passive: true });
+    return t;
   };
 
   /** 탑뷰 포즈: 시트 4모서리가 화면 여백(marginX, marginY px) 안에 들어오게 */
@@ -176,6 +286,12 @@ export async function createDesk3d(root: HTMLElement) {
   };
   const placeOverlay = () => {
     if (!dialog || !readId || !topP) return;
+    if (tour) { // 여행: dialog는 뷰 전체(스크롤 칸), 판은 프레임마다 placeSheet
+      const vr = view.getBoundingClientRect();
+      Object.assign(dialog.style, { left: `${vr.left}px`, top: `${vr.top}px`, width: `${vr.width}px`, height: `${vr.height}px` });
+      placeSheet(tour, state === 'toRead' ? topP : lastPose ?? topP);
+      return;
+    }
     const r = overlayRect();
     Object.assign(dialog.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     dialog.style.setProperty('--pf', `${r.height * R.fontPerPx}px`);
@@ -194,17 +310,24 @@ export async function createDesk3d(root: HTMLElement) {
       if (!bpSvg) {
         const title = root.querySelector('h1')?.textContent?.trim() ?? '';
         const metaRows = [...root.querySelectorAll('.meta dt')].map((dt): [string, string] => [dt.textContent?.trim() ?? '', dt.nextElementSibling?.textContent?.trim() ?? '']);
-        const nums = new Set([...root.querySelectorAll<HTMLElement>('.chapter[data-num]')].map((el) => el.dataset.num ?? ''));
-        bpSvg = buildBlueprint({ aspect: C.sheets.blueprint.d / C.sheets.blueprint.w, rows: [['', title], ...metaRows], nums, zones: DESK.blueprint.zones, wideTitle: false });
+        bpPlan ??= newPlan();
+        const input = { aspect: C.sheets.blueprint.d / C.sheets.blueprint.w, rows: [['', title], ...metaRows] as [string, string][], nums: new Set(bpPlan.order), zones: DESK.blueprint.zones, wideTitle: false, cells: bpPlan.cells };
+        bpGrid = blueprintGrid(input);
+        bpSvg = buildBlueprint(input);
       }
-      readBody.append(bpSvg);
       dialog!.setAttribute('aria-label', label.dataset.blueprint ?? '');
+      // 구역이 2개 이상이고 동작이 허용되면 카메라 여행, 아니면 지금의 단순 읽기(탑뷰 한 장)
+      if (reduced || bpPlan!.order.length < 2) { readBody.append(bpSvg); return; }
+      tour = makeTour(bpSvg);
+      readBody.append(tour.sheet, tour.track, tour.nav);
+      dialog!.classList.add('is-tour');
     }
   };
   const emptyOverlay = () => {
     if (paperHome && paperHome.el.parentElement === readBody) paperHome.parent.insertBefore(paperHome.el, paperHome.next);
     paperHome = null;
     bpSvg?.remove();
+    if (tour) { tour.sheet.remove(); tour.track.remove(); tour.nav.remove(); tour = null; dialog?.classList.remove('is-tour'); }
   };
 
   const openRead = (id: SheetId) => {
@@ -218,6 +341,8 @@ export async function createDesk3d(root: HTMLElement) {
     dialog.getAnimations().forEach((an) => an.cancel()); // 지난 페이드(fill forwards)를 지운다
     dialog.style.opacity = '0';
     dialog.showModal(); // 배경 inert + 포커스 가두기(닫기 버튼이 첫 포커스)
+    // 여행: 첫 포커스는 트랙(방향키·PageDown이 바로 스크롤). 열자마자 뷰 전체 테두리가 그려지지 않게 표시만 끈다
+    tour?.track.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
     placeOverlay();
     root.classList.add('is-reading');
     appeared = false;
@@ -255,7 +380,7 @@ export async function createDesk3d(root: HTMLElement) {
         focusBack(id);
         return;
       }
-      tween = { from: topP!, to: sel, t0: now, ms: R.moveMs, done: () => { state = 'select'; readId = null; focusBack(id); } };
+      tween = { from: lastPose ?? topP!, to: sel, t0: now, ms: R.moveMs, done: () => { state = 'select'; readId = null; focusBack(id); } }; // 여행 중이면 지금 구역에서 돌아간다
       wake();
     }, () => {});
   };
@@ -281,7 +406,7 @@ export async function createDesk3d(root: HTMLElement) {
     if (state === 'wait') return start;
     if (state === 'intro') return introAt(start, sel, (now - introT0) / C.camera.intro.durationMs);
     if (tween) return lerpPose(tween.from, tween.to, EASE.inOutCubic(Math.min(1, (now - tween.t0) / tween.ms)));
-    if (state === 'read' || state === 'toSelect') return topP!;
+    if (state === 'read' || state === 'toSelect') return tour ? tourPose(tour, tour.cur) : topP!;
     return { ...sel, azim: sel.azim + peek.cur[0], elev: sel.elev + peek.cur[1] };
   };
 
@@ -349,9 +474,16 @@ export async function createDesk3d(root: HTMLElement) {
     const settle = (C.peek.settle * Math.PI) / 180;
     if (Math.abs(peek.goal[0] - peek.cur[0]) > settle || Math.abs(peek.goal[1] - peek.cur[1]) > settle) busy = true;
     else peek.cur = [...peek.goal];
+    if (tour && state === 'read') { // 스크롤 값을 짧게 따라간다(휠 계단을 부드럽게). 다 따라오면 멈춘다
+      const goal = tourHold ?? tour.track.scrollTop;
+      tour.cur += (goal - tour.cur) * (1 - Math.exp(-TT.follow * dt));
+      if (Math.abs(goal - tour.cur) > TT.settlePx) busy = true;
+      else tour.cur = goal;
+    }
 
     const p = pose(now);
     lastPose = p;
+    if (tour && (state === 'read' || state === 'toSelect')) { placeSheet(tour, p); markTour(tour); }
     if (desk!.room.tick(now)) busy = true; // 창밖 크로스페이드 중
     if (tween && now - tween.t0 >= tween.ms) { const done = tween.done; tween = null; done(); }
     camera.position.set(...camPos(p));
@@ -448,7 +580,8 @@ export async function createDesk3d(root: HTMLElement) {
       try {
         if (!reduced) await swapWait('out', SW.outMs);
         const next = await apply(); // 데이터가 늦으면 여기서 기다린다(타임아웃·폴백은 swap.ts)
-        bpSvg = null; // 청사진은 새 제목·메타로 다음에 다시 만든다
+        bpSvg = null; // 청사진은 새 제목·메타·새 배치로 다음에 다시 만든다
+        bpPlan = null;
         setHover(null, performance.now());
         desk!.rebuildRack(toOthers(next));
         refreshTargets();
@@ -483,9 +616,16 @@ export async function createDesk3d(root: HTMLElement) {
         closeRead,
         holdTween(u: number | null) { holdU = u; frame(performance.now()); },
         /** 오버레이 사각형과 실제 3D 시트 4모서리 투영(three 카메라)의 차이(px, 최대) */
+        /** 청사진 여행(?debug): 배치, 트랙 구간, 위치 고정(px, null = 스크롤), 구역 i 머무름 위치 */
+        tour: {
+          plan: () => bpPlan && { order: bpPlan.order, cells: Object.fromEntries(bpPlan.cells), adjacent: bpPlan.adjacent, meanDist: +bpPlan.meanDist.toFixed(2), ok: bpPlan.ok, tries: bpPlan.tries },
+          info: () => tour && { total: tour.total, viewH: view.clientHeight, cur: tour.cur, active: tour.active, segs: tour.segs.map((s) => [s.kind, s.from, s.to, Math.round(s.a), Math.round(s.b)]) },
+          hold(y: number | null) { tourHold = y; wake(); },
+          dwellY: (i: number) => (tour ? dwellY(tour.segs, i) : null),
+        },
         overlayError() {
           if (!dialog?.open || !readId) return null;
-          const r = dialog.getBoundingClientRect();
+          const r = (tour?.sheet ?? dialog).getBoundingClientRect();
           const vr = view.getBoundingClientRect();
           const px = sheetCorners(readId).map((q) => { const v = new Vector3(...q).project(camera); return [vr.left + ((v.x + 1) / 2) * view.clientWidth, vr.top + ((1 - v.y) / 2) * view.clientHeight]; });
           const xs = px.map((q) => q[0]);
