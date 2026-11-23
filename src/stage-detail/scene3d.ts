@@ -8,7 +8,7 @@ import type { OtherProject } from './rack3d';
 import { createSwapper, type OtherRaw } from './swap';
 import { blueprintGrid, buildBlueprint, type ZoneRect } from './blueprint';
 import { blueprintToWorld, camPos, clampTarget, EASE, fitRectPose, introAt, introPose, lerpPose, peekTarget, project, selectPose, sheetCorners, sheetLayout, topPose, type Pose, type V3 } from './rig';
-import { dwellY, hash, makePlan, mergeStops, rng, segAt, segments, travelPose, type Plan, type Seg } from './tour';
+import { dwellY, hash, makePlan, rng, segAt, segments, travelPose, type Plan, type Seg } from './tour';
 import { reducedMotion } from './kit';
 
 const C = DESK.desk3d;
@@ -105,6 +105,7 @@ export async function createDesk3d(root: HTMLElement) {
 
   let state: State = reduced ? 'select' : 'wait';
   let introT0 = 0;
+  let introBoost: { ts: number; e0: number; k: number } | null = null; // 인트로 빠른 마무리(skipIntro)
   let seekT: number | null = null; // ?debug 확인용: 인트로를 이 진행값에 멈춘다
   let introBack: number | undefined; // ?debug 비교용 인트로 거리 덮어쓰기
   let start: Pose = introPose();
@@ -152,10 +153,10 @@ export async function createDesk3d(root: HTMLElement) {
    */
   interface Glide { from: Pose; to: () => Pose; t0: number; ms: number; y?: number }
   /**
-   * kind: 어느 시트의 여행인지(청사진 = 구역들 + 표제란, 종이 = 맨 위 + 섹션들). btnStop: 버튼 i → 정류장 번호(청사진은 i 그대로, 종이는 합쳐진 정류장).
-   * stopY: 종이 정류장 위치(종이 위 끝에서 화면 위 끝까지 px). stage: 종이 여행의 sticky 무대(트랙 안, 선택·링크·휠이 트랙으로 이어지게)
+   * kind: 어느 시트의 여행인지(청사진 = 구역 정류장들 + 표제란, 종이 = 정류장 없는 자연 스크롤). btnStop: 버튼 i → 정류장 번호(청사진만, i 그대로).
+   * at: 종이의 스크롤 → 포즈 직접 매핑(있으면 segs 대신). stage: 종이 여행의 sticky 무대(트랙 안, 선택·링크·휠이 트랙으로 이어지게)
    */
-  interface Tour { kind: SheetId; segs: Seg[]; total: number; poses: Pose[]; ppm: number; track: HTMLElement; spacer: HTMLElement; sheet: HTMLElement; stage: HTMLElement | null; nav: HTMLElement; btns: HTMLButtonElement[]; btnStop: number[]; stopY: number[]; cur: number; active: number; glide: Glide | null }
+  interface Tour { kind: SheetId; segs: Seg[]; total: number; poses: Pose[]; ppm: number; track: HTMLElement; spacer: HTMLElement; sheet: HTMLElement; stage: HTMLElement | null; nav: HTMLElement; btns: HTMLButtonElement[]; btnStop: number[]; at?: (y: number) => Pose; cur: number; active: number; glide: Glide | null }
   let tour: Tour | null = null;
   const PT = C.paperTour;
   const sectionsParam = debug ? qs.get('sections') : null; // ?debug&sections=01,08: 종이에 보이는 섹션을 이 목록으로만(검증용)
@@ -231,9 +232,9 @@ export async function createDesk3d(root: HTMLElement) {
     t.spacer.style.height = `${t.total + h}px`;
   };
   /**
-   * 종이 여행 정류장(dialog가 열린 뒤): 줌 = 단순 읽기 탑뷰 × paperTour.zoom(일정). 종이 판을 그 실제 px 크기와 --pf로 두고 섹션 위치를 재서
-   * 정류장 = 맨 위 + 섹션마다(위 끝 − marginTopPx, 종이 안으로 클램프). 맨 위 화면에 다 들어오는 섹션은 맨 위에 붙이고, mergeVh보다 가까우면 앞 정류장에 합친다.
-   * 여행할 가치가 없으면(정류장 1개, 총 이동 < minTravelVh) false → 단순 읽기
+   * 종이 여행(dialog가 열린 뒤): 줌 = 단순 읽기 탑뷰 × paperTour.zoom(일정). 정류장 없이 일반 스크롤처럼 스크롤 1 px = 종이 1 px.
+   * 트랙 길이 = 뷰 높이(무대) + 이동 가능 거리(종이 높이 − 뷰 높이, spacer).
+   * 여행할 가치가 없으면 false → 단순 읽기: 이동 가능 거리 < minTravelVh × 뷰 높이, 또는 종이에 보이는 마지막 섹션이 첫 화면 안에 다 들어온다(스크롤할 내용이 없다)
    */
   const paperGeom = (t: Tour): boolean => {
     const w = view.clientWidth;
@@ -252,17 +253,15 @@ export async function createDesk3d(root: HTMLElement) {
     t.sheet.style.setProperty('--pf', `${sheetH * R.fontPerPx}px`);
     const top = t.sheet.getBoundingClientRect().top;
     const max = Math.max(0, sheetH - h);
-    const ys = [0, ...paperSections().map((el) => {
-      const r = el.getBoundingClientRect();
-      return r.bottom - top <= h ? 0 : Math.min(max, Math.max(0, r.top - top - PT.marginTopPx));
-    })];
-    const { stops, of } = mergeStops(ys, PT.mergeVh * h);
-    if (stops.length < 2 || stops[stops.length - 1] - stops[0] < PT.minTravelVh * h) return false;
-    t.stopY = stops;
-    t.btnStop = of.slice(1);
-    t.poses = stops.map((s) => ({ target: clampTarget([cx, C.table.height, -P.d / 2 + (s + h / 2) / ppm], D, aspect, h, TT.edgePx, 'paper'), elev: (PT.elevDeg * Math.PI) / 180, azim: 0, dist: D }));
-    Object.assign(t, segments(t.poses.map((p) => [p.target[0] * ppm, p.target[2] * ppm]), h, PT));
-    t.spacer.style.height = `${t.total}px`; // 무대(높이 h)가 트랙 안에 있어 spacer는 total만
+    const contentBottom = Math.max(0, ...paperSections().map((el) => el.getBoundingClientRect().bottom - top));
+    if (max < PT.minTravelVh * h || contentBottom <= h) return false;
+    const elev = (PT.elevDeg * Math.PI) / 180;
+    // y px 스크롤 = 종이 위 끝이 화면 위에서 y px 올라간 포즈(목표점은 종이 안으로 클램프)
+    t.at = (y) => ({ target: clampTarget([cx, C.table.height, -P.d / 2 + (Math.min(max, Math.max(0, y)) + h / 2) / ppm], D, aspect, h, TT.edgePx, 'paper'), elev, azim: 0, dist: D });
+    t.poses = [t.at(0)];
+    t.segs = [];
+    t.total = max;
+    t.spacer.style.height = `${max}px`; // 무대(높이 h)가 트랙 안에 있어 spacer는 이동 가능 거리만
     return true;
   };
   /** 종이에 실제로 보이는 섹션(CSS가 시각적으로 숨긴 챕터·debug로 끈 챕터 제외), DOM 순서 */
@@ -272,6 +271,7 @@ export async function createDesk3d(root: HTMLElement) {
   });
   const tourGeom = (t: Tour) => (t.kind === 'blueprint' ? (blueprintGeom(t), true) : paperGeom(t));
   const tourPose = (t: Tour, y: number): Pose => {
+    if (t.at) return t.at(y); // 종이: 스크롤 → 포즈 직접 매핑
     const { seg, t: u } = segAt(t.segs, y);
     return seg.kind === 'dwell' ? t.poses[seg.from] : travelPose(t.poses[seg.from], t.poses[seg.to], u);
   };
@@ -330,6 +330,7 @@ export async function createDesk3d(root: HTMLElement) {
   };
   /** 지금 정류장(머무름이면 그 정류장, 이동 중이면 가까운 쪽) → 그 정류장의 첫 버튼에 aria-current. 표제란 정류장에는 버튼이 없어 표시도 없다 */
   const markTour = (t: Tour) => {
+    if (!t.btns.length) return; // 종이: 버튼 없음
     const { seg, t: u } = segAt(t.segs, t.cur);
     const a = seg.kind === 'dwell' ? seg.from : u < 0.5 ? seg.from : seg.to;
     if (a !== t.active) {
@@ -380,16 +381,18 @@ export async function createDesk3d(root: HTMLElement) {
     });
     nav.append(ol);
     track.addEventListener('scroll', () => { if (tour) onTrackScroll(tour); }, { passive: true });
-    // 종이 안 요소(링크, 앞으로 들어올 차트 컨트롤)에 포커스가 오면 그 요소가 보이는 정류장으로(무대는 overflow: clip이라 브라우저가 스스로 스크롤하지 않는다)
-    if (kind === 'paper') sheet.addEventListener('focusin', (e) => { if (tour && state === 'read') focusStop(tour, e.target as Element); });
-    return { kind, segs: [], total: 0, poses: [], ppm: 1, track, spacer, sheet, stage, nav, btns, btnStop: nums.map((_, i) => i), stopY: [], cur: 0, active: -2, glide: null };
+    // 종이 안 요소(링크, 앞으로 들어올 차트 컨트롤)에 포커스가 오면 그 요소가 보이게 스크롤을 맞춘다.
+    // 무대가 sticky·overflow: clip이라 브라우저 기본 포커스 스크롤이 안 먹거나 엉뚱하게 움직일 수 있어, 한 프레임 뒤 우리 값으로 덮어쓴다
+    if (kind === 'paper') sheet.addEventListener('focusin', (e) => { const el = e.target as Element; requestAnimationFrame(() => { if (tour && state === 'read') revealInPaper(tour, el); }); });
+    return { kind, segs: [], total: 0, poses: [], ppm: 1, track, spacer, sheet, stage, nav, btns, btnStop: nums.map((_, i) => i), cur: 0, active: -2, glide: null };
   };
-  /** 종이 안 요소가 화면에 들어오는 정류장: 요소 위 끝이 정류장 화면 안에 드는 마지막 정류장 */
-  const focusStop = (t: Tour, el: Element) => {
-    const y = el.getBoundingClientRect().top - t.sheet.getBoundingClientRect().top;
-    let k = 0;
-    t.stopY.forEach((s, i) => { if (s <= y - PT.marginTopPx / 2) k = i; });
-    goStop(t, k); // 이미 그 정류장이면 goStop이 아무것도 하지 않는다
+  /** 종이 안 요소가 화면 [위 focusMarginPx, 아래 − focusMarginPx] 밖이면 그만큼 부드럽게 스크롤(스크롤 1 px = 종이 1 px) */
+  const revealInPaper = (t: Tour, el: Element) => {
+    const r = el.getBoundingClientRect();
+    const v = view.getBoundingClientRect();
+    const m = PT.focusMarginPx;
+    const dy = r.top < v.top + m ? r.top - (v.top + m) : r.bottom > v.bottom - m ? Math.min(r.bottom - (v.bottom - m), r.top - (v.top + m)) : 0;
+    if (dy) t.track.scrollTo({ top: Math.min(t.total, Math.max(0, t.track.scrollTop + dy)), behavior: 'smooth' });
   };
 
   /** 탑뷰 포즈: 시트 4모서리가 화면 여백(marginX, marginY px) 안에 들어오게. 세로 화면의 종이는 폭 맞춤(여행 없이 확대만 하는 단순 읽기) */
@@ -439,9 +442,8 @@ export async function createDesk3d(root: HTMLElement) {
       }
       // 가로 화면이고 동작이 허용되면 여행 후보(열린 뒤 섹션 위치를 재서 가치가 없으면 untour), 아니면 단순 읽기
       if (reduced || view.clientWidth < view.clientHeight) { readBody.append(paperEl); return; }
-      const nums = paperSections(paperEl).map((ch) => ch.dataset.num ?? ''); // 제자리(문서 안)에서 계산된 스타일로 판단
-      tour = makeTour('paper', paperEl, nums);
-      readBody.append(tour.track, tour.nav);
+      tour = makeTour('paper', paperEl, []); // 종이는 섹션 버튼 없이 자연 스크롤
+      readBody.append(tour.track);
       dialog!.classList.add('is-tour');
     } else {
       if (!bpSvg) {
@@ -550,7 +552,7 @@ export async function createDesk3d(root: HTMLElement) {
     if (fixedPose) return fixedPose;
     if (seekT !== null) return introAt(start, sel, seekT);
     if (state === 'wait') return start;
-    if (state === 'intro') return introAt(start, sel, (now - introT0) / C.camera.intro.durationMs);
+    if (state === 'intro') return introAt(start, sel, introElapsed(now) / C.camera.intro.durationMs);
     if (tween) return lerpPose(tween.from, tween.to, EASE.inOutCubic(Math.min(1, (now - tween.t0) / tween.ms)));
     if (state === 'read' || state === 'toSelect') return tour ? glidePose(tour, now) : topP!;
     return { ...sel, azim: sel.azim + peek.cur[0], elev: sel.elev + peek.cur[1] };
@@ -567,7 +569,81 @@ export async function createDesk3d(root: HTMLElement) {
     canvas.style.cursor = t ? 'pointer' : '';
     label.textContent = t ? (t.label ?? label.dataset[t.id] ?? '') : '';
     label.classList.toggle('is-on', !!t);
+    for (const g of glows) g.el.classList.toggle('is-hot', t?.id === g.id); // 유도 빛: 올린(포커스한) 시트만 밝게
   };
+
+  // ---- 유도 빛: 선택 화면에서 종이·청사진 가장자리가 은은하게 맥동(처음 보는 방문자에게 누를 곳). 3D가 아니라 투영 위치에 얹은 HTML(SVG 선 + blur),
+  // 애니메이션은 opacity만(합성 레이어)이라 WebGL 쉴 때 렌더 0을 지킨다. 위치는 렌더가 일어나는 프레임에서만 다시 놓는다(기웃거림·뜸·resize). 폴더 줄은 대상 아님
+  const GL = C.glow;
+  const glows = (['paper', 'blueprint'] as const).map((id) => {
+    const el = document.createElement('div');
+    el.className = 'desk-glow';
+    el.dataset.sheet = id;
+    el.setAttribute('aria-hidden', 'true');
+    el.style.setProperty('--glow-period', `${GL.periodMs}ms`);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    svg.append(poly);
+    el.append(svg);
+    el.addEventListener('animationend', () => el.classList.remove('is-pulse', 'is-soft'));
+    canvas.after(el);
+    return { id, el, svg, poly, key: '' };
+  });
+  let glowOn = false;
+  let glowSeen = false;
+  let glowTimer = 0;
+  let glowIdleMs: number = GL.idleMs;
+  off.push(() => { clearTimeout(glowTimer); for (const g of glows) g.el.remove(); });
+  /** 시트 메시(뜸·전환 위치 포함) 4모서리를 이 포즈로 투영해 빛 판(경계 상자 + padPx)과 다각형을 맞춘다. 같은 자리면 건드리지 않는다 */
+  const placeGlows = (p: Pose) => {
+    const w = view.clientWidth;
+    const h = view.clientHeight;
+    for (const g of glows) {
+      const m = byId.get(g.id)?.mesh;
+      if (!m) continue;
+      const s = C.sheets[g.id];
+      const y = m.position.y + C.sheets.thick / 2;
+      const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const n = project(p, w / h, [m.position.x + (a * s.w) / 2, y, m.position.z + (b * s.d) / 2]) ?? [0, 0]; return [((n[0] + 1) / 2) * w, ((1 - n[1]) / 2) * h]; });
+      const key = pts.map((q) => q.map(Math.round).join(',')).join(' ');
+      if (key === g.key) continue;
+      g.key = key;
+      const x0 = Math.min(...pts.map((q) => q[0])) - GL.padPx;
+      const y0 = Math.min(...pts.map((q) => q[1])) - GL.padPx;
+      const W = Math.max(...pts.map((q) => q[0])) + GL.padPx - x0;
+      const H = Math.max(...pts.map((q) => q[1])) + GL.padPx - y0;
+      Object.assign(g.el.style, { transform: `translate(${x0}px, ${y0}px)`, width: `${W}px`, height: `${H}px` });
+      g.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      g.poly.setAttribute('points', pts.map(([x, yy]) => `${(x - x0).toFixed(1)},${(yy - y0).toFixed(1)}`).join(' '));
+    }
+  };
+  /** 입력이 glowIdleMs 동안 없으면 약한 맥동(선택 화면일 때만), 끝나면 다시 대기 */
+  const armIdle = (delay: number) => {
+    clearTimeout(glowTimer);
+    glowTimer = window.setTimeout(() => { if (glowOn) pulse('idle'); else armIdle(glowIdleMs); }, delay);
+  };
+  /** 맥동: first = 처음 나타날 때 pulses번, back = 읽기·전환에서 돌아왔을 때 1번, idle = 약하게 idlePulses번. 끝나면 쉬는 밝기 0 */
+  const pulse = (kind: 'first' | 'back' | 'idle') => {
+    const n = kind === 'first' ? GL.pulses : kind === 'back' ? 1 : GL.idlePulses;
+    for (const g of glows) {
+      g.el.classList.remove('is-pulse', 'is-soft');
+      void g.el.offsetWidth; // 애니메이션을 처음부터
+      g.el.style.setProperty('--glow-n', String(n));
+      g.el.classList.add(kind === 'idle' ? 'is-soft' : 'is-pulse');
+    }
+    armIdle(n * GL.periodMs + glowIdleMs);
+  };
+  /** 선택 화면에서만 보인다(읽기·전환·인트로 중에는 숨김). 들어올 때 맥동, 그 프레임의 포즈로 자리 */
+  const syncGlow = (p: Pose) => {
+    const on = state === 'select' && !dialog?.open;
+    if (on !== glowOn) {
+      glowOn = on;
+      root.classList.toggle('glow-on', on);
+      if (on) { pulse(glowSeen ? 'back' : 'first'); glowSeen = true; }
+      else { clearTimeout(glowTimer); for (const g of glows) g.el.classList.remove('is-pulse', 'is-soft', 'is-hot'); }
+    }
+    if (on) placeGlows(p);
+  };
+  for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) on(window, type, () => { if (glowOn) armIdle(glowIdleMs); }, { passive: true });
 
   /** 대상의 라벨 자리(시트 윗변 가운데, 폴더 위 끝)의 화면 위치에 라벨 */
   const placeLabel = () => {
@@ -590,7 +666,7 @@ export async function createDesk3d(root: HTMLElement) {
       stats.max = Math.max(stats.max, ms);
     }
     prev = now;
-    if (state === 'intro' && seekT === null && now - introT0 >= C.camera.intro.durationMs) state = 'select';
+    if (state === 'intro' && seekT === null && introElapsed(now) >= C.camera.intro.durationMs) { state = 'select'; introBoost = null; }
 
     let busy = state === 'intro' && seekT === null;
     if (tween && holdU !== null) tween.t0 = now - holdU * tween.ms;
@@ -620,9 +696,9 @@ export async function createDesk3d(root: HTMLElement) {
     const settle = (C.peek.settle * Math.PI) / 180;
     if (Math.abs(peek.goal[0] - peek.cur[0]) > settle || Math.abs(peek.goal[1] - peek.cur[1]) > settle) busy = true;
     else peek.cur = [...peek.goal];
-    if (tour && state === 'read') { // 스크롤 값을 짧게 따라간다(휠 계단을 부드럽게). 다 따라오면 멈춘다
+    if (tour && state === 'read') { // 청사진: 스크롤 값을 짧게 따라간다(휠 계단을 부드럽게). 종이: 일반 스크롤처럼 그대로(브라우저 스크롤이 이미 부드럽다)
       const goal = tourHold ?? tour.track.scrollTop;
-      tour.cur += (goal - tour.cur) * (1 - Math.exp(-TT.follow * dt));
+      tour.cur = tour.at ? goal : tour.cur + (goal - tour.cur) * (1 - Math.exp(-TT.follow * dt));
       if (Math.abs(goal - tour.cur) > TT.settlePx) busy = true;
       else tour.cur = goal;
       if (tour.glide) busy = true; // 버튼 이동·이어 받기 중(끝 프레임은 아래에서 u = 1로 그린 뒤 푼다)
@@ -642,6 +718,7 @@ export async function createDesk3d(root: HTMLElement) {
     renderer!.render(scene, camera);
     stats.renders++;
     placeLabel();
+    syncGlow(p);
     if (busy) wake();
     else prev = 0; // 쉬는 동안의 시간은 프레임 시간에 넣지 않는다
   };
@@ -652,8 +729,33 @@ export async function createDesk3d(root: HTMLElement) {
   };
   onAsync = wake;
 
+  /**
+   * 인트로 중 입력(누름·키·휠): 선택 화면으로 순간이동하지 않고, 같은 인트로 경로를 시계만 빠르게 돌려 남은 구간을 약 finishMs에 마친다.
+   * 배속은 rampMs 동안 1배에서 k배로 서서히 올려 속도가 끊기지 않는다(끝은 원래 ease대로 멈춘다).
+   * 마무리 동안은 아직 'intro'라 그 누름의 click(폴더 전환·읽기)은 실행되지 않고, 연타도 무시한다
+   */
   const skipIntro = () => {
+    if ((state !== 'intro' && state !== 'wait') || introBoost || seekT !== null) return;
+    const now = performance.now();
+    if (state === 'wait') { state = 'intro'; introT0 = now; } // 시작 전이면 지금 시작(시작 순서가 인트로를 다시 걸지 않게)
+    const I = C.camera.intro;
+    const e0 = now - introT0;
+    const k = Math.max(1, (I.durationMs - e0 - I.rampMs / 2) / (I.finishMs - I.rampMs / 2)); // ∫배속 = 남은 시간이 되게
+    introBoost = { ts: now, e0, k };
+    wake();
+  };
+  /** 인트로 시계(ms): 마무리 배속이 걸렸으면 1배 → k배(rampMs 동안 선형)로 적분한 값 */
+  const introElapsed = (now: number) => {
+    if (!introBoost) return now - introT0;
+    const { ts, e0, k } = introBoost;
+    const r = C.camera.intro.rampMs;
+    const t = now - ts;
+    return e0 + (t <= r ? t + ((k - 1) * t * t) / (2 * r) : r + ((k - 1) * r) / 2 + k * (t - r));
+  };
+  /** ?debug: 즉시 선택 화면(검증 스크립트용) */
+  const skipNow = () => {
     if (state !== 'intro' && state !== 'wait') return;
+    introBoost = null;
     state = 'select';
     seekT = null;
     wake();
@@ -677,6 +779,7 @@ export async function createDesk3d(root: HTMLElement) {
   on(window, 'keydown', () => dialog?.toggleAttribute('data-kb', true), { capture: true });
   on(window, 'pointerdown', () => dialog?.toggleAttribute('data-kb', false), { capture: true });
   on(view, 'pointerdown', skipIntro);
+  on(view, 'wheel', skipIntro, { passive: true });
   on(view, 'pointermove', (e: PointerEvent) => {
     if (state !== 'select' || e.pointerType !== 'mouse' || !finePointer || reduced) return;
     setHover(pick(e.clientX, e.clientY), performance.now());
@@ -771,12 +874,14 @@ export async function createDesk3d(root: HTMLElement) {
         holdTween(u: number | null) { holdU = u; frame(performance.now()); },
         /** 오버레이 사각형과 실제 3D 시트 4모서리 투영(three 카메라)의 차이(px, 최대) */
         /** 청사진 여행(?debug): 배치, 트랙 구간, 위치 고정(px, null = 스크롤), 구역 i 머무름 위치 */
+        /** 유도 빛: 보이는지, 각 빛의 클래스·지금 opacity·자리. setIdle(ms): 입력 없음 대기 시간(검증용으로 줄인다) */
+        glow: () => ({ on: glowOn, items: glows.map((g) => ({ id: g.id, cls: g.el.className, opacity: +getComputedStyle(g.el).opacity, rect: [g.el.getBoundingClientRect().x, g.el.getBoundingClientRect().y, g.el.offsetWidth, g.el.offsetHeight].map(Math.round) })) }),
+        setGlowIdle(ms: number) { glowIdleMs = ms; if (glowOn) armIdle(ms); },
         tour: {
           plan: () => bpPlan && { order: bpPlan.order, cells: Object.fromEntries(bpPlan.cells), adjacent: bpPlan.adjacent, meanDist: +bpPlan.meanDist.toFixed(2), ok: bpPlan.ok, tries: bpPlan.tries },
           /** 구역 버튼과 같은 경로(i = 챕터 순 구역 번호) */
-          go(i: number) { if (tour && state === 'read') goStop(tour, tour.btnStop[i]); }, // 버튼 i와 같은 경로
+          go(i: number) { if (tour?.btns[i] && state === 'read') goStop(tour, tour.btnStop[i]); }, // 버튼 i와 같은 경로(청사진)
           kind: () => tour?.kind ?? null,
-          stopY: () => tour?.stopY ?? null,
           btnStop: () => tour?.btnStop ?? null,
           setGlideSlow(k: number) { glideSlow = k; },
           /** 지금 화면 포즈(목표점 x·z m, 거리 m): 프레임별 기록용 */
@@ -840,7 +945,8 @@ export async function createDesk3d(root: HTMLElement) {
         get stats() { return { ...stats, avg: stats.frames ? stats.sum / stats.frames : 0 }; },
         resetStats() { Object.assign(stats, { frames: 0, sum: 0, max: 0 }); },
         seekIntro(t: number) { seekT = t; frame(performance.now()); },
-        skip: skipIntro,
+        skip: skipNow,
+        finishIntro: skipIntro, // 입력과 같은 경로(빠른 마무리)
         /** 대상의 화면 좌표: 시트는 경계 상자 가운데, 폴더는 등 면 위쪽 */
         project(id: string) {
           const t = byId.get(id)!;

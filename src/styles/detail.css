@@ -387,6 +387,8 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 /* 결과 종이 여행: 종이 판은 트랙 안 sticky 무대에 있어 텍스트 선택·링크·포커스가 살아 있고 종이 위 휠·터치도 트랙 스크롤로 이어진다.
    무대는 overflow: clip(스크롤 칸이 아니라서 포커스가 무대를 스크롤시키지 않는다. 보이게 하는 건 scene3d의 정류장 이동) */
 .pp-stage { position: sticky; top: 0; height: 100%; overflow: clip; }
+/* 3D 읽기 종이: 섹션 번호는 화면에서만 숨긴다(제목 이름 "01 결론부터"는 flat·JS 꺼짐 문서, 청사진 버튼과 같게 접근성 트리에 남는다) */
+.desk-read .desk-paper .chapter h2 .num { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pp-sheet { position: absolute; }
 /* 07 차트 칸: 세로 스와이프는 여행(트랙 스크롤)에 양보, 가로 드래그·탭만 차트가 받는다. 차트는 일반 세로 휠을 막지 않는다(확대는 Ctrl/⌘+휠·핀치만) */
 .desk-read .chart-frame { touch-action: pan-y; }
@@ -415,4 +417,21 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
   .bp-nav ol { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
   .bp-go { min-height: 44px; border-left: 0; border-bottom: 2px solid transparent; }
   .bp-go[aria-current] { border-bottom-color: var(--accent); }
+}
+/* 유도 빛(scene3d.ts): 선택 화면의 종이·청사진 가장자리. 투영 위치에 얹은 SVG 선을 흐리게, 애니메이션은 opacity만(합성 레이어, WebGL과 무관).
+   선택 화면(.glow-on)에서만 보이고 클릭을 막지 않는다. 최고 밝기: 처음·돌아옴 0.55, 대기 뒤 약하게 0.3, 올림·포커스 0.65 */
+.desk-glow { position: absolute; left: 0; top: 0; pointer-events: none; visibility: hidden; opacity: 0; will-change: opacity; transition: opacity 0.3s ease; }
+.glow-on .desk-glow { visibility: visible; }
+.desk-glow svg { display: block; width: 100%; height: 100%; overflow: visible; filter: blur(6px); }
+.desk-glow polygon { fill: none; stroke: rgb(255, 196, 96); stroke-width: 6; stroke-linejoin: round; } /* 금빛: 밝은 종이·나무 책상 위에서도 보이고 방 조명과 어울린다(흰빛은 종이에서 거의 안 보였다) */
+.desk-glow.is-pulse { animation: desk-glow-pulse var(--glow-period) ease-in-out var(--glow-n, 1); }
+.desk-glow.is-soft { animation: desk-glow-soft var(--glow-period) ease-in-out var(--glow-n, 1); }
+.desk-glow.is-hot { opacity: 0.65; animation: none; transition-duration: 0.2s; }
+@keyframes desk-glow-pulse { 0%, 100% { opacity: 0; } 50% { opacity: 0.55; } }
+@keyframes desk-glow-soft { 0%, 100% { opacity: 0; } 50% { opacity: 0.3; } }
+/* 움직임 줄이기: 맥동 없이 정적인 약한 빛, 올림·포커스면 더 밝게(전환 없음) */
+@media (prefers-reduced-motion: reduce) {
+  .desk-glow { opacity: 0.3; transition: none; }
+  .desk-glow.is-pulse, .desk-glow.is-soft { animation: none; }
+  .desk-glow.is-hot { opacity: 0.65; }
 }

@@ -152,7 +152,7 @@ export const DESK = {
     camera: {
       fov: 35,
       // 인트로: 사람 눈높이(바닥 1.6m)에서 책상 앞 3.2m → 고도 atan(0.85 / 3.2) ≈ 15°. 벽·창문·책장·책상·의자가 한 화면에. 약 4초 동안 select로
-      intro: { eyeY: 1.6, back: 2.7, targetY: 1.0, azimDeg: -10, durationMs: 4000, ease: 'inOutCubic' as const }, // targetY: 시작 시선 높이(창문 위 끝 2.05m가 잘리지 않게)
+      intro: { eyeY: 1.6, back: 2.7, targetY: 1.0, azimDeg: -10, durationMs: 2000, ease: 'inOutCubic' as const, finishMs: 350, rampMs: 120 }, // 인트로 중 입력: 같은 경로를 rampMs 동안 서서히 빨라지는 시계로 돌려 남은 구간을 약 finishMs에 마무리(순간이동 없이) // targetY: 시작 시선 높이(창문 위 끝 2.05m가 잘리지 않게)
       // 선택 화면: 고도 45~70°. 시트 묶음 + 둘레 fitMarginM과 벽 위 showWallY 높이 두 점이 화면 폭(세로 화면은 높이도)의 fitFrac 안에 들어오는 거리
       select: { elevDeg: 50, azimDeg: 0, fitFrac: 0.95, fitMarginM: 0.12, showWallY: 1.1 },
     },
@@ -165,10 +165,13 @@ export const DESK = {
     // follow: 스크롤 추종(초당 감쇠, 8 ≈ 120ms). 배치: 연속 이웃 쌍 ≤ ⌊(N−1)/3⌋, 평균 맨해튼 거리 ≥ minMeanDist, 최대 retry번 다시 뽑기
     // glide: 구역 버튼은 스크롤 경로(중간 구역)를 거치지 않고 지금 화면에서 목표로 직선 이동. 시간 = clamp(minMs, maxMs, 화면 이동 px × msPerPx).
     // 이동 중 사용자가 스크롤하면 handoffMs 동안 지금 위치에서 스크롤 추종 포즈로 섞여 이어 받는다
-    // 결과 종이 여행(scene3d paperGeom): 줌 = 단순 읽기 탑뷰 × zoom(일정). 정류장 = 맨 위 + 종이에 보이는 섹션(위 끝 − marginTopPx), mergeVh × 뷰 높이보다 가까우면 합친다.
-    // 정류장이 1개거나 총 이동 < minTravelVh × 뷰 높이면 여행 없이 단순 읽기. 세로 화면은 여행 없이 가장자리 mobileMarginX px 폭 맞춤. glide는 tour.glide 공유
-    // elevDeg: 종이 판 크기는 열 때 한 번만 정하므로(글자 재배치 없음) 기울기(키스톤)로 정류장마다 투영 크기가 달라지지 않게 거의 수직
-    paperTour: { elevDeg: 89.9, zoom: 2, dwellVh: 1.2, scrollPerPx: 1, minMovePx: 200, marginTopPx: 60, mergeVh: 0.25, minTravelVh: 0.25, mobileMarginX: 12 },
+    // 결과 종이 여행(scene3d paperGeom): 줌 = 단순 읽기 탑뷰 × zoom(일정), 정류장 없이 스크롤 1 px = 종이 1 px(추종 지연 없음).
+    // 이동 가능 거리 < minTravelVh × 뷰 높이이거나 보이는 마지막 섹션이 첫 화면 안이면 여행 없이 단순 읽기. 세로 화면은 여행 없이 가장자리 mobileMarginX px 폭 맞춤.
+    // 종이 안 요소 포커스 → 화면 위·아래 focusMarginPx 안에 들어오게 부드럽게 스크롤. elevDeg: 판 크기를 열 때 한 번만 정하므로 기울기(키스톤)가 거의 없게
+    paperTour: { elevDeg: 89.9, zoom: 2, minTravelVh: 0.25, mobileMarginX: 12, focusMarginPx: 80 },
+    // 유도 빛(scene3d, detail.css .desk-glow): 선택 화면에서 종이·청사진 가장자리 맥동. 처음 pulses번(주기 periodMs) → 멈춤(쉬는 밝기 0),
+    // 읽기·전환에서 돌아오면 1번, 입력이 idleMs 동안 없으면 약하게 idlePulses번. 판은 투영 사각형 + padPx. 밝기(최고·hover·reduced 정적)는 detail.css
+    glow: { pulses: 3, periodMs: 2400, idleMs: 15000, idlePulses: 2, padPx: 24 },
     tour: { dwellVh: 0.5, scrollPerPx: 0.6, minMovePx: 160, marginU: 16, fitX: 0.9, fitY: 0.8, titleMarginU: 10, edgePx: 2, follow: 8, settlePx: 0.5, minMeanDist: 1.6, retry: 30, glide: { msPerPx: 0.55, minMs: 450, maxMs: 900, handoffMs: 250 } },
     lift: { height: 0.012, ms: 200, ease: 'outCubic' as const, shadowGrow: 0.18, shadowGain: 0.35 }, // 호버 뜸(150~250ms), 뜰수록 그림자가 커지고 진해진다
     // 기웃거림(선택 화면, 마우스만): 포인터 위치 × 진폭만큼 카메라 각도를 옮기고 지수 감쇠로 따라간다. 놓으면 0으로
