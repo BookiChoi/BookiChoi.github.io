@@ -384,6 +384,12 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .bp-track:focus-visible { outline: none; }
 .desk-read[data-kb] .bp-track:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 .bp-spacer { width: 1px; }
+/* 결과 종이 여행: 종이 판은 트랙 안 sticky 무대에 있어 텍스트 선택·링크·포커스가 살아 있고 종이 위 휠·터치도 트랙 스크롤로 이어진다.
+   무대는 overflow: clip(스크롤 칸이 아니라서 포커스가 무대를 스크롤시키지 않는다. 보이게 하는 건 scene3d의 정류장 이동) */
+.pp-stage { position: sticky; top: 0; height: 100%; overflow: clip; }
+.pp-sheet { position: absolute; }
+/* 07 차트 칸: 세로 스와이프는 여행(트랙 스크롤)에 양보, 가로 드래그·탭만 차트가 받는다. 차트는 일반 세로 휠을 막지 않는다(확대는 Ctrl/⌘+휠·핀치만) */
+.desk-read .chart-frame { touch-action: pan-y; }
 .desk-read.is-tour .desk-read-close { top: 1rem; bottom: auto; left: 1rem; }
 .bp-nav {
   position: absolute;

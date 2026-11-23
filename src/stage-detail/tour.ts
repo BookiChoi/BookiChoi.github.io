@@ -52,15 +52,28 @@ export function makePlan(nums: string[], rand: () => number): Plan {
  * stops는 정류장 화면 좌표(px, 같은 줌 기준)라 이동 길이가 화면에서 움직이는 거리에 비례한다(이동 속도 일정)
  */
 export interface Seg { kind: 'dwell' | 'move'; from: number; to: number; a: number; b: number }
-export function segments(stops: [number, number][], viewH: number) {
+/** 트랙 길이 상수(기본은 청사진 여행 값, 종이 여행은 desk3d.paperTour) */
+export interface TrackOpt { dwellVh: number; scrollPerPx: number; minMovePx: number }
+export function segments(stops: [number, number][], viewH: number, opt: TrackOpt = T) {
   const segs: Seg[] = [];
   let y = 0;
   const push = (kind: Seg['kind'], from: number, to: number, len: number) => { segs.push({ kind, from, to, a: y, b: y + len }); y += len; };
   stops.forEach((p, i) => {
-    if (i > 0) push('move', i - 1, i, Math.max(T.minMovePx, Math.hypot(p[0] - stops[i - 1][0], p[1] - stops[i - 1][1]) * T.scrollPerPx));
-    push('dwell', i, i, T.dwellVh * viewH);
+    if (i > 0) push('move', i - 1, i, Math.max(opt.minMovePx, Math.hypot(p[0] - stops[i - 1][0], p[1] - stops[i - 1][1]) * opt.scrollPerPx));
+    push('dwell', i, i, opt.dwellVh * viewH);
   });
   return { segs, total: y };
+}
+
+/** 오름차순 위치(px)에서 앞 정류장과 minGap보다 가까운 것은 앞 정류장에 합친다. 돌려주는 값: 정류장 위치들, 입력 i → 정류장 번호 */
+export function mergeStops(ys: number[], minGap: number) {
+  const stops: number[] = [];
+  const of = ys.map((y) => {
+    if (stops.length && y - stops[stops.length - 1] < minGap) return stops.length - 1;
+    stops.push(y);
+    return stops.length - 1;
+  });
+  return { stops, of };
 }
 /** 스크롤 위치(px) → 구간과 그 안 진행(0..1) */
 export function segAt(segs: Seg[], y: number): { seg: Seg; t: number } {
@@ -88,4 +101,7 @@ if (import.meta.env.DEV) {
   const len = (i: number) => segs.find((q) => q.kind === 'move' && q.to === i)!;
   console.assert(Math.abs((len(3).b - len(3).a) / (len(2).b - len(2).a) - 600 / 400) < 1e-9, 'tour: 이동 길이 ∝ 화면 거리');
   console.assert(makePlan(all, rng(7)).order.length === 8 && cellDist(0, 7) === 4, 'tour: 거리');
+  console.assert(segments([[0, 0], [0, 500]], 800).total === segments([[0, 0], [0, 500]], 800, T).total, 'tour: 기본 길이 상수 = 청사진 값');
+  const m = mergeStops([0, 0, 482, 558], 217);
+  console.assert(m.stops.join() === '0,482' && m.of.join() === '0,0,1,1', 'tour: 가까운 정류장 합치기');
 }
