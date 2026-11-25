@@ -57,6 +57,7 @@ export async function createDesk3d(root: HTMLElement) {
     const ch10 = root.querySelector('.desk-paper .chapter[data-num="10"]');
     if (b && ch10) { b.hidden = false; ch10.append(b); }
     root.style.removeProperty('--band-h');
+    root.classList.remove('bar-off', 'glow-on');
   };
 
   try {
@@ -370,9 +371,10 @@ export async function createDesk3d(root: HTMLElement) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'bp-go';
-      // 기존 챕터 제목(번호 + 제목) 그대로. 없으면 구역 부호
-      const h2 = `.chapter[data-num="${num}"] h2`; // 종이는 이미 판으로 옮겨져 문서 밖이라 content에서 먼저 찾는다
-      b.textContent = (content.querySelector(h2) ?? root.querySelector(h2))?.textContent?.trim().replace(/\s+/g, ' ') || `Z-${num}`;
+      // 기존 챕터 제목을 노드째 복제(<span class="num">02</span> 제목). 번호는 CSS로 화면에서만 숨겨 접근성 이름은 "02 제목" 그대로. 없으면 구역 부호
+      const h2 = content.querySelector(`.chapter[data-num="${num}"] h2`) ?? root.querySelector(`.chapter[data-num="${num}"] h2`);
+      if (h2) b.append(...[...h2.childNodes].map((n) => n.cloneNode(true)));
+      else b.textContent = `Z-${num}`;
       b.addEventListener('click', () => { if (tour && state === 'read') goStop(tour, tour.btnStop[i]); }); // click이라 Enter·모바일 탭도 같은 경로
       const li = document.createElement('li');
       li.append(b);
@@ -492,7 +494,8 @@ export async function createDesk3d(root: HTMLElement) {
     dialog.style.opacity = '0';
     dialog.showModal(); // 배경 inert + 포커스 가두기(닫기 버튼이 첫 포커스)
     placeOverlay(); // 여행: 첫 포커스는 트랙(방향키·PageDown이 바로 스크롤)
-    root.classList.add('is-reading');
+    root.classList.add('is-reading', 'bar-off'); // 오른쪽 위 이전/다음 막대는 읽는 동안 숨긴다(선택 화면으로 다 돌아오면 다시)
+    sheetLabels.get(id)?.classList.add('is-dim'); // 한 번 연 시트의 상시 라벨은 흐리게(이 화면을 보는 동안만)
     appeared = false;
     if (reduced) {
       state = 'read';
@@ -524,11 +527,12 @@ export async function createDesk3d(root: HTMLElement) {
       if (reduced) {
         state = 'select';
         readId = null;
+        root.classList.remove('bar-off');
         frame(now);
         focusBack(id);
         return;
       }
-      tween = { from: lastPose ?? topP!, to: sel, t0: now, ms: R.moveMs, done: () => { state = 'select'; readId = null; focusBack(id); } }; // 여행 중이면 지금 구역에서 돌아간다
+      tween = { from: lastPose ?? topP!, to: sel, t0: now, ms: R.moveMs, done: () => { state = 'select'; readId = null; root.classList.remove('bar-off'); focusBack(id); } }; // 여행 중이면 지금 구역에서 돌아간다. 막대는 다 돌아온 뒤에
       wake();
     }, () => {});
   };
@@ -539,7 +543,7 @@ export async function createDesk3d(root: HTMLElement) {
     const id = readId;
     dialog?.getAnimations().forEach((a) => a.cancel());
     emptyOverlay();
-    root.classList.remove('is-reading');
+    root.classList.remove('is-reading', 'bar-off');
     tween = null;
     state = 'select';
     readId = null;
@@ -567,9 +571,11 @@ export async function createDesk3d(root: HTMLElement) {
     }
     if (t?.href) swapper.prefetch(t.href); // 폴더에 올라가면 그 프로젝트 페이지를 미리 받는다
     canvas.style.cursor = t ? 'pointer' : '';
-    label.textContent = t ? (t.label ?? label.dataset[t.id] ?? '') : '';
-    label.classList.toggle('is-on', !!t);
+    const sheet = t?.id === 'paper' || t?.id === 'blueprint'; // 종이·청사진은 상시 라벨이 강조로 대신(공용 라벨은 폴더만)
+    label.textContent = t && !sheet ? (t.label ?? label.dataset[t.id] ?? '') : '';
+    label.classList.toggle('is-on', !!t && !sheet);
     for (const g of glows) g.el.classList.toggle('is-hot', t?.id === g.id); // 유도 빛: 올린(포커스한) 시트만 밝게
+    for (const [id, el] of sheetLabels) el.classList.toggle('is-hot', t?.id === id);
   };
 
   // ---- 유도 빛: 선택 화면에서 종이·청사진 가장자리가 은은하게 맥동(처음 보는 방문자에게 누를 곳). 3D가 아니라 투영 위치에 얹은 HTML(SVG 선 + blur),
@@ -589,11 +595,21 @@ export async function createDesk3d(root: HTMLElement) {
     canvas.after(el);
     return { id, el, svg, poly, key: '' };
   });
+  // 종이·청사진 상시 라벨: 공용 .desk-label을 복제(같은 모양·aria-hidden·기존 문구). 선택 화면에서만 보이고 위치는 빛과 같은 프레임에 갱신
+  const sheetLabels = new Map(glows.map((g) => {
+    const el = label.cloneNode(false) as HTMLElement;
+    el.classList.add('is-sheet');
+    el.dataset.sheet = g.id;
+    el.textContent = label.dataset[g.id] ?? '';
+    label.after(el);
+    return [g.id, el] as const;
+  }));
+  const sheetLabelKey = new Map<string, string>();
   let glowOn = false;
   let glowSeen = false;
   let glowTimer = 0;
   let glowIdleMs: number = GL.idleMs;
-  off.push(() => { clearTimeout(glowTimer); for (const g of glows) g.el.remove(); });
+  off.push(() => { clearTimeout(glowTimer); for (const g of glows) g.el.remove(); for (const el of sheetLabels.values()) el.remove(); });
   /** 시트 메시(뜸·전환 위치 포함) 4모서리를 이 포즈로 투영해 빛 판(경계 상자 + padPx)과 다각형을 맞춘다. 같은 자리면 건드리지 않는다 */
   const placeGlows = (p: Pose) => {
     const w = view.clientWidth;
@@ -641,7 +657,15 @@ export async function createDesk3d(root: HTMLElement) {
       if (on) { pulse(glowSeen ? 'back' : 'first'); glowSeen = true; }
       else { clearTimeout(glowTimer); for (const g of glows) g.el.classList.remove('is-pulse', 'is-soft', 'is-hot'); }
     }
-    if (on) placeGlows(p);
+    if (on) {
+      placeGlows(p);
+      for (const [id, el] of sheetLabels) { // 시트 위쪽 가장자리 가운데(공용 라벨과 같은 자리 규칙)
+        const a = byId.get(id)?.anchor().project(camera);
+        if (!a) continue;
+        const key = `translate(${Math.round(((a.x + 1) / 2) * view.clientWidth)}px, ${Math.round(((1 - a.y) / 2) * view.clientHeight)}px) translate(-50%, calc(-100% - 10px))`;
+        if (sheetLabelKey.get(id) !== key) { sheetLabelKey.set(id, key); el.style.transform = key; }
+      }
+    }
   };
   for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) on(window, type, () => { if (glowOn) armIdle(glowIdleMs); }, { passive: true });
 
@@ -839,6 +863,7 @@ export async function createDesk3d(root: HTMLElement) {
         const next = await apply(); // 데이터가 늦으면 여기서 기다린다(타임아웃·폴백은 swap.ts)
         bpSvg = null; // 청사진은 새 제목·메타·새 배치로 다음에 다시 만든다
         bpPlan = null;
+        for (const el of sheetLabels.values()) el.classList.remove('is-dim'); // 새 프로젝트: 상시 라벨 흐림 초기화
         setHover(null, performance.now());
         desk!.rebuildRack(toOthers(next));
         refreshTargets();
@@ -875,7 +900,7 @@ export async function createDesk3d(root: HTMLElement) {
         /** 오버레이 사각형과 실제 3D 시트 4모서리 투영(three 카메라)의 차이(px, 최대) */
         /** 청사진 여행(?debug): 배치, 트랙 구간, 위치 고정(px, null = 스크롤), 구역 i 머무름 위치 */
         /** 유도 빛: 보이는지, 각 빛의 클래스·지금 opacity·자리. setIdle(ms): 입력 없음 대기 시간(검증용으로 줄인다) */
-        glow: () => ({ on: glowOn, items: glows.map((g) => ({ id: g.id, cls: g.el.className, opacity: +getComputedStyle(g.el).opacity, rect: [g.el.getBoundingClientRect().x, g.el.getBoundingClientRect().y, g.el.offsetWidth, g.el.offsetHeight].map(Math.round) })) }),
+        glow: () => ({ on: glowOn, labels: [...sheetLabels].map(([id, el]) => ({ id, text: el.textContent, cls: el.className, ariaHidden: el.getAttribute('aria-hidden'), opacity: +getComputedStyle(el).opacity, rect: [el.getBoundingClientRect().left, el.getBoundingClientRect().top, el.getBoundingClientRect().width, el.getBoundingClientRect().height].map(Math.round) })), items: glows.map((g) => ({ id: g.id, cls: g.el.className, opacity: +getComputedStyle(g.el).opacity, rect: [g.el.getBoundingClientRect().x, g.el.getBoundingClientRect().y, g.el.offsetWidth, g.el.offsetHeight].map(Math.round) })) }),
         setGlowIdle(ms: number) { glowIdleMs = ms; if (glowOn) armIdle(ms); },
         tour: {
           plan: () => bpPlan && { order: bpPlan.order, cells: Object.fromEntries(bpPlan.cells), adjacent: bpPlan.adjacent, meanDist: +bpPlan.meanDist.toFixed(2), ok: bpPlan.ok, tries: bpPlan.tries },
