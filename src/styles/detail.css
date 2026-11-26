@@ -280,10 +280,10 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 }
 .desk-3d .desk-label.is-on { opacity: 1; }
 /* 종이·청사진 상시 라벨(scene3d가 .desk-label을 복제): 선택 화면(.glow-on)에서만, 올림·포커스면 강조, 읽기를 한 번 연 시트는 흐리게 */
-.desk-3d .desk-label.is-sheet { transition: opacity 200ms ease, box-shadow 200ms ease; }
+.desk-3d .desk-label.is-sheet { transition: opacity 200ms ease; }
 .desk-3d .glow-on .desk-label.is-sheet { opacity: 0.9; }
 .desk-3d .glow-on .desk-label.is-sheet.is-dim { opacity: 0.45; }
-.desk-3d .glow-on .desk-label.is-sheet.is-hot { opacity: 1; box-shadow: 0 0 0 1px var(--accent); }
+.desk-3d .glow-on .desk-label.is-sheet.is-hot { opacity: 1; } /* 강조는 밝기만(키보드 포커스 링은 숨긴 시트 버튼 .desk-pick이 그린다) */
 /* 읽기 중에는 오른쪽 위 이전/다음/목록 막대를 숨긴다(모달 뒤라 눌리지 않는다). visibility라 Tab·스크린리더에서도 빠진다.
    열기 시작에 0.15 s로 사라지고, 닫기 이동이 끝나 선택 화면이 되면 0.2 s로 돌아온다 */
 .desk-3d .detail-foot { transition: opacity 0.2s ease, visibility 0s; }
@@ -367,7 +367,8 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-read::backdrop { background: transparent; }
 .desk-read-body { position: absolute; inset: 0; }
 /* 나가기("책상으로"): 읽기 중에는 오른쪽 위 이전/다음 막대가 숨으므로 그 자리(화면 고정, 모든 읽기 방식 공통).
-   어두운 면 + 밝은 테두리: 청사진 위에서는 테두리(대비 6.8:1), 종이 위에서는 면(13.4:1)이 경계를 만든다. 높이 40 px, 터치 44 px */
+   모양은 막대와 같다(면 --bg 70%, 테두리·그림자 없음, 모서리 6 px, 12 px mono, 글자 색은 막대의 "목록으로"와 같은 --text).
+   종이 위에서는 면이 경계(7.4:1), 청사진 위에서는 면 경계가 거의 없고(1.15:1) 글자·아이콘(16.8:1)으로 알아본다. 높이 40 px, 터치 44 px */
 .desk-read-close {
   position: fixed;
   top: calc(var(--header-h) + 0.25rem);
@@ -377,25 +378,24 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
   gap: 0.45rem;
   min-height: 40px;
   padding: 0 0.9rem 0 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
   color: var(--text);
-  font: 14px/1.2 var(--font-mono);
+  font: 12px/1.3 var(--font-mono);
   white-space: nowrap;
   cursor: pointer;
 }
 .desk-read-close::before {
   content: '';
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   background: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M13 8H3m4-4L3 8l4 4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 @media (pointer: coarse) { .desk-read-close { min-height: 44px; } }
-@media (max-width: 600px) { .desk-read-close { right: 0.5rem; } }
+@media (max-width: 600px) { .desk-read-close { right: 0.5rem; font-size: 11px; } }
 .desk-read-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* 옮겨 온 1단계 종이: 오버레이 칸을 꽉 채우고 글을 보인다. 표지 카드는 종이 오버레이에서만 */
 .desk-3d .desk-read .desk-paper { position: absolute; inset: 0; left: 0; top: 0; width: 100%; height: 100%; --text-a: 1; }
