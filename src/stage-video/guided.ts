@@ -250,11 +250,14 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
 function createText(signal: AbortSignal) {
   const root = document.documentElement;
   const els = [...['s1', 's2', 's3', 's4'].map((id) => document.querySelector<HTMLElement>(`#${id} > .wrap`)), document.getElementById('projects')];
+  // 처음 숨김은 트랜지션 없이: 직전 계산값(opacity 1)에서 0.3초 페이드되면 고정된 S1~S5 글이 S0 위에 번쩍인다
+  root.classList.add('guided-instant');
   els.forEach((el) => el?.classList.add('guided-txt'));
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('guided-instant')));
   let shown: HTMLElement | null = null;
   signal.addEventListener('abort', () => {
     els.forEach((el) => el?.classList.remove('guided-txt', 'guided-on'));
-    root.classList.remove('guided-moving');
+    root.classList.remove('guided-moving', 'guided-instant');
     delete root.dataset.guidedAt;
   });
   /** 정지점 at(0 = S0, 1~5 = S1~S5 글자, 그 밖은 글자 없음)과 이동 여부로 보일 글자를 정한다 */

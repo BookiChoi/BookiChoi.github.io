@@ -22,6 +22,7 @@ html.nav-guided #projects { position: fixed; top: calc(var(--header-h) + 4rem); 
 html.nav-guided .guided-txt { opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s 0.3s; }
 html.nav-guided #projects.guided-txt { visibility: visible; } /* 시각적으로 숨은 프로젝트 링크가 Tab 포커스를 계속 받게 투명도만 */
 html.nav-guided .guided-txt.guided-on { opacity: 1; visibility: visible; transition: opacity 0.5s ease, visibility 0s; }
+html.guided-instant .guided-txt { transition: none !important; } /* 진입 직후 첫 숨김(guided.ts), S0 위 번쩍임 방지 */
 /* 섹션 등장 규칙(stage.css, IntersectionObserver의 data-active)은 쓰지 않는다 */
 html.nav-guided :is(#s1, #s2, #s3, #s4, #s5) .reveal { opacity: 1; transform: none; transition: none; }
 /* 가독성: 글자 뒤 어두운 타원 막(::before, 글자 opacity를 함께 따라 이동 중에는 없다) + 약한 그림자. 강도는 이 변수들로만, 섹션별 덮어쓰기 가능.
