@@ -14,7 +14,17 @@ if (import.meta.env.PROD) {
   }
 }
 ---
-{stageChunk && <link rel="modulepreload" href={`/_astro/${stageChunk}`} />}
+{stageChunk && (
+  <script is:inline define:vars={{ stageChunk }}>
+    // ?video(영상 변형)에서는 점 구름 청크를 받지 않으므로 미리 받기도 하지 않는다
+    if (!new URLSearchParams(location.search).has('video')) {
+      const link = document.createElement('link');
+      link.rel = 'modulepreload';
+      link.href = `/_astro/${stageChunk}`;
+      document.head.append(link);
+    }
+  </script>
+)}
 <script is:inline>
   // 콘텐츠가 그려지기 전에 실행: 타입 프리셋(쿼리 우선, 기본 c)과 이름 등장 대기.
   (() => {
@@ -37,8 +47,17 @@ if (import.meta.env.PROD) {
   // 모듈 스크립트라 파싱 직후(DOMContentLoaded 무렵) 실행된다. 기다리지 않고 바로 three 청크를 불러온다.
   const canvas = document.getElementById('stage');
   if (canvas instanceof HTMLCanvasElement) {
-    import('../stage/index')
-      .then((m) => m.initStage(canvas))
-      .catch(() => document.documentElement.classList.add('no-webgl'));
+    let started = false; // 영상 변형이 폴백한 뒤 예외가 나도 스테이지를 두 번 만들지 않는다
+    const startStage = () => {
+      if (started) return;
+      started = true;
+      import('../stage/index')
+        .then((m) => m.initStage(canvas))
+        .catch(() => document.documentElement.classList.add('no-webgl'));
+    };
+    // ?video: 영상 스크럽 변형(비교용). 실패·대체 조건이면 startStage로 지금 홈이 된다
+    if (new URLSearchParams(location.search).has('video')) {
+      import('../stage-video/index').then((m) => m.initVideo(startStage)).catch(startStage);
+    } else startStage();
   }
 </script>

@@ -1,0 +1,10 @@
+/* ?video 영상 스크럽 변형 전용(stage-video/index.ts가 import). 모든 규칙은 html.video-mode 아래: 영상 모드에 들어가기 전과 ?video가 아닐 때는 영향이 없다 */
+html.video-mode { --video-scrim: 0; } /* 영상 위 어두운 막 세기 0..1 */
+
+/* 고정 전체 화면 영상: .stage-bg 바로 뒤(DOM 순서)라 정적 배경 위, 비네트와 콘텐츠 아래 */
+html.video-mode .video-layer { position: fixed; inset: 0; z-index: var(--z-stage); pointer-events: none; }
+html.video-mode .video-layer video { display: block; width: 100%; height: 100%; object-fit: cover; }
+html.video-mode .video-layer::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / var(--video-scrim)); }
+
+/* ?video&snap=off: 스냅 해제. stage.css의 mandatory(:49)와 s6-inside proximity(:52)보다 특이도가 높다 */
+html.video-mode.snap-off:has(main[data-snap]) { scroll-snap-type: none; }

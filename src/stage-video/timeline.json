@@ -1,0 +1,26 @@
+{
+  "desktop": {
+    "src": "/video/journey-desktop.mp4",
+    "anchors": [
+      { "sec": 0, "t": 0 },
+      { "sec": 1, "t": 12.08 },
+      { "sec": 2, "t": 18.1 },
+      { "sec": 3, "t": 24.2 },
+      { "sec": 4, "t": 30.2 },
+      { "sec": 5, "t": 36.3 },
+      { "sec": 6, "t": 48.3 }
+    ]
+  },
+  "mobile": {
+    "src": "/video/journey-mobile.mp4",
+    "anchors": [
+      { "sec": 0, "t": 0 },
+      { "sec": 1, "t": 12.08 },
+      { "sec": 2, "t": 18.1 },
+      { "sec": 3, "t": 24.2 },
+      { "sec": 4, "t": 30.2 },
+      { "sec": 5, "t": 36.3 },
+      { "sec": 6, "t": 48.3 }
+    ]
+  }
+}
