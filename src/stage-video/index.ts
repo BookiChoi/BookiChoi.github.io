@@ -3,6 +3,7 @@ import { createScroll } from '../stage/scroll';
 import { isMobile } from '../stage/tiers';
 import '../styles/stage-video.css';
 import timeline from './timeline.json';
+import { createGuided } from './guided';
 import { checkTimeline, layout, timeAt, type Anchor, type Point } from './timeline';
 
 const META_MS = 3000; // 메타데이터가 이 안에 오지 않으면 지금 홈으로 돌아간다(books.ts SLOW_MS와 같은 값)
@@ -23,13 +24,15 @@ export function initVideo(fallback: () => void): void {
   // 비교용 파라미터. 없거나 잘못된 값은 임시 기본값(s0 ink, s5 cards, snap off, pps 500). s0, s5는 아직 data 속성만 붙인다
   const s0 = q.get('s0') === 'paper' ? 'paper' : 'ink';
   const s5 = q.get('s5') === 'folders' ? 'folders' : 'cards';
-  const snap = q.get('snap') === 'on' ? 'on' : 'off';
+  const nav = q.get('nav') === 'guided' ? 'guided' : 'free'; // 섹션 단위 가이드 이동(guided.ts) 비교 스위치
+  const snap = q.get('snap') === 'on' && nav !== 'guided' ? 'on' : 'off'; // 가이드는 스냅과 함께 쓰지 않는다
   const ppsArg = Number(q.get('pps'));
   const pps = ppsArg >= 50 && ppsArg <= 1000 ? ppsArg : PPS; // 없음(0), NaN, 범위 밖은 기본값
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
   const mobile = isMobile(); // 3D 책 Opts.mobile(index.ts의 mobile || touch)과 같은 기준
   const cfg = mobile ? timeline.mobile : timeline.desktop;
-  const anchors: Anchor[] = cfg.anchors;
+  // 가이드 모드는 정지점에서 멈추므로 hold가 필요 없다(앵커마다 점 하나 = 정지점 하나)
+  const anchors: Anchor[] = nav === 'guided' ? cfg.anchors.map(({ hold: _, ...a }: Anchor) => a) : cfg.anchors;
   const sections = IDS.map((id) => document.getElementById(id));
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || saveData) return fallback();
   if (!sections.every((s): s is HTMLElement => !!s) || !layout(anchors, sections.map(() => 1), 1, pps)) return fallback();
@@ -50,6 +53,7 @@ export function initVideo(fallback: () => void): void {
 
   let scroll: ReturnType<typeof createScroll> | null = null;
   let debug: ((text: string) => void) | null = null;
+  let guided: ReturnType<typeof createGuided> | null = null;
   let runways: HTMLElement[] = []; // s0~s5 뒤에 넣는 투명 런웨이(영상이 비친다)
   let points: Point[] = [{ x: 0, t: 0 }]; // 문서 scrollY → 영상 시간
   let raf = 0;
@@ -80,6 +84,7 @@ export function initVideo(fallback: () => void): void {
     const base = sections[0].getBoundingClientRect().top + scrollY;
     points = r.points.map((p) => ({ x: p.x + base, t: p.t }));
     scroll?.measure();
+    guided?.update(r);
   };
 
   const stop = () => {
@@ -97,7 +102,7 @@ export function initVideo(fallback: () => void): void {
     layer.remove();
     keepView(() => runways.forEach((w) => w.remove()));
     runways = [];
-    root.classList.remove('video-mode', 'snap-off');
+    root.classList.remove('video-mode', 'snap-off', 'nav-guided');
     delete root.dataset.s0;
     delete root.dataset.s5;
     if (debug) document.getElementById('stage-debug')?.remove(); // 스테이지가 자기 패널을 새로 만든다
@@ -126,7 +131,8 @@ export function initVideo(fallback: () => void): void {
       debug(
         `video t ${video.currentTime.toFixed(2)} → ${goal.toFixed(2)}  seek avg ${avg.toFixed(0)}ms max ${seekMax.toFixed(0)}ms (n ${seeks})  ` +
           `y ${Math.round(scrollY)}  sec ${scroll.sec.toFixed(3)}  pps ${pps}  len ${root.scrollHeight - innerHeight}px  ` +
-          `${mobile ? 'mobile' : 'desktop'}  s0 ${s0}  s5 ${s5}  snap ${snap}`,
+          `${mobile ? 'mobile' : 'desktop'}  s0 ${s0}  s5 ${s5}  snap ${snap}` +
+          (guided ? `  nav guided ${guided.state()}` : ''),
       );
     }
   };
@@ -156,11 +162,16 @@ export function initVideo(fallback: () => void): void {
     });
     scroll = createScroll(); // 런웨이가 들어간 높이로 섹션 top을 잰다
     debug = createDebug();
+    if (nav === 'guided') {
+      root.classList.add('nav-guided');
+      guided = createGuided(signal);
+      relayout(); // 정지점을 넘기고 정지점 사이에 있으면 맞춘다
+    }
     addEventListener('resize', relayout, { signal });
     const ro = new ResizeObserver(relayout); // 폰트 로드·S6 높이 변화. 같은 높이를 다시 쓰면 크기가 안 바뀌어 반복되지 않는다
     ro.observe(document.body);
     signal.addEventListener('abort', () => ro.disconnect());
-    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()), { signal });
+    document.addEventListener('visibilitychange', () => (document.hidden ? (guided?.flush(), stop()) : start()), { signal });
     start();
   };
 

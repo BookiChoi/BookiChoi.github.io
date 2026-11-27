@@ -8,3 +8,6 @@ html.video-mode .video-layer::after { content: ''; position: absolute; inset: 0;
 
 /* 영상 모드 기본은 스냅 해제(html.snap-off, ?video&snap=on이면 붙지 않아 예전 스냅). 섹션 사이 투명 런웨이(.video-runway)는 높이만 인라인으로 받는다. stage.css의 mandatory(:49)와 s6-inside proximity(:52)보다 특이도가 높다 */
 html.video-mode.snap-off:has(main[data-snap]) { scroll-snap-type: none; }
+
+/* ?video&nav=guided(guided.ts): 스냅은 index.ts가 snap-off로 끈다. 끝·처음에서 당겨 새로고침·바운스로 위치가 흔들리지 않게 */
+html.video-mode.nav-guided { overscroll-behavior-y: none; }
