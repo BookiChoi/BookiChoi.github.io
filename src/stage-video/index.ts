@@ -3,7 +3,7 @@ import { createScroll } from '../stage/scroll';
 import { isMobile } from '../stage/tiers';
 import '../styles/stage-video.css';
 import timeline from './timeline.json';
-import { createGuided, GUIDED_SPEED, type GuidedText } from './guided';
+import { createGuided, GUIDED_SPEED } from './guided';
 import { checkTimeline, layout, timeAt, type Anchor, type Point } from './timeline';
 
 const META_MS = 3000; // 메타데이터가 이 안에 오지 않으면 지금 홈으로 돌아간다(books.ts SLOW_MS와 같은 값)
@@ -28,9 +28,6 @@ export function initVideo(fallback: () => void): void {
   const snap = q.get('snap') === 'on' && nav !== 'guided' ? 'on' : 'off'; // 가이드는 스냅과 함께 쓰지 않는다
   const gsArg = Number(q.get('gs'));
   const gs = gsArg >= 0.5 && gsArg <= 4 ? gsArg : GUIDED_SPEED; // 가이드 배속. 없음(0), NaN, 범위 밖은 기본값
-  const txtArg = q.get('txt');
-  const txt: GuidedText = txtArg === 'blur' || txtArg === 'grain' ? txtArg : 'fade'; // 가이드 글자 전환 변형
-  const film = q.get('film') === 'on'; // 영상 위 약한 필름 그레인(비교용)
   const ppsArg = Number(q.get('pps'));
   const pps = ppsArg >= 50 && ppsArg <= 1000 ? ppsArg : PPS; // 없음(0), NaN, 범위 밖은 기본값
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
@@ -137,8 +134,7 @@ export function initVideo(fallback: () => void): void {
         `video t ${video.currentTime.toFixed(2)} → ${goal.toFixed(2)}  seek avg ${avg.toFixed(0)}ms max ${seekMax.toFixed(0)}ms (n ${seeks})  ` +
           `y ${Math.round(scrollY)}  sec ${scroll.sec.toFixed(3)}  pps ${pps}  len ${root.scrollHeight - innerHeight}px  ` +
           `${mobile ? 'mobile' : 'desktop'}  s0 ${s0}  s5 ${s5}  snap ${snap}` +
-          (guided ? `  nav guided ${guided.state()}` : '') +
-          (film ? '  film' : ''),
+          (guided ? `  nav guided ${guided.state()}` : ''),
       );
     }
   };
@@ -152,7 +148,6 @@ export function initVideo(fallback: () => void): void {
     if (done || scroll) return;
     clearTimeout(timer);
     layer.hidden = false;
-    if (film) layer.append(Object.assign(document.createElement('div'), { className: 'video-film' })); // layer.remove()가 함께 지운다
     root.classList.add('video-mode');
     root.classList.toggle('snap-off', snap === 'off');
     root.dataset.s0 = s0;
@@ -171,7 +166,7 @@ export function initVideo(fallback: () => void): void {
     debug = createDebug();
     if (nav === 'guided') {
       root.classList.add('nav-guided');
-      guided = createGuided(signal, { speed: gs, txt });
+      guided = createGuided(signal, { speed: gs });
       relayout(); // 정지점을 넘기고 정지점 사이에 있으면 맞춘다
     }
     addEventListener('resize', relayout, { signal });

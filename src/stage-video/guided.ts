@@ -1,6 +1,6 @@
 import type { Layout } from './timeline';
 
-export const GUIDED_SPEED = 1.5; // 영상 배속 기본값(?gs=0.5..4). 정지점 사이 이동 시간 = 영상 Δt / 배속
+export const GUIDED_SPEED = 1.7; // 영상 배속 기본값(?gs=0.5..4). 정지점 사이 이동 시간 = 영상 Δt / 배속
 export const GUIDED_COOLDOWN_MS = 300; // 도착 뒤 입력을 무시하는 시간(트랙패드 관성 흡수)
 export const GUIDED_JUMP_MS = 1500; // 점 클릭으로 두 칸 이상 건너뛸 때(영상이 빨리 감기는 것은 의도)
 const SWIPE_PX = 40; // 터치 제스처당 한 칸
@@ -8,7 +8,6 @@ const IDLE_MS = 150; // 스크롤이 이만큼 멈추면 정지점 사이에 걸
 const WHEEL_MIN = 4; // 이보다 작은 휠 delta는 이동으로 보지 않는다
 const IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
 
-export type GuidedText = 'fade' | 'blur' | 'grain';
 type Move = { from: number; x0: number; to: number; t0: number; dur: number; ease: boolean };
 
 /**
@@ -16,9 +15,9 @@ type Move = { from: number; x0: number; to: number; t0: number; dur: number; eas
  * 입력 한 번에 이웃 정지점까지 scrollY를 영상 Δt 동안 선형으로 옮기고, 영상은 index.ts의 seek 루프가 scrollY로 따라간다.
  * 끝 정지점 아래(S6)는 네이티브 스크롤. 리스너는 signal로 등록해 restore()의 abort로 정리된다.
  */
-export function createGuided(signal: AbortSignal, opts: { speed: number; txt: GuidedText }) {
+export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   const root = document.documentElement;
-  const text = createText(signal, opts.txt);
+  const text = createText(signal);
   let xs: number[] = [0]; // 정지점 scrollY
   let ts: number[] = [0]; // 정지점 영상 시각
   let tops: number[] = []; // 섹션 top(점 클릭용, S6 포함)
@@ -235,61 +234,22 @@ export function createGuided(signal: AbortSignal, opts: { speed: number; txt: Gu
     },
     /** 탭이 숨겨질 때: 이동 중이면 목표 정지점으로 바로 보낸다 */
     flush: arrive,
-    state: () => `${opts.txt} gs ${opts.speed}  ${move ? `moving ${move.from}→${move.to === S6 ? 's6' : move.to}` : busy() ? 'cooldown' : 'idle'} @${cur}`,
+    state: () => `gs ${opts.speed}  ${move ? `moving ${move.from}→${move.to === S6 ? 's6' : move.to}` : busy() ? 'cooldown' : 'idle'} @${cur}`,
   };
 }
 
 // --- 글자 전환(가이드 모드 비교용, 지울 때 이 블록과 stage-video.css의 "guided 글자" 블록을 함께 지운다) ---
 // S1~S4 .wrap과 S5 #projects를 화면에 고정(CSS)하고, 현재 정지점 글자에만 .guided-on을 붙인다(이동 중에는 없음).
-// html[data-guided-at]: 현재 정지점, html.guided-moving: 이동 중, html[data-txt]: 변형. IntersectionObserver의 data-active는 쓰지 않는다
-const NS = 'http://www.w3.org/2000/svg';
-const GRAIN_SLOPE = 16; // 노이즈 → 알파 기울기(클수록 입자 경계가 또렷)
-function createText(signal: AbortSignal, txt: GuidedText) {
+// html[data-guided-at]: 현재 정지점, html.guided-moving: 이동 중. IntersectionObserver의 data-active는 쓰지 않는다
+function createText(signal: AbortSignal) {
   const root = document.documentElement;
   const els = [...['s1', 's2', 's3', 's4'].map((id) => document.querySelector<HTMLElement>(`#${id} > .wrap`)), document.getElementById('projects')];
   els.forEach((el) => el?.classList.add('guided-txt'));
-  root.dataset.txt = txt;
-  let svg: SVGSVGElement | null = null;
-  let func: SVGFEFuncAElement | null = null;
-  let tween = 0;
-  if (txt === 'grain' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    // 고정 seed 노이즈를 알파 마스크로: alpha = SLOPE × noise + intercept. intercept를 움직이면 입자가 노이즈 순서로 흩어지고 맺힌다
-    svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('width', '0');
-    svg.setAttribute('height', '0');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.style.position = 'absolute';
-    svg.innerHTML =
-      `<filter id="guided-grain" color-interpolation-filters="sRGB">` +
-      `<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/>` +
-      `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="a"/>` +
-      `<feComponentTransfer in="a" result="m"><feFuncA type="linear" slope="${GRAIN_SLOPE}" intercept="1"/></feComponentTransfer>` +
-      `<feComposite in="SourceGraphic" in2="m" operator="in"/></filter>`;
-    document.body.append(svg);
-    func = svg.querySelector('feFuncA');
-  }
-  const grain = (show: boolean) => {
-    if (!func) return;
-    cancelAnimationFrame(tween);
-    const [a, b, ms] = show ? [-GRAIN_SLOPE, 1, 500] : [1, -GRAIN_SLOPE, 300]; // CSS 페이드 시간과 같다
-    const t0 = performance.now();
-    root.classList.add('grain-run'); // 트윈 동안만 필터를 건다(평소 비용 0)
-    const f = (now: number) => {
-      const k = Math.min(1, (now - t0) / ms);
-      func?.setAttribute('intercept', (a + (b - a) * k).toFixed(3));
-      if (k < 1) tween = requestAnimationFrame(f);
-      else root.classList.remove('grain-run');
-    };
-    tween = requestAnimationFrame(f);
-  };
   let shown: HTMLElement | null = null;
   signal.addEventListener('abort', () => {
-    cancelAnimationFrame(tween);
-    svg?.remove();
     els.forEach((el) => el?.classList.remove('guided-txt', 'guided-on'));
-    root.classList.remove('guided-moving', 'grain-run');
+    root.classList.remove('guided-moving');
     delete root.dataset.guidedAt;
-    delete root.dataset.txt;
   });
   /** 정지점 at(0 = S0, 1~5 = S1~S5 글자, 그 밖은 글자 없음)과 이동 여부로 보일 글자를 정한다 */
   return (at: number, moving: boolean) => {
@@ -299,7 +259,6 @@ function createText(signal: AbortSignal, txt: GuidedText) {
     if (next === shown) return;
     shown?.classList.remove('guided-on');
     next?.classList.add('guided-on');
-    grain(!!next);
     shown = next;
   };
 }
