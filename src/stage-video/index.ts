@@ -56,6 +56,8 @@ export function initVideo(fallback: () => void): void {
   let scroll: ReturnType<typeof createScroll> | null = null;
   let debug: ((text: string) => void) | null = null;
   let guided: ReturnType<typeof createGuided> | null = null;
+  let books3d: Awaited<ReturnType<typeof import('./books3d').initBooks3d>> = null; // ?video&s5=folders
+  let booksStarted = false;
   let runways: HTMLElement[] = []; // s0~s5 뒤에 넣는 투명 런웨이(영상이 비친다)
   let points: Point[] = [{ x: 0, t: 0 }]; // 문서 scrollY → 영상 시간
   let raf = 0;
@@ -87,6 +89,16 @@ export function initVideo(fallback: () => void): void {
     points = r.points.map((p) => ({ x: p.x + base, t: p.t }));
     scroll?.measure();
     guided?.update(r);
+    books3d?.resize();
+  };
+  // S5 3D 폴더(three 청크 지연 로드). 로드 실패면 books-fail로 HTML 목록이 다시 보인다
+  const startBooks = () => {
+    if (booksStarted || s5 !== 'folders') return;
+    booksStarted = true;
+    import('./books3d')
+      .then((m) => m.initBooks3d(signal))
+      .then((b) => (done ? b?.dispose() : (books3d = b)))
+      .catch(() => !done && root.classList.add('books-fail'));
   };
 
   const stop = () => {
@@ -104,7 +116,9 @@ export function initVideo(fallback: () => void): void {
     layer.remove();
     keepView(() => runways.forEach((w) => w.remove()));
     runways = [];
-    root.classList.remove('video-mode', 'snap-off', 'nav-guided');
+    books3d?.dispose();
+    books3d = null;
+    root.classList.remove('video-mode', 'snap-off', 'nav-guided', 'books-on', 'books-fail');
     delete root.dataset.s0;
     delete root.dataset.s5;
     if (debug) document.getElementById('stage-debug')?.remove(); // 스테이지가 자기 패널을 새로 만든다
@@ -118,6 +132,7 @@ export function initVideo(fallback: () => void): void {
     const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60;
     last = now;
     scroll.update(dt);
+    books3d?.frame(dt, scroll.sec);
     const end = Number.isFinite(video.duration) ? Math.max(0, video.duration - 0.05) : Infinity;
     goal = Math.min(timeAt(points, scrollY), end);
     cur += (goal - cur) * (1 - Math.exp(-dt * T_SMOOTH));
@@ -175,6 +190,7 @@ export function initVideo(fallback: () => void): void {
     signal.addEventListener('abort', () => ro.disconnect());
     document.addEventListener('visibilitychange', () => (document.hidden ? (guided?.flush(), stop()) : start()), { signal });
     start();
+    startBooks();
   };
 
   video.addEventListener('loadedmetadata', enter, { signal });

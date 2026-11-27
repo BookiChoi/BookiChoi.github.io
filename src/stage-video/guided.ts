@@ -96,6 +96,7 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
     'wheel',
     (e) => {
       if (e.ctrlKey || locked() || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (e.shiftKey && atS5()) return; // S5 폴더 캐러셀의 shift+휠(books.ts)
       const dir = Math.sign(e.deltaY);
       if (busy()) return e.preventDefault();
       if (native(dir)) return;
@@ -107,12 +108,16 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
 
   // 터치: 첫 touchmove에서 가로챌지 정한다(iOS는 스크롤이 시작된 뒤 touchmove를 취소할 수 없다)
   let ty: number | null = null;
+  let tx = 0;
   let gesture: 'pending' | 'native' | 'guided' = 'pending';
   let used = false;
+  // S5 정지점에 서 있다(폴더 캐러셀의 가로 입력을 통과시킨다)
+  const atS5 = () => !move && cur === xs.indexOf(tops[5]);
   addEventListener(
     'touchstart',
     (e) => {
       ty = e.touches.length === 1 ? e.touches[0].clientY : null;
+      tx = e.touches[0]?.clientX ?? 0;
       gesture = 'pending';
       used = false;
     },
@@ -124,6 +129,7 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
       if (ty === null || locked() || gesture === 'native') return;
       const dy = ty - e.touches[0].clientY; // > 0: 손가락이 위로 = 아래로 이동
       if (gesture === 'pending') {
+        if (atS5() && Math.abs(tx - e.touches[0].clientX) > Math.abs(dy)) return void (gesture = 'native'); // 캐러셀 드래그
         if (!dy) return;
         if (!busy() && native(Math.sign(dy))) return void (gesture = 'native');
         gesture = 'guided';

@@ -25,7 +25,7 @@
 - 예외: `simple-icons`(devDependency). `About.astro`가 빌드 때만 SVG path와 브랜드 색을 꺼내 인라인하고 클라이언트 번들에는 들어가지 않는다.
 
 ## 렌더링 제약 (구현됨, 계속 지킨다)
-- WebGL 캔버스 1개, 렌더러 1개. 예외: S0 잉크 전용 WebGL2 컨텍스트 1개(`.hero-ink`, three 미사용). — 구현됨: `WebGLRenderer`는 `src/stage/index.ts` 한 곳(`<canvas id="stage">`), `getContext('webgl2')`는 `ink.ts`만. 그 밖의 canvas(S6 별밭, 책 표지·전환 오버레이, 상세 표지)는 2D.
+- WebGL 캔버스 1개, 렌더러 1개. 예외: S0 잉크 전용 WebGL2 컨텍스트 1개(`.hero-ink`, three 미사용). — 구현됨: `WebGLRenderer`는 `src/stage/index.ts` 한 곳(`<canvas id="stage">`). 예외: 영상 변형 `?video&s5=folders`는 점 구름 렌더러를 만들지 않고 `src/stage-video/books3d.ts`의 투명 렌더러 1개가 S5 폴더(books scene)만 그린다(페이지당 렌더러는 여전히 1개). `getContext('webgl2')`는 `ink.ts`만. 그 밖의 canvas(S6 별밭, 책 표지·전환 오버레이, 상세 표지)는 2D.
 - 이름과 문장은 HTML 텍스트로 둔다. — 구현됨: S0 h1은 DOM 텍스트(`ink-on`이면 투명 글자로 남아 접근성·선택용), 섹션 문장은 i18n HTML.
 - 상세 페이지에는 WebGL 없음. — 구현됨: `[slug].astro`는 Base, ProjectCover, i18n, detail.css만 import하고, ProjectCover는 three를 import하지 않는 `coverArt`(2D)를 쓴다.
 - prefers-reduced-motion / WebGL 실패 / JS 없음이면 HTML 폴백(#projects 목록). — 구현됨: 목록을 숨기는 `books-on`은 책 준비가 성공했을 때만 붙고 `fail()`(WebGL 실패, context lost)에서 뗀다. reduced-motion은 점 구름 정적 한 장만 그리고 책을 만들기 전에 끝나므로 목록이 보인다(캔버스의 정적 점은 보인다).

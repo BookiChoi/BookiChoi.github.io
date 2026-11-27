@@ -37,3 +37,22 @@ html.nav-guided .guided-txt::before {
   background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) var(--guided-scrim-a), transparent), transparent);
 }
 html.nav-guided .guided-txt { text-shadow: 0 1px 14px color-mix(in srgb, var(--bg) var(--guided-shadow-a), transparent); } /* #projects는 stage.css의 기존 그림자가 이긴다 */
+html.nav-guided #s4 .note { color: var(--text); } /* 회색(--text-secondary)은 막대 그래프 위에서 대비 약 3.8:1 */
+
+/* --- S5 3D 폴더(?video&s5=folders, books3d.ts) ---
+   투명 렌더러 캔버스: 영상 레이어 바로 뒤(영상 위, 비네트·글자 아래). 포인터는 books가 window·#s5에서 받는다.
+   아래 띠: 캐러셀 자리를 --bg 그라디언트로 어둡게. 가이드 모드 S5 정지점에서만 S5 글자와 같은 타이밍으로 페이드 */
+html.video-mode .video-books, html.video-mode .video-books canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: var(--z-stage); pointer-events: none; }
+html.video-mode .video-books { --books-band-h: 55%; --books-band-a: 75%; }
+html.video-mode .video-books::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--books-band-h);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--bg) var(--books-band-a), transparent));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+html.books-on.nav-guided[data-guided-at="5"]:not(.guided-moving) .video-books::before { opacity: 1; transition: opacity 0.5s ease; }
+html.nav-guided.books-on #projects::before { display: none; } /* 폴더가 목록 역할: 타원 막(라벨 한 줄 상자라 띠로 보였다) 끔 */
+html.video-mode.books-on #s5 .eyebrow { color: var(--text); }
