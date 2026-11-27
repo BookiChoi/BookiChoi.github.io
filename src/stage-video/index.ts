@@ -8,7 +8,7 @@ import { checkTimeline, layout, timeAt, type Anchor, type Point } from './timeli
 const META_MS = 3000; // 메타데이터가 이 안에 오지 않으면 지금 홈으로 돌아간다(books.ts SLOW_MS와 같은 값)
 const T_SMOOTH = 10; // 영상 시간이 목표 시간을 따라가는 세기(1/s). 클수록 빨리 붙는다
 const FRAME = 1 / 24; // 목표와 이보다 덜 차이 나면 seek하지 않는다
-const PPS = 250; // 영상 1초당 스크롤 px 기본값(?pps=50..1000으로 바꿔 본다)
+const PPS = 500; // 영상 1초당 스크롤 px 기본값(?pps=50..1000으로 바꿔 본다)
 const IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
 
 /**
@@ -20,7 +20,7 @@ const IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
 export function initVideo(fallback: () => void): void {
   const root = document.documentElement;
   const q = new URLSearchParams(location.search);
-  // 비교용 파라미터. 없거나 잘못된 값은 임시 기본값(s0 ink, s5 cards, snap off, pps 250). s0, s5는 아직 data 속성만 붙인다
+  // 비교용 파라미터. 없거나 잘못된 값은 임시 기본값(s0 ink, s5 cards, snap off, pps 500). s0, s5는 아직 data 속성만 붙인다
   const s0 = q.get('s0') === 'paper' ? 'paper' : 'ink';
   const s5 = q.get('s5') === 'folders' ? 'folders' : 'cards';
   const snap = q.get('snap') === 'on' ? 'on' : 'off';
