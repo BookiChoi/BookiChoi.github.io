@@ -9,7 +9,7 @@ const IDLE_MS = 150; // 스크롤이 이만큼 멈추면 정지점 사이에 걸
 const WHEEL_MIN = 4; // 이보다 작은 휠 delta는 이동으로 보지 않는다
 const IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
 
-type Move = { from: number; x0: number; to: number; t0: number; dur: number; ease: boolean };
+type Move = { from: number; x0: number; to: number; t0: number; dur: number; ease: boolean; toEnd: boolean };
 
 /**
  * ?video&nav=guided: 섹션 단위 가이드 이동. 정지점 = layout 점(hold 없는 앵커라 앵커마다 하나: S0~S5 top + 끝).
@@ -21,6 +21,7 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   const text = createText(signal);
   let xs: number[] = [0]; // 정지점 scrollY
   let ts: number[] = [0]; // 정지점 영상 시각
+  let xe = 0; // 끝 앵커 scrollY. 여기부터 S6 top(마지막 정지점)까지는 영상이 멈춰 있어 숨은 S6와 함께 순간 이동한다
   let tops: number[] = []; // 섹션 top(점 클릭용, S6 포함)
   let cur = 0; // 마지막으로 선 정지점 번호
   let move: Move | null = null;
@@ -50,10 +51,11 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
 
   const step = (now: number) => {
     if (!move) return;
-    const k = Math.max(0, Math.min(1, (now - move.t0) / move.dur)); // t0가 미래면(끝에서 떠날 때 지연) 0
+    if (now < move.t0) return void (raf = requestAnimationFrame(step)); // 끝에서 떠날 때 ABOUT 페이드 아웃을 기다린다
+    const k = Math.min(1, (now - move.t0) / move.dur);
     const e = move.ease ? k * k * (3 - 2 * k) : k;
     const x0 = move.from >= 0 ? xs[move.from] : move.x0; // relayout되면 최신 px
-    const x1 = xs[move.to];
+    const x1 = move.toEnd ? xe : xs[move.to]; // S6로 갈 때는 영상이 움직이는 끝 앵커까지만, 도착하면 S6 top으로
     put(x0 + (x1 - x0) * e);
     if (k < 1) raf = requestAnimationFrame(step);
     else arrive();
@@ -70,8 +72,8 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   const start = (from: number, to: number, jump: boolean) => {
     const dur = jump ? GUIDED_JUMP_MS : (Math.abs(ts[to] - ts[from]) * 1000) / opts.speed;
     // 마지막 정지점(S6)을 떠날 때는 ABOUT이 먼저 사라지게(CSS 0.3초) 영상 이동을 그만큼 늦춘다
-    const delay = from === last() && !jump ? LEAVE_END_MS : 0;
-    move = { from, x0: scrollY, to, t0: performance.now() + delay, dur: Math.max(1, dur), ease: jump };
+    const leave = from === last() && !jump; // 숨긴 뒤 끝 앵커에서 출발해 첫 프레임부터 영상이 움직인다
+    move = { from: leave ? -1 : from, x0: leave ? xe : scrollY, to, t0: performance.now() + (leave ? LEAVE_END_MS : 0), dur: Math.max(1, dur), ease: jump, toEnd: to === last() && !jump };
     clearTimeout(idle);
     raf = requestAnimationFrame(step);
     text(cur, true);
@@ -232,6 +234,7 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
     update(r: Layout) {
       const onCur = !first && Math.abs(scrollY - xs[cur]) <= 1;
       xs = r.points.map((p) => p.x);
+      xe = xs[xs.length - 1];
       xs[xs.length - 1] = r.tops[r.tops.length - 1]; // 마지막 정지점 = S6 top(시각은 끝 앵커 그대로). 영상은 끝 앵커 뒤 마지막 프레임에 머문다
       ts = r.points.map((p) => p.t);
       tops = r.tops;
