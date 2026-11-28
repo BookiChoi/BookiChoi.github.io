@@ -52,13 +52,14 @@ export function makePlan(nums: string[], rand: () => number): Plan {
  * stops는 정류장 화면 좌표(px, 같은 줌 기준)라 이동 길이가 화면에서 움직이는 거리에 비례한다(이동 속도 일정)
  */
 export interface Seg { kind: 'dwell' | 'move'; from: number; to: number; a: number; b: number }
-export function segments(stops: [number, number][], viewH: number) {
+/** extra[i]: 정류장 i 머무름에 더하는 길이(px, 청사진 칸 본문 패널이 화면을 넘치는 만큼) */
+export function segments(stops: [number, number][], viewH: number, extra: readonly number[] = []) {
   const segs: Seg[] = [];
   let y = 0;
   const push = (kind: Seg['kind'], from: number, to: number, len: number) => { segs.push({ kind, from, to, a: y, b: y + len }); y += len; };
   stops.forEach((p, i) => {
     if (i > 0) push('move', i - 1, i, Math.max(T.minMovePx, Math.hypot(p[0] - stops[i - 1][0], p[1] - stops[i - 1][1]) * T.scrollPerPx));
-    push('dwell', i, i, T.dwellVh * viewH);
+    push('dwell', i, i, T.dwellVh * viewH + (extra[i] ?? 0));
   });
   return { segs, total: y };
 }
@@ -68,8 +69,8 @@ export function segAt(segs: Seg[], y: number): { seg: Seg; t: number } {
   const seg = segs.find((s) => y < s.b) ?? segs[segs.length - 1];
   return { seg, t: Math.min(1, Math.max(0, (y - seg.a) / (seg.b - seg.a || 1))) };
 }
-/** 정류장 i 머무름 가운데의 스크롤 위치(구역 버튼). 정류장 0은 트랙 맨 위 */
-export const dwellY = (segs: Seg[], i: number) => { const s = segs.find((q) => q.kind === 'dwell' && q.from === i)!; return i === 0 ? 0 : (s.a + s.b) / 2; };
+/** 정류장 i 머무름 시작의 스크롤 위치(구역 버튼: 칸 본문 패널 맨 위부터 읽게). 정류장 0은 트랙 맨 위 */
+export const dwellY = (segs: Seg[], i: number) => { const s = segs.find((q) => q.kind === 'dwell' && q.from === i)!; return i === 0 ? 0 : s.a; };
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 /** 이동 포즈: 목표점 직선 + ease. 거리가 같으면 줌 일정(세로 화면 표제란으로 가는 마지막 이동만 거리가 달라 로그 보간) */
@@ -89,4 +90,7 @@ if (import.meta.env.DEV) {
   const len = (i: number) => segs.find((q) => q.kind === 'move' && q.to === i)!;
   console.assert(Math.abs((len(3).b - len(3).a) / (len(2).b - len(2).a) - 600 / 400) < 1e-9, 'tour: 이동 길이 ∝ 화면 거리');
   console.assert(makePlan(all, rng(7)).order.length === 8 && cellDist(0, 7) === 4, 'tour: 거리');
+  const ex = segments([[0, 0], [300, 0]], 1000, [0, 250]);
+  const d1 = ex.segs.find((q) => q.kind === 'dwell' && q.from === 1)!;
+  console.assert(Math.abs(d1.b - d1.a - (T.dwellVh * 1000 + 250)) < 1e-9 && dwellY(ex.segs, 1) === d1.a, 'tour: 머무름 추가 길이·버튼 위치(머무름 시작)');
 }

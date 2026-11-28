@@ -165,10 +165,13 @@ export const DESK = {
     // follow: 스크롤 추종(초당 감쇠, 8 ≈ 120ms). 배치: 연속 이웃 쌍 ≤ ⌊(N−1)/3⌋, 평균 맨해튼 거리 ≥ minMeanDist, 최대 retry번 다시 뽑기
     // glide: 구역 버튼은 스크롤 경로(중간 구역)를 거치지 않고 지금 화면에서 목표로 직선 이동. 시간 = clamp(minMs, maxMs, 화면 이동 px × msPerPx).
     // 이동 중 사용자가 스크롤하면 handoffMs 동안 지금 위치에서 스크롤 추종 포즈로 섞여 이어 받는다
-    // 결과 종이 여행(scene3d paperGeom): 줌 = 단순 읽기 탑뷰 × zoom(일정), 정류장 없이 스크롤 1 px = 종이 1 px(추종 지연 없음).
-    // 이동 가능 거리 < minTravelVh × 뷰 높이이거나 보이는 마지막 섹션이 첫 화면 안이면 여행 없이 단순 읽기. 세로 화면은 여행 없이 가장자리 mobileMarginX px 폭 맞춤.
-    // 종이 안 요소 포커스 → 화면 위·아래 focusMarginPx 안에 들어오게 부드럽게 스크롤. elevDeg: 판 크기를 열 때 한 번만 정하므로 기울기(키스톤)가 거의 없게
-    paperTour: { elevDeg: 89.9, zoom: 2, minTravelVh: 0.25, mobileMarginX: 12, focusMarginPx: 80 },
+    // 결과 종이 읽기(scene3d paperGeom): 카메라는 한 포즈에 고정(가로 화면 = 탑뷰 × zoom에서 종이 위 끝이 화면 위, 세로·reduced = 탑뷰, 세로는 가장자리 mobileMarginX px 폭 맞춤).
+    // HTML 종이는 그 포즈의 3D 종이 투영 폭·위치에서 시작해 내용만큼 길어지고(최소 A4) 일반 스크롤(스크롤 1 px = 종이 1 px), 끝에 bottomPx 여백.
+    // 글자 = 투영 높이 × read.fontPerPx, 최소 minFontPx. 종이 안 요소 포커스 → 화면 위·아래 focusMarginPx 안에 들어오게 부드럽게 스크롤. elevDeg: 기울기(키스톤)가 거의 없게
+    paperTour: { elevDeg: 89.9, zoom: 2, mobileMarginX: 12, focusMarginPx: 80, minFontPx: 13, bottomPx: 0 }, // bottomPx 0: 트랙 끝에서 종이 아래 끝 = 화면 아래 끝(그 밑 3D 종이가 드러나지 않게, 글 여백은 종이 padding)
+    // 청사진 칸 본문(scene3d blueprintGeom): 시트에 그린 글. 여행 줌에서 글자 = 칸 투영 폭 / ems(최소 minFontPx), 칸 안쪽 여백 padU(SVG 단위).
+    // 행 높이 = max(기본 칸 높이, 그 행 본문 높이 + 2 × padU)(상한 없음) → 시트(가상 높이)가 아래로 늘어난다
+    bpText: { ems: 36, minFontPx: 12, padU: 8 },
     // 유도 빛(scene3d, detail.css .desk-glow): 선택 화면에서 종이·청사진 가장자리 맥동. 처음 pulses번(주기 periodMs) → 멈춤(쉬는 밝기 0),
     // 읽기·전환에서 돌아오면 1번, 입력이 idleMs 동안 없으면 약하게 idlePulses번. 판은 투영 사각형 + padPx. 밝기(최고·hover·reduced 정적)는 detail.css
     glow: { pulses: 3, periodMs: 2400, idleMs: 15000, idlePulses: 2, padPx: 24 },
@@ -214,5 +217,7 @@ export function deskCssVars(): string {
     `--track: ${DESK.pan.trackVh}svh`,
     `--text-fade: ${intro.textFadeMs}ms`,
     `--fade-ms: ${DESK.reduced.fadeMs}ms`,
+    `--paper-bg: ${DESK.desk3d.sheets.paper.color}`,
+    `--bp-bg: ${DESK.desk3d.sheets.blueprint.color}`,
   ].join('; ');
 }

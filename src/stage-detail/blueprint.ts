@@ -1,4 +1,4 @@
-// 청사진 오버레이(SVG, aria-hidden): 격자, 표제란(frontmatter 값만). 구역 2~9는 보이는 틀 없이 칸 좌표만 가진 빈 그룹(본문 연출을 붙일 자리).
+// 청사진 오버레이(SVG, aria-hidden): 불투명 바탕, 격자, 표제란(frontmatter 값만). 구역 2~9는 보이는 틀 없이 칸 좌표만 가진 빈 그룹(본문 글은 scene3d의 HTML 층).
 // 좌표는 폭 DESK.blueprint.unit 기준. 색·선 굵기는 detail.css의 .bp-* 규칙(상세 전용 변수)에서 정한다
 import { DESK } from './desk.config';
 
@@ -18,29 +18,34 @@ export interface BlueprintInput {
   cells?: Map<string, number>;
   /** 개발용(?debug): 8칸 테두리와 칸·챕터 번호를 옅게 그린다. 공개 화면에서는 끈다 */
   debugCells?: boolean;
+  /** 행별 칸 높이(SVG 단위). 기본 높이보다 크면 그 행이 길어지고 시트(H)가 아래로 늘어난다(본문 길이 가변, 상한 없음) */
+  rowH?: number[];
 }
 
 export interface ZoneRect { x: number; y: number; w: number; h: number }
 
 /** 청사진 SVG 좌표(폭 U, 높이 H)와 칸 사각형. buildBlueprint와 카메라 여행이 같은 값을 쓴다 */
-export function blueprintGrid(input: Pick<BlueprintInput, 'aspect' | 'rows' | 'zones' | 'wideTitle'>) {
+export function blueprintGrid(input: Pick<BlueprintInput, 'aspect' | 'rows' | 'zones' | 'wideTitle' | 'rowH'>) {
   const B = DESK.blueprint;
   const U = input.wideTitle ? B.mobile.unit : B.unit;
-  const H = Math.round(U * input.aspect);
+  const H0 = Math.round(U * input.aspect); // A4 비율 기준 높이(월드 변환 배율). H는 행이 길어진 만큼 더 크다
   const I = input.wideTitle ? B.mobile.inset : B.inset;
   const th = B.titleBlock.rowH * input.rows.length;
-  const ty = H - I - th;
   const { cols, rows } = input.zones;
   const gap = input.wideTitle ? B.mobile.gap : B.zones.gap;
   const ax = I + gap;
   const ay = I + gap;
   const zw = (U - 2 * I - 2 * gap - (cols - 1) * gap) / cols;
-  const zh = (ty - gap - ay - (rows - 1) * gap) / rows;
-  const cell = (k: number): ZoneRect => ({ x: ax + (k % cols) * (zw + gap), y: ay + Math.floor(k / cols) * (zh + gap), w: zw, h: zh });
+  const zh = (H0 - I - th - gap - ay - (rows - 1) * gap) / rows; // 기본 칸 높이(A4에 꽉 차게)
+  const rh = Array.from({ length: rows }, (_, r) => Math.max(zh, input.rowH?.[r] ?? 0));
+  const rowY = rh.map((_, r) => ay + rh.slice(0, r).reduce((a, b) => a + b + gap, 0));
+  const ty = rowY[rows - 1] + rh[rows - 1] + gap;
+  const H = ty + th + I;
+  const cell = (k: number): ZoneRect => ({ x: ax + (k % cols) * (zw + gap), y: rowY[Math.floor(k / cols)], w: zw, h: rh[Math.floor(k / cols)] });
   const tw = input.wideTitle ? U - 2 * I : B.titleBlock.w;
   /** 표제란 사각형(오른쪽 아래, 모바일은 아래쪽 전체 폭) */
   const title: ZoneRect = { x: U - I - tw, y: ty, w: tw, h: th };
-  return { U, H, I, ty, th, cell, title, count: Math.min(8, cols * rows) };
+  return { U, H, H0, I, ty, th, zw, zh, cell, title, count: Math.min(8, cols * rows) };
 }
 
 const el = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, text?: string) => {
@@ -61,6 +66,7 @@ export function buildBlueprint(input: BlueprintInput): SVGSVGElement {
   const grid = blueprintGrid(input);
   const { U, H, I } = grid;
   const svg = el('svg', { viewBox: `0 0 ${U} ${H}`, class: 'bp-svg', 'aria-hidden': 'true' });
+  svg.append(el('rect', { x: 0, y: 0, width: U, height: H, class: 'bp-bg' })); // 불투명 바탕: 읽는 동안 이 판이 시트(3D A4보다 길어질 수 있다)
 
   // 격자: 안쪽 테두리 안에만
   let minor = '';
