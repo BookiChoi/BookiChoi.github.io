@@ -4,6 +4,7 @@ export const GUIDED_SPEED = 1.7; // 영상 배속 기본값(?gs=0.5..4). 정지�
 export const GUIDED_COOLDOWN_MS = 300; // 도착 뒤 입력을 무시하는 시간(트랙패드 관성 흡수)
 export const GUIDED_JUMP_MS = 1500; // 점 클릭으로 두 칸 이상 건너뛸 때(영상이 빨리 감기는 것은 의도)
 const SWIPE_PX = 40; // 터치 제스처당 한 칸
+const LEAVE_END_MS = 300; // 마지막 정지점(S6)에서 떠날 때 ABOUT 페이드 아웃(stage-video.css 0.3초)을 기다린다
 const IDLE_MS = 150; // 스크롤이 이만큼 멈추면 정지점 사이에 걸린 위치를 가장 가까운 정지점으로 맞춘다
 const WHEEL_MIN = 4; // 이보다 작은 휠 delta는 이동으로 보지 않는다
 const IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
@@ -31,8 +32,6 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
 
   const last = () => xs.length - 1;
   const end = () => xs[last()];
-  const S6 = -1; // move.to: 정지점이 아니라 S6 top
-  const target = (to: number) => (to === S6 ? tops[tops.length - 1] : xs[to]);
   const locked = () => root.classList.contains('skills-lock');
   const busy = () => !!move || performance.now() < until;
   // 끝 정지점에서 아래로, 또는 S6 안: 가로채지 않는다
@@ -51,10 +50,10 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
 
   const step = (now: number) => {
     if (!move) return;
-    const k = Math.min(1, (now - move.t0) / move.dur);
+    const k = Math.max(0, Math.min(1, (now - move.t0) / move.dur)); // t0가 미래면(끝에서 떠날 때 지연) 0
     const e = move.ease ? k * k * (3 - 2 * k) : k;
     const x0 = move.from >= 0 ? xs[move.from] : move.x0; // relayout되면 최신 px
-    const x1 = target(move.to);
+    const x1 = xs[move.to];
     put(x0 + (x1 - x0) * e);
     if (k < 1) raf = requestAnimationFrame(step);
     else arrive();
@@ -62,15 +61,17 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   const arrive = () => {
     if (!move) return;
     cancelAnimationFrame(raf);
-    put(target(move.to));
-    cur = move.to === S6 ? last() : move.to;
+    put(xs[move.to]);
+    cur = move.to;
     move = null;
     until = performance.now() + GUIDED_COOLDOWN_MS;
     text(cur, false);
   };
   const start = (from: number, to: number, jump: boolean) => {
     const dur = jump ? GUIDED_JUMP_MS : (Math.abs(ts[to] - ts[from]) * 1000) / opts.speed;
-    move = { from, x0: scrollY, to, t0: performance.now(), dur: Math.max(1, dur), ease: jump };
+    // 마지막 정지점(S6)을 떠날 때는 ABOUT이 먼저 사라지게(CSS 0.3초) 영상 이동을 그만큼 늦춘다
+    const delay = from === last() && !jump ? LEAVE_END_MS : 0;
+    move = { from, x0: scrollY, to, t0: performance.now() + delay, dur: Math.max(1, dur), ease: jump };
     clearTimeout(idle);
     raf = requestAnimationFrame(step);
     text(cur, true);
@@ -177,7 +178,6 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
       const k = IDS.indexOf(a.hash.slice(1));
       if (k < 0) return;
       const from = at();
-      if (k === IDS.length - 1) return void (Math.abs(scrollY - tops[k]) > 1 && start(from, S6, true));
       const to = xs.indexOf(tops[k]);
       if (to < 0 || to === from) return;
       start(from, to, from < 0 || Math.abs(to - from) > 1);
@@ -187,23 +187,26 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
 
   // 정지점 사이에 멈춘 위치(새로고침 복원, 해시, Cmd+F, Tab, 스크롤바)와 S6에서 위로 올라온 경우를 맞춘다
   const settle = () => {
-    if (move || locked() || scrollY >= end() - 1) return;
+    if (move || locked()) return;
+    // 스크롤바·찾기·#s6처럼 정지점을 거치지 않고 S6 안으로 들어왔으면 마지막 정지점으로 보고 S6를 보인다
+    if (scrollY >= end() - 1) return void (cur !== last() && text((cur = last()), false));
     const i = at();
     if (i < 0) snap(nearest(scrollY));
     else if (i !== cur) text((cur = i), false); // 다른 경로(스크롤바 등)로 정지점에 정확히 선 경우
   };
 
-  // S5 목록 링크(시각적으로 숨은 원본)에 Tab 포커스가 가면 S5로 간다. 고정된 글자는 브라우저가 스크롤해 주지 않는다
-  document.getElementById('s5')?.addEventListener(
-    'focusin',
-    () => {
-      const to = xs.indexOf(tops[5]);
-      if (to < 0 || to === cur || busy() || locked()) return;
-      const from = at();
-      start(from, to, from < 0 || Math.abs(to - from) > 1);
-    },
-    { signal },
-  );
+  // S5 목록 링크(시각적으로 숨은 원본)나 숨은 S6에 Tab 포커스가 가면 그 정지점으로 간다. 고정·숨김 글자는 브라우저가 보여 주지 않는다
+  for (const k of [5, 6])
+    document.getElementById(IDS[k])?.addEventListener(
+      'focusin',
+      () => {
+        const to = xs.indexOf(tops[k]);
+        if (to < 0 || to === cur || busy() || locked()) return;
+        const from = at();
+        start(from, to, from < 0 || Math.abs(to - from) > 1);
+      },
+      { signal },
+    );
   addEventListener(
     'scroll',
     () => {
@@ -229,10 +232,16 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
     update(r: Layout) {
       const onCur = !first && Math.abs(scrollY - xs[cur]) <= 1;
       xs = r.points.map((p) => p.x);
+      xs[xs.length - 1] = r.tops[r.tops.length - 1]; // 마지막 정지점 = S6 top(시각은 끝 앵커 그대로). 영상은 끝 앵커 뒤 마지막 프레임에 머문다
       ts = r.points.map((p) => p.t);
       tops = r.tops;
       lastY = scrollY;
-      if (move || locked() || scrollY >= end() - 1) return void (first = false);
+      if (move || locked()) return void (first = false);
+      if (scrollY >= end() - 1) {
+        first = false;
+        if (cur !== last()) text((cur = last()), false); // 새로고침 복원 등으로 S6 안에서 시작
+        return;
+      }
       if (onCur) put(xs[cur]);
       else if (first || at() < 0) snap(nearest(scrollY));
       else text((cur = at()), false);
@@ -240,7 +249,7 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
     },
     /** 탭이 숨겨질 때: 이동 중이면 목표 정지점으로 바로 보낸다 */
     flush: arrive,
-    state: () => `gs ${opts.speed}  ${move ? `moving ${move.from}→${move.to === S6 ? 's6' : move.to}` : busy() ? 'cooldown' : 'idle'} @${cur}`,
+    state: () => `gs ${opts.speed}  ${move ? `moving ${move.from}→${move.to}` : busy() ? 'cooldown' : 'idle'} @${cur}`,
   };
 }
 
