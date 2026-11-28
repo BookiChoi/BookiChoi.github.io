@@ -55,6 +55,7 @@ export function initVideo(fallback: () => void): void {
   let last = 0;
   let done = false;
   let goal = 0; // 스크롤에서 구한 목표 시간
+  let prevGoal = 0;
   let cur = 0; // 목표를 부드럽게 따라가는 시간(이 값으로 seek)
   let seekAt = 0;
   let seeks = 0;
@@ -124,7 +125,9 @@ export function initVideo(fallback: () => void): void {
     books3d?.frame(dt, scroll.sec);
     const end = Number.isFinite(video.duration) ? Math.max(0, video.duration - 0.05) : Infinity;
     goal = Math.min(timeAt(points, scrollY), end);
-    cur += (goal - cur) * (1 - Math.exp(-dt * T_SMOOTH));
+    // 한 프레임에 1초 넘게 뛰면(해시·Home/End 같은 즉시 이동) 따라가지 않고 바로 맞춘다: 영상이 빨리 감기듯 지나가지 않게
+    cur = Math.abs(goal - prevGoal) > 1 ? goal : cur + (goal - cur) * (1 - Math.exp(-dt * T_SMOOTH));
+    prevGoal = goal;
     // S6(불투명)가 화면을 다 덮으면 영상이 안 보이므로 seek하지 않는다(index.ts의 S6 일시정지와 같은 조건)
     const covered = scroll.sec >= scroll.last && scrollY >= scroll.lastTop - 1;
     if (!covered && !video.seeking && Math.abs(video.currentTime - cur) >= FRAME) {

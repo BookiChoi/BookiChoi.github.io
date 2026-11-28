@@ -30,6 +30,9 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   let idle = 0;
   let lastY = scrollY;
   let first = true;
+  // #projects·#s5로 들어오면(상세 페이지의 "Back to projects", 직접 링크) S5에 세운다. 브라우저 해시 스크롤은 런웨이·글자 고정 뒤에
+  // 늦게 와서(대상 #projects가 fixed) 위치를 틀어 놓으므로, 이 시간 안에는 맞춤이 S5로 돌아간다. 사용자가 이동을 시작하면 끝
+  let pin = /^#(projects|s5)$/.test(location.hash) ? performance.now() + 2000 : 0;
 
   const last = () => xs.length - 1;
   const end = () => xs[last()];
@@ -37,6 +40,7 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   const busy = () => !!move || performance.now() < until;
   // 끝 정지점에서 아래로, 또는 S6 안: 가로채지 않는다
   const native = (dir: number) => scrollY > end() + 1 || (scrollY >= end() - 1 && dir > 0);
+  const pinned = () => (performance.now() < pin ? xs.indexOf(tops[5]) : -1);
   const nearest = (y: number) => xs.reduce((b, x, i) => (Math.abs(x - y) < Math.abs(xs[b] - y) ? i : b), 0);
   const put = (y: number) => {
     lastY = y; // 이 scrollTo가 낳을 scroll 이벤트를 "위로 올라옴"으로 오인하지 않게
@@ -70,6 +74,7 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
     text(cur, false);
   };
   const start = (from: number, to: number, jump: boolean) => {
+    pin = 0;
     const dur = jump ? GUIDED_JUMP_MS : (Math.abs(ts[to] - ts[from]) * 1000) / opts.speed;
     // 마지막 정지점(S6)을 떠날 때는 ABOUT이 먼저 사라지게(CSS 0.3초) 영상 이동을 그만큼 늦춘다
     const leave = from === last() && !jump; // 숨긴 뒤 끝 앵커에서 출발해 첫 프레임부터 영상이 움직인다
@@ -190,6 +195,8 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   // 정지점 사이에 멈춘 위치(새로고침 복원, 해시, Cmd+F, Tab, 스크롤바)와 S6에서 위로 올라온 경우를 맞춘다
   const settle = () => {
     if (move || locked()) return;
+    const p = pinned();
+    if (p >= 0) return void (Math.abs(scrollY - xs[p]) > 1 && snap(p));
     // 스크롤바·찾기·#s6처럼 정지점을 거치지 않고 S6 안으로 들어왔으면 마지막 정지점으로 보고 S6를 보인다
     if (scrollY >= end() - 1) return void (cur !== last() && text((cur = last()), false));
     const i = at();
@@ -245,7 +252,9 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
         if (cur !== last()) text((cur = last()), false); // 새로고침 복원 등으로 S6 안에서 시작
         return;
       }
-      if (onCur) put(xs[cur]);
+      const p = pinned();
+      if (p >= 0) snap(p);
+      else if (onCur) put(xs[cur]);
       else if (first || at() < 0) snap(nearest(scrollY));
       else text((cur = at()), false);
       first = false;
