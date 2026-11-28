@@ -6,7 +6,7 @@ import timeline from './timeline.json';
 import { createGuided, GUIDED_SPEED } from './guided';
 import { checkTimeline, layout, timeAt, type Anchor, type Point } from './timeline';
 
-const META_MS = 3000; // 메타데이터가 이 안에 오지 않으면 지금 홈으로 돌아간다(books.ts SLOW_MS와 같은 값)
+const META_MS = 8000; // 메타데이터가 이 안에 오지 않으면 점 구름 홈으로 돌아간다(그동안 S0가 보이므로 느린 연결에도 넉넉히)
 const T_SMOOTH = 10; // 영상 시간이 목표 시간을 따라가는 세기(1/s). 클수록 빨리 붙는다
 const FRAME = 1 / 24; // 목표와 이보다 덜 차이 나면 seek하지 않는다
 const PPS = 500; // 영상 1초당 스크롤 px(정지점 사이 거리 = Δt × PPS)
@@ -23,10 +23,11 @@ export function initVideo(fallback: () => void): void {
   const root = document.documentElement;
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
   const mobile = isMobile(); // 3D 책 Opts.mobile(index.ts의 mobile || touch)과 같은 기준
-  const cfg = mobile ? timeline.mobile : timeline.desktop;
+  const cfg = timeline.desktop; // 모바일 앵커(timeline.mobile)는 모바일 영상이 생기면 쓴다
   const anchors: Anchor[] = cfg.anchors; // 앵커마다 점 하나 = 가이드 정지점 하나
   const sections = IDS.map((id) => document.getElementById(id));
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || saveData) return fallback();
+  // 모바일 영상은 아직 없다: 요청(404)과 대기 없이 바로 점 구름 홈
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || saveData || mobile) return fallback();
   if (!sections.every((s): s is HTMLElement => !!s) || !layout(anchors, sections.map(() => 1), 1, PPS)) return fallback();
   if (DEBUG) checkTimeline(timeline.desktop.anchors);
 
