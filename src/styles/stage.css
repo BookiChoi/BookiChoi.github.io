@@ -201,21 +201,20 @@ main.stage-main {
   font-family: var(--font-display);
   font-weight: var(--display-weight);
   letter-spacing: var(--display-tracking);
-  font-variation-settings: var(--display-settings);
 }
 .display em { font-style: var(--display-em-style); }
-/* 이름: 화면 폭을 채운다. 가로 화면은 한 줄, 세로 화면은 두 줄. 값은 프리셋 c(Newsreader) 글자 폭 기준 */
+/* 이름: 화면 폭을 채운다. 가로 화면은 한 줄, 세로 화면은 두 줄. vw 계수는 Instrument Serif 글자 폭 기준(이름 폭 ≈ 화면 폭의 94%, 세로는 긴 단어 ≈ 90%) */
 .hero-name {
   margin: 0;
-  font-size: min(19.5vw, 60svh);
-  font-weight: 650;
+  font-size: min(27.7vw, 72svh);
+  font-weight: 400; /* Instrument Serif는 400 하나(굵기를 올리면 합성 볼드) */
   line-height: 0.9;
   letter-spacing: -0.04em;
   text-align: center;
   color: var(--hero-fg);
 }
 @media (max-aspect-ratio: 1/1) {
-  .hero-name { font-size: min(34vw, 38svh); }
+  .hero-name { font-size: min(50.9vw, 57svh); }
   .hero-name .word { display: block; }
 }
 .role { margin: 0 0 1.5rem; font-size: clamp(2.25rem, 7vw, 5.5rem); line-height: 1.05; }
@@ -229,7 +228,6 @@ main.stage-main {
   font-family: var(--font-body);
   font-weight: 600;
   letter-spacing: -0.02em;
-  font-variation-settings: normal;
 }
 :lang(ko) .role em, :lang(ko) .about-lead em { font-style: normal; }
 
@@ -290,7 +288,5 @@ main.stage-main {
   border: 1px solid var(--border);
   pointer-events: none;
 }
-#stage-debug pre, #stage-debug p { margin: 0; font: inherit; }
+#stage-debug pre { margin: 0; font: inherit; }
 #stage-debug pre { white-space: pre-wrap; max-width: calc(100vw - 3rem); } /* 폰에서도 books/touch 줄이 잘리지 않게 */
-#stage-debug a { pointer-events: auto; padding: 0 0.25rem; }
-#stage-debug a[aria-current] { color: var(--text); }

@@ -5,11 +5,9 @@ import SectionNav from '../../components/SectionNav.astro';
 import NameInk from '../../components/NameInk.astro';
 import Stage from '../../components/Stage.astro';
 import About from '../../components/About.astro';
-// display 타입 프리셋 a/b/c 폰트(홈 전용). 브라우저는 실제로 쓰는 프리셋의 파일만 내려받는다.
-import '@fontsource-variable/fraunces/full.css';
-import '@fontsource-variable/outfit/wght.css';
-import '@fontsource-variable/newsreader/opsz.css';
-import '@fontsource-variable/newsreader/opsz-italic.css';
+// 제목 서체(홈 전용): Instrument Serif 400과 400 italic(강조 단어, S6 lead)
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
 import '../../styles/stage.css';
 import { LANGS, SITE_NAME, SITE_SHORT, getT, type Lang } from '../../i18n';
 
