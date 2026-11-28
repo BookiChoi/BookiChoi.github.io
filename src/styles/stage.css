@@ -180,7 +180,10 @@ main.stage-main {
   transform: translateY(-50%);
   z-index: var(--z-header);
   display: grid;
+  transition: opacity 0.3s ease, visibility 0s;
 }
+/* 스킬 화면이 열린 동안(About.astro가 html.skills-lock + nav.inert): 눌러도 안 되는 점은 숨긴다 */
+.skills-lock .section-nav { opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s 0.3s; }
 .section-nav a { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; }
 @media (pointer: coarse) { .section-nav a { width: 2.75rem; height: 2.75rem; } } /* 터치: 탭 대상 44px */
 @media (pointer: coarse) { .section-nav { right: 0.25rem; } } /* 넓어진 칸만큼 점 위치를 가장자리 쪽으로 유지 */
@@ -272,7 +275,7 @@ main.stage-main {
 @media (prefers-reduced-motion: reduce) {
   .hero-name .word span { opacity: 1; animation: none; }
   .scroll-line::after { animation: none; }
-  #stage, .section-nav a::before { transition: none; }
+  #stage, .section-nav, .section-nav a::before { transition: none; }
 }
 
 /* --- ?debug 패널 (debug.ts가 만들 때만 존재) --- */
