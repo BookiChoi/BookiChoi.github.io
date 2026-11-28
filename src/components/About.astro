@@ -122,6 +122,16 @@ for (let k = 0; floats.length < n; k++) for (const g of groups) if (g.items[k]) 
     let lastDir = 1; // 마지막 워프 방향: 평소 속도로 돌아가는 빠르기(열기 3, 닫기 5)
     type Star = { u: number; v: number; z: number; r0: number; a: number; c: string; glow: boolean; age: number; w: number; p: number };
     let stars: Star[] = [];
+    // 별 조정(CSS 변수, #s6 기준). 없으면 기본값 = 지금 별. 영상 가이드 모드만 stage-video.css에서 올린다(영상 별빛 위에서 묻히지 않게)
+    let starCount = 1, starGain = 1, starRmin = 0.45;
+    const readTune = () => {
+      const c = getComputedStyle(sec);
+      const num = (name: string, d: number) => parseFloat(c.getPropertyValue(name)) || d;
+      const count = num('--s6-star-count', 1);
+      const changed = count !== starCount;
+      [starCount, starGain, starRmin] = [count, num('--s6-star-gain', 1), num('--s6-star-rmin', 0.45)];
+      return changed;
+    };
     let clusters: { x: number; y: number; s: number }[] = [];
     const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 2; // 근사 정규분포(표준편차 1)
     const spawn = (s: Star, z: number) => {
@@ -173,7 +183,7 @@ for (let k = 0; floats.length < n; k++) for (const g of groups) if (g.items[k]) 
       CY = Math.min(H, innerHeight) / 2;
       off = 0;
       clusters = Array.from({ length: 6 + Math.floor(Math.random() * 4) }, () => ({ x: rnd(0, W), y: rnd(0, H), s: rnd(0.04, 0.12) * Math.min(W, H) }));
-      stars = Array.from({ length: narrow() ? 200 : 450 }, () => {
+      stars = Array.from({ length: Math.round((narrow() ? 200 : 450) * starCount) }, () => {
         const s: Star = { u: 0, v: 0, z: 1, r0: rnd(0.22, 0.36), a: rnd(0.45, 0.75), c: COLORS[Math.floor(Math.random() * COLORS.length)], glow: Math.random() < 0.3, age: 0, w: rnd(0.3, 0.9), p: rnd(0, 6.3) };
         spawn(s, rnd(ZMIN * 2, 1));
         s.age = 9; // 처음 별들은 바로 보인다
@@ -199,8 +209,8 @@ for (let k = 0; floats.length < n; k++) for (const g of groups) if (g.items[k]) 
           spawn(s, rnd(0.85, 1));
           continue;
         }
-        const r = Math.max(0.45, Math.min(1.8, s.r0 / s.z));
-        const al = s.a * Math.max(0, 0.5 + 0.5 * (1 - s.z)) * Math.min(1, s.age / 1.5) * (reduce ? 1 : 0.85 + 0.15 * Math.sin(s.w * t + s.p));
+        const r = Math.max(starRmin, Math.min(1.8, s.r0 / s.z));
+        const al = Math.min(1, starGain * s.a * Math.max(0, 0.5 + 0.5 * (1 - s.z)) * Math.min(1, s.age / 1.5) * (reduce ? 1 : 0.85 + 0.15 * Math.sin(s.w * t + s.p)));
         ctx.globalAlpha = al;
         if (streak) {
           // 모션 트레일: 지나온 깊이의 투영 위치에서 지금 위치까지(앞으로면 소실점 쪽, 뒤로면 바깥쪽에 꼬리)
@@ -448,6 +458,7 @@ for (let k = 0; floats.length < n; k++) for (const g of groups) if (g.items[k]) 
       if (state === 'closed') moveBadges(dt);
     };
     const run = () => {
+      if (readTune()) sizeStars(); // 영상 모드 진입 뒤 처음 보일 때 가이드 값(개수)을 반영
       if (reduce || raf || !(visible || warp)) return;
       last = performance.now();
       raf = requestAnimationFrame(frame);
@@ -462,6 +473,7 @@ for (let k = 0; floats.length < n; k++) for (const g of groups) if (g.items[k]) 
       else if (!warp) halt();
     }, { rootMargin: '-2px 0px' }).observe(sec);
     const setup = () => {
+      readTune();
       sizeStars();
       drawStars(0);
       if (!reduce && state === 'closed') initBadges();
