@@ -5,7 +5,7 @@ import { dprCap, isMobile } from '../stage/tiers';
 const PROJ = 5; // 프로젝트 섹션 sec. 그 뒤(S6 쪽)는 stage/index.ts처럼 4배로 되접어 폴더가 빨리 가라앉는다
 
 /**
- * ?video&s5=folders: 영상 모드 S5의 3D 폴더 캐러셀. 점 구름 렌더러가 없는 영상 모드 전용 투명 렌더러 1개로 books scene만 그린다.
+ * 영상 홈 S5의 3D 폴더 캐러셀. 점 구름 렌더러가 없는 영상 모드 전용 투명 렌더러 1개로 books scene만 그린다.
  * 캔버스는 영상 레이어 바로 뒤(영상 위, 비네트·글자 아래), 포인터는 books가 window·#s5에서 받는다.
  * 성공하면 html.books-on(목록 숨김 유지·버튼 표시), 실패·context lost면 books-fail(HTML 목록이 다시 보인다)
  */

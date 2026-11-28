@@ -9,36 +9,26 @@ import { checkTimeline, layout, timeAt, type Anchor, type Point } from './timeli
 const META_MS = 3000; // 메타데이터가 이 안에 오지 않으면 지금 홈으로 돌아간다(books.ts SLOW_MS와 같은 값)
 const T_SMOOTH = 10; // 영상 시간이 목표 시간을 따라가는 세기(1/s). 클수록 빨리 붙는다
 const FRAME = 1 / 24; // 목표와 이보다 덜 차이 나면 seek하지 않는다
-const PPS = 500; // 영상 1초당 스크롤 px 기본값(?pps=50..1000으로 바꿔 본다)
+const PPS = 500; // 영상 1초당 스크롤 px(정지점 사이 거리 = Δt × PPS)
 const IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
 
 /**
- * ?video 영상 스크럽 변형(비교용). 섹션 사이에 투명 런웨이를 넣어 스크롤 거리를 영상 시간에 비례시키고(pps),
- * 스크롤 px → 영상 시간 점 목록(timeline.ts layout)으로 <video>.currentTime을 움직인다. 자동재생 없음.
+ * 기본 홈: 영상 가이드 여정(?classic이면 Stage.astro가 이 모듈 대신 점 구름 홈을 연다). 섹션 사이에 투명 런웨이를 넣어
+ * 스크롤 거리를 영상 시간에 비례시키고(PPS), 스크롤 px → 영상 시간 점 목록(timeline.ts layout)으로 <video>.currentTime을 움직인다.
+ * 이동은 guided.ts(정지점 단위), S5 폴더는 books3d.ts. 자동재생 없음.
  * 메타데이터가 온 뒤에만 화면을 가져간다(html.video-mode). reduced-motion, saveData, 영상 오류, 메타데이터 시간 초과면
- * 만든 것을 걷고 fallback(지금 홈의 점 구름 스테이지)을 부른다. 영상 모드에 들어간 뒤의 오류도 같은 경로로 돌아간다.
+ * 만든 것을 걷고 fallback(점 구름 홈)을 부른다. 영상 모드에 들어간 뒤의 오류도 같은 경로로 돌아간다.
  */
 export function initVideo(fallback: () => void): void {
   const root = document.documentElement;
-  const q = new URLSearchParams(location.search);
-  // 비교용 파라미터. 없거나 잘못된 값은 임시 기본값(s0 ink, s5 cards, snap off, pps 500). s0, s5는 아직 data 속성만 붙인다
-  const s0 = q.get('s0') === 'paper' ? 'paper' : 'ink';
-  const s5 = q.get('s5') === 'folders' ? 'folders' : 'cards';
-  const nav = q.get('nav') === 'guided' ? 'guided' : 'free'; // 섹션 단위 가이드 이동(guided.ts) 비교 스위치
-  const snap = q.get('snap') === 'on' && nav !== 'guided' ? 'on' : 'off'; // 가이드는 스냅과 함께 쓰지 않는다
-  const gsArg = Number(q.get('gs'));
-  const gs = gsArg >= 0.5 && gsArg <= 4 ? gsArg : GUIDED_SPEED; // 가이드 배속. 없음(0), NaN, 범위 밖은 기본값
-  const ppsArg = Number(q.get('pps'));
-  const pps = ppsArg >= 50 && ppsArg <= 1000 ? ppsArg : PPS; // 없음(0), NaN, 범위 밖은 기본값
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
   const mobile = isMobile(); // 3D 책 Opts.mobile(index.ts의 mobile || touch)과 같은 기준
   const cfg = mobile ? timeline.mobile : timeline.desktop;
-  // 가이드 모드는 정지점에서 멈추므로 hold가 필요 없다(앵커마다 점 하나 = 정지점 하나)
-  const anchors: Anchor[] = nav === 'guided' ? cfg.anchors.map(({ hold: _, ...a }: Anchor) => a) : cfg.anchors;
+  const anchors: Anchor[] = cfg.anchors; // 앵커마다 점 하나 = 가이드 정지점 하나
   const sections = IDS.map((id) => document.getElementById(id));
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || saveData) return fallback();
-  if (!sections.every((s): s is HTMLElement => !!s) || !layout(anchors, sections.map(() => 1), 1, pps)) return fallback();
-  if (DEBUG) checkTimeline();
+  if (!sections.every((s): s is HTMLElement => !!s) || !layout(anchors, sections.map(() => 1), 1, PPS)) return fallback();
+  if (DEBUG) checkTimeline(timeline.desktop.anchors);
 
   const ac = new AbortController();
   const { signal } = ac;
@@ -56,7 +46,7 @@ export function initVideo(fallback: () => void): void {
   let scroll: ReturnType<typeof createScroll> | null = null;
   let debug: ((text: string) => void) | null = null;
   let guided: ReturnType<typeof createGuided> | null = null;
-  let books3d: Awaited<ReturnType<typeof import('./books3d').initBooks3d>> = null; // ?video&s5=folders
+  let books3d: Awaited<ReturnType<typeof import('./books3d').initBooks3d>> = null; // S5 3D 폴더
   let booksStarted = false;
   let runways: HTMLElement[] = []; // s0~s5 뒤에 넣는 투명 런웨이(영상이 비친다)
   let points: Point[] = [{ x: 0, t: 0 }]; // 문서 scrollY → 영상 시간
@@ -82,7 +72,7 @@ export function initVideo(fallback: () => void): void {
   // 섹션 높이·화면 높이로 런웨이 높이와 스크롤 → 시간 점을 다시 구하고 createScroll의 섹션 top도 다시 잰다
   const relayout = () => {
     const unit = sections[0].offsetHeight; // #s0(.screen)는 정확히 100svh
-    const r = layout(anchors, sections.map((s) => s.offsetHeight), unit, pps);
+    const r = layout(anchors, sections.map((s) => s.offsetHeight), unit, PPS);
     if (!r) return;
     runways.forEach((w, i) => (w.style.height = `${r.runways[i]}px`));
     const base = sections[0].getBoundingClientRect().top + scrollY;
@@ -93,7 +83,7 @@ export function initVideo(fallback: () => void): void {
   };
   // S5 3D 폴더(three 청크 지연 로드). 로드 실패면 books-fail로 HTML 목록이 다시 보인다
   const startBooks = () => {
-    if (booksStarted || s5 !== 'folders') return;
+    if (booksStarted) return;
     booksStarted = true;
     import('./books3d')
       .then((m) => m.initBooks3d(signal))
@@ -118,9 +108,7 @@ export function initVideo(fallback: () => void): void {
     runways = [];
     books3d?.dispose();
     books3d = null;
-    root.classList.remove('video-mode', 'snap-off', 'nav-guided', 'books-on', 'books-fail');
-    delete root.dataset.s0;
-    delete root.dataset.s5;
+    root.classList.remove('video-mode', 'books-on', 'books-fail');
     if (debug) document.getElementById('stage-debug')?.remove(); // 스테이지가 자기 패널을 새로 만든다
     fallback();
   };
@@ -147,9 +135,9 @@ export function initVideo(fallback: () => void): void {
       const avg = seeks ? seekSum / seeks : 0;
       debug(
         `video t ${video.currentTime.toFixed(2)} → ${goal.toFixed(2)}  seek avg ${avg.toFixed(0)}ms max ${seekMax.toFixed(0)}ms (n ${seeks})  ` +
-          `y ${Math.round(scrollY)}  sec ${scroll.sec.toFixed(3)}  pps ${pps}  len ${root.scrollHeight - innerHeight}px  ` +
-          `${mobile ? 'mobile' : 'desktop'}  s0 ${s0}  s5 ${s5}  snap ${snap}` +
-          (guided ? `  nav guided ${guided.state()}` : ''),
+          `y ${Math.round(scrollY)}  sec ${scroll.sec.toFixed(3)}  pps ${PPS}  len ${root.scrollHeight - innerHeight}px  ` +
+          `${mobile ? 'mobile' : 'desktop'}` +
+          (guided ? `  guided ${guided.state()}` : ''),
       );
     }
   };
@@ -164,9 +152,6 @@ export function initVideo(fallback: () => void): void {
     clearTimeout(timer);
     layer.hidden = false;
     root.classList.add('video-mode');
-    root.classList.toggle('snap-off', snap === 'off');
-    root.dataset.s0 = s0;
-    root.dataset.s5 = s5;
     keepView(() => {
       runways = sections.slice(0, -1).map((s) => {
         const w = document.createElement('div');
@@ -179,11 +164,8 @@ export function initVideo(fallback: () => void): void {
     });
     scroll = createScroll(); // 런웨이가 들어간 높이로 섹션 top을 잰다
     debug = createDebug();
-    if (nav === 'guided') {
-      root.classList.add('nav-guided');
-      guided = createGuided(signal, { speed: gs });
-      relayout(); // 정지점을 넘기고 정지점 사이에 있으면 맞춘다
-    }
+    guided = createGuided(signal, { speed: GUIDED_SPEED });
+    relayout(); // 정지점을 넘기고 정지점 사이에 있으면 맞춘다
     addEventListener('resize', relayout, { signal });
     const ro = new ResizeObserver(relayout); // 폰트 로드·S6 높이 변화. 같은 높이를 다시 쓰면 크기가 안 바뀌어 반복되지 않는다
     ro.observe(document.body);

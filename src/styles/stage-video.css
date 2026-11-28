@@ -1,4 +1,4 @@
-/* ?video 영상 스크럽 변형 전용(stage-video/index.ts가 import). 모든 규칙은 html.video-mode 아래: 영상 모드에 들어가기 전과 ?video가 아닐 때는 영향이 없다 */
+/* 영상 홈 전용(stage-video/index.ts가 import). 모든 규칙은 html.video-mode 아래: 영상 모드에 들어가기 전, ?classic, 폴백(점 구름 홈)에서는 영향이 없다 */
 html.video-mode { --video-scrim: 0; } /* 영상 위 어두운 막 세기 0..1 */
 
 /* 고정 전체 화면 영상: .stage-bg 바로 뒤(DOM 순서)라 정적 배경 위, 비네트와 콘텐츠 아래 */
@@ -6,30 +6,29 @@ html.video-mode .video-layer { position: fixed; inset: 0; z-index: var(--z-stage
 html.video-mode .video-layer video { display: block; width: 100%; height: 100%; object-fit: cover; }
 html.video-mode .video-layer::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / var(--video-scrim)); }
 
-/* 영상 모드 기본은 스냅 해제(html.snap-off, ?video&snap=on이면 붙지 않아 예전 스냅). 섹션 사이 투명 런웨이(.video-runway)는 높이만 인라인으로 받는다. stage.css의 mandatory(:49)와 s6-inside proximity(:52)보다 특이도가 높다 */
-html.video-mode.snap-off:has(main[data-snap]) { scroll-snap-type: none; }
+/* 스냅 해제: 이동은 guided.ts가 맡는다. 섹션 사이 투명 런웨이(.video-runway)는 높이만 인라인으로 받는다. stage.css의 mandatory(:49)와 s6-inside proximity(:52)보다 특이도가 높다.
+   끝·처음에서 당겨 새로고침·바운스로 위치가 흔들리지 않게 */
+html.video-mode:has(main[data-snap]), html.video-mode.s6-inside:has(main[data-snap]) { scroll-snap-type: none; } /* 둘째는 s6-inside proximity(특이도 같음)를 이기려고 */
+html.video-mode { overscroll-behavior-y: none; }
 
-/* ?video&nav=guided(guided.ts): 스냅은 index.ts가 snap-off로 끈다. 끝·처음에서 당겨 새로고침·바운스로 위치가 흔들리지 않게 */
-html.video-mode.nav-guided { overscroll-behavior-y: none; }
-
-/* --- guided 글자(guided.ts 글자 전환 블록과 짝, 지울 때 함께) ---
+/* --- guided 글자(guided.ts 글자 전환 블록과 짝) ---
    S1~S4 .wrap과 S5 #projects를 화면에 고정하고(섹션 높이·런웨이·스크롤은 그대로) 현재 정지점 글자(.guided-on)만 보인다.
    위치는 .screen(위아래 header, 좌우 1.5rem, 가운데, 최대 1100px)과 #s5(위 header + 4rem)의 배치를 그대로 옮긴 것 */
-html.nav-guided :is(#s1, #s2, #s3, #s4) > .wrap { position: fixed; inset: var(--header-h) 1.5rem; width: auto; height: fit-content; max-width: 1100px; margin: auto; }
-@media (max-aspect-ratio: 1/1) { html.nav-guided :is(#s1, #s2, #s3, #s4) > .wrap { top: calc(var(--header-h) + 2.5rem); bottom: auto; margin-top: 0; } }
-html.nav-guided #projects { position: fixed; top: calc(var(--header-h) + 4rem); left: 1.5rem; right: 1.5rem; margin: 0 auto; }
+html.video-mode :is(#s1, #s2, #s3, #s4) > .wrap { position: fixed; inset: var(--header-h) 1.5rem; width: auto; height: fit-content; max-width: 1100px; margin: auto; }
+@media (max-aspect-ratio: 1/1) { html.video-mode :is(#s1, #s2, #s3, #s4) > .wrap { top: calc(var(--header-h) + 2.5rem); bottom: auto; margin-top: 0; } }
+html.video-mode #projects { position: fixed; top: calc(var(--header-h) + 4rem); left: 1.5rem; right: 1.5rem; margin: 0 auto; }
 /* 사라짐 300ms → 이동 중 숨김 → 도착 뒤 나타남 500ms. 숨김은 visibility로 포커스·찾기에서도 빠진다 */
-html.nav-guided .guided-txt { opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s 0.3s; }
-html.nav-guided #projects.guided-txt { visibility: visible; } /* 시각적으로 숨은 프로젝트 링크가 Tab 포커스를 계속 받게 투명도만 */
-html.nav-guided .guided-txt.guided-on { opacity: 1; visibility: visible; transition: opacity 0.5s ease, visibility 0s; }
+html.video-mode .guided-txt { opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s 0.3s; }
+html.video-mode #projects.guided-txt { visibility: visible; } /* 시각적으로 숨은 프로젝트 링크가 Tab 포커스를 계속 받게 투명도만 */
+html.video-mode .guided-txt.guided-on { opacity: 1; visibility: visible; transition: opacity 0.5s ease, visibility 0s; }
 html.guided-instant .guided-txt { transition: none !important; } /* 진입 직후 첫 숨김(guided.ts), S0 위 번쩍임 방지 */
 /* 섹션 등장 규칙(stage.css, IntersectionObserver의 data-active)은 쓰지 않는다 */
-html.nav-guided :is(#s1, #s2, #s3, #s4, #s5) .reveal { opacity: 1; transform: none; transition: none; }
+html.video-mode :is(#s1, #s2, #s3, #s4, #s5) .reveal { opacity: 1; transform: none; transition: none; }
 /* 가독성: 글자 뒤 어두운 타원 막(::before, 글자 opacity를 함께 따라 이동 중에는 없다) + 약한 그림자. 강도는 이 변수들로만, 섹션별 덮어쓰기 가능.
-   부족하면 전체 막: html.video-mode.nav-guided:not(.guided-moving) { --video-scrim: 0.3; } (위 --video-scrim, .video-layer::after) */
-html.nav-guided { --guided-scrim-a: 55%; --guided-scrim-pad: 3.5rem; --guided-shadow-a: 50%; }
-html.nav-guided #projects { --guided-scrim-a: 65%; } /* S5 하얀 방이 가장 밝다 */
-html.nav-guided .guided-txt::before {
+   부족하면 전체 막: html.video-mode:not(.guided-moving) { --video-scrim: 0.3; } (위 --video-scrim, .video-layer::after) */
+html.video-mode { --guided-scrim-a: 55%; --guided-scrim-pad: 3.5rem; --guided-shadow-a: 50%; }
+html.video-mode #projects { --guided-scrim-a: 65%; } /* S5 하얀 방이 가장 밝다 */
+html.video-mode .guided-txt::before {
   content: '';
   position: absolute;
   inset: calc(-1 * var(--guided-scrim-pad));
@@ -37,15 +36,15 @@ html.nav-guided .guided-txt::before {
   pointer-events: none;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) var(--guided-scrim-a), transparent), transparent);
 }
-html.nav-guided .guided-txt { text-shadow: 0 1px 14px color-mix(in srgb, var(--bg) var(--guided-shadow-a), transparent); } /* #projects는 stage.css의 기존 그림자가 이긴다 */
-html.nav-guided #s4 .note { color: var(--text); }
+html.video-mode .guided-txt { text-shadow: 0 1px 14px color-mix(in srgb, var(--bg) var(--guided-shadow-a), transparent); } /* #projects는 stage.css의 기존 그림자가 이긴다 */
+html.video-mode #s4 .note { color: var(--text); }
 /* 가이드 끝(S6): 마지막 정지점은 S6 top(guided.ts). 이동 중에는 숨겨 아래에서 밀려 올라오지 않게 하고, 마지막 정지점(data-guided-at="6", 앵커 7개 기준)에
    서면 영상 마지막 프레임 위에서 제자리 페이드 인. 숨은 동안 클릭은 통과, Tab 포커스는 guided.ts가 S6로 이동시킨다 */
-html.video-mode.nav-guided #s6 { --s6-fade-in: 1.2s; background: transparent; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
-html.video-mode.nav-guided #s6 { --s6-star-count: 2; --s6-star-gain: 1.6; --s6-star-rmin: 0.7; } /* About.astro 별: 영상 은하수 위에서 묻히지 않게 개수·알파·최소 크기 */
-html.video-mode.nav-guided[data-guided-at="6"]:not(.guided-moving) #s6 { opacity: 1; pointer-events: auto; transition: opacity var(--s6-fade-in) ease; } /* 회색(--text-secondary)은 막대 그래프 위에서 대비 약 3.8:1 */
+html.video-mode #s6 { --s6-fade-in: 1.2s; background: transparent; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+html.video-mode #s6 { --s6-star-count: 2; --s6-star-gain: 1.6; --s6-star-rmin: 0.7; } /* About.astro 별: 영상 은하수 위에서 묻히지 않게 개수·알파·최소 크기 */
+html.video-mode[data-guided-at="6"]:not(.guided-moving) #s6 { opacity: 1; pointer-events: auto; transition: opacity var(--s6-fade-in) ease; } /* 회색(--text-secondary)은 막대 그래프 위에서 대비 약 3.8:1 */
 
-/* --- S5 3D 폴더(?video&s5=folders, books3d.ts) ---
+/* --- S5 3D 폴더(books3d.ts) ---
    투명 렌더러 캔버스: 영상 레이어 바로 뒤(영상 위, 비네트·글자 아래). 포인터는 books가 window·#s5에서 받는다.
    아래 띠: 캐러셀 자리를 --bg 그라디언트로 어둡게. 가이드 모드 S5 정지점에서만 S5 글자와 같은 타이밍으로 페이드 */
 html.video-mode .video-books, html.video-mode .video-books canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: var(--z-stage); pointer-events: none; }
@@ -59,6 +58,6 @@ html.video-mode .video-books::before {
   opacity: 0;
   transition: opacity 0.3s ease;
 }
-html.books-on.nav-guided[data-guided-at="5"]:not(.guided-moving) .video-books::before { opacity: 1; transition: opacity 0.5s ease; }
-html.nav-guided.books-on #projects::before { display: none; } /* 폴더가 목록 역할: 타원 막(라벨 한 줄 상자라 띠로 보였다) 끔 */
+html.video-mode.books-on[data-guided-at="5"]:not(.guided-moving) .video-books::before { opacity: 1; transition: opacity 0.5s ease; }
+html.video-mode.books-on #projects::before { display: none; } /* 폴더가 목록 역할: 타원 막(라벨 한 줄 상자라 띠로 보였다) 끔 */
 html.video-mode.books-on #s5 .eyebrow { color: var(--text); }

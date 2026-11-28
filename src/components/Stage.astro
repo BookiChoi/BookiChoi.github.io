@@ -16,8 +16,8 @@ if (import.meta.env.PROD) {
 ---
 {stageChunk && (
   <script is:inline define:vars={{ stageChunk }}>
-    // ?video(영상 변형)에서는 점 구름 청크를 받지 않으므로 미리 받기도 하지 않는다
-    if (!new URLSearchParams(location.search).has('video')) {
+    // 점 구름 청크는 ?classic(점 구름 홈)에서만 바로 쓰므로 그때만 미리 받는다(기본 영상 홈의 폴백은 필요할 때 받는다)
+    if (new URLSearchParams(location.search).has('classic')) {
       const link = document.createElement('link');
       link.rel = 'modulepreload';
       link.href = `/_astro/${stageChunk}`;
@@ -55,8 +55,8 @@ if (import.meta.env.PROD) {
         .then((m) => m.initStage(canvas))
         .catch(() => document.documentElement.classList.add('no-webgl'));
     };
-    // ?video: 영상 스크럽 변형(비교용). 실패·대체 조건이면 startStage로 지금 홈이 된다
-    if (new URLSearchParams(location.search).has('video')) {
+    // 기본은 영상 홈. ?classic이면 점 구름 홈. 영상 홈이 실패·대체 조건이면 startStage로 점 구름 홈이 된다
+    if (!new URLSearchParams(location.search).has('classic')) {
       import('../stage-video/index').then((m) => m.initVideo(startStage)).catch(startStage);
     } else startStage();
   }

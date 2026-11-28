@@ -141,10 +141,10 @@ export async function createDesk3d(root: HTMLElement) {
   let lastPose: Pose | null = null;
   let bpSvg: SVGSVGElement | null = null;
   // 청사진 카메라 여행: 배치(bpPlan)는 페이지 진입·프로젝트 전환 때 새로 뽑고, 같은 프로젝트 안에서는(닫았다 다시 열어도) 유지한다.
-  // ?seed=<정수>면 seed와 slug로 재현, ?debug&chapters=2,3,5,8이면 청사진 입력의 챕터 번호만 덮어쓴다(검증용)
+  // ?debug&seed=<정수>면 seed와 slug로 재현, ?debug&chapters=2,3,5,8이면 청사진 입력의 챕터 번호만 덮어쓴다(검증용)
   const TT = C.tour;
   const qs = new URLSearchParams(location.search);
-  const seedParam = qs.get('seed');
+  const seedParam = debug ? qs.get('seed') : null;
   const chaptersParam = debug ? qs.get('chapters') : null;
   let bpPlan: Plan | null = null;
   let bpGrid: ReturnType<typeof blueprintGrid> | null = null;

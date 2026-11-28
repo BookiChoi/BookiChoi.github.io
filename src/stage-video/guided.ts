@@ -1,6 +1,6 @@
 import type { Layout } from './timeline';
 
-export const GUIDED_SPEED = 1.7; // 영상 배속 기본값(?gs=0.5..4). 정지점 사이 이동 시간 = 영상 Δt / 배속
+export const GUIDED_SPEED = 1.7; // 영상 배속. 정지점 사이 이동 시간 = 영상 Δt / 배속
 export const GUIDED_COOLDOWN_MS = 300; // 도착 뒤 입력을 무시하는 시간(트랙패드 관성 흡수)
 export const GUIDED_JUMP_MS = 1500; // 점 클릭으로 두 칸 이상 건너뛸 때(영상이 빨리 감기는 것은 의도)
 const SWIPE_PX = 40; // 터치 제스처당 한 칸
@@ -12,7 +12,7 @@ const IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
 type Move = { from: number; x0: number; to: number; t0: number; dur: number; ease: boolean; toEnd: boolean };
 
 /**
- * ?video&nav=guided: 섹션 단위 가이드 이동. 정지점 = layout 점(hold 없는 앵커라 앵커마다 하나: S0~S5 top + 끝).
+ * 영상 홈의 섹션 단위 가이드 이동. 정지점 = layout 점(앵커마다 하나: S0~S5 top + 끝, 끝은 S6 top으로 바꿔 쓴다).
  * 입력 한 번에 이웃 정지점까지 scrollY를 영상 Δt 동안 선형으로 옮기고, 영상은 index.ts의 seek 루프가 scrollY로 따라간다.
  * 끝 정지점 아래(S6)는 네이티브 스크롤. 리스너는 signal로 등록해 restore()의 abort로 정리된다.
  */
@@ -256,7 +256,7 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   };
 }
 
-// --- 글자 전환(가이드 모드 비교용, 지울 때 이 블록과 stage-video.css의 "guided 글자" 블록을 함께 지운다) ---
+// --- 글자 전환(stage-video.css의 "guided 글자" 블록과 짝) ---
 // S1~S4 .wrap과 S5 #projects를 화면에 고정(CSS)하고, 현재 정지점 글자에만 .guided-on을 붙인다(이동 중에는 없음).
 // html[data-guided-at]: 현재 정지점, html.guided-moving: 이동 중. IntersectionObserver의 data-active는 쓰지 않는다
 function createText(signal: AbortSignal) {
