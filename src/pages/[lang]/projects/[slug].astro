@@ -84,9 +84,6 @@ const meta: [string, string][] = [
           </dialog>
           <div class="desk-world">
             <div class="desk-plate">
-              {/* src는 3D가 아닐 때(?flat)만 바로 아래 스크립트가 넣는다: 3D 모드에서는 이 사진을 받지 않는다. JS 꺼짐이면 이 사진은 원래 숨어 있다 */}
-              <img class="desk-img" data-src={DESK.image.src} width={DESK.image.w} height={DESK.image.h} alt="" aria-hidden="true" decoding="async" fetchpriority="high" />
-              <script is:inline>(() => { const i = document.currentScript.previousElementSibling; if (!document.documentElement.classList.contains('desk-3d')) i.src = i.dataset.src; })();</script>
               <div class="desk-paper">
                 <header class="detail-hero title-block">
                   <div class="hero-cover">

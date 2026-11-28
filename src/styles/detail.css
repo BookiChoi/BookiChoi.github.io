@@ -119,7 +119,7 @@
   --bp-grid: rgba(150, 185, 230, 0.14);
   --bp-grid-major: rgba(160, 195, 235, 0.28);
 }
-.desk-img, .desk-bp, .desk-vignette { display: none; }
+.desk-bp, .desk-vignette { display: none; }
 
 html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-js .detail main { max-width: none; padding: 0; }
@@ -171,7 +171,6 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
   mask-image: linear-gradient(90deg, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent), linear-gradient(180deg, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent);
   mask-composite: intersect;
 }
-.desk-js .desk-img { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; user-select: none; }
 .desk-js .desk-vignette {
   display: block;
   position: absolute;

@@ -13,6 +13,11 @@ import { reducedMotion } from './kit';
 
 const C = DESK.desk3d;
 const MODE_CLASSES = ['desk-js', 'desk-3d', 'desk-reduced', 'desk-ready'];
+
+// [slug].astro 인라인 스크립트가 넘기는 View Transition 완료 promise(지원 안 하면 null)
+declare global {
+  interface Window { __deskVT?: Promise<unknown> | null }
+}
 type State = 'wait' | 'intro' | 'select' | 'toRead' | 'read' | 'toSelect' | 'swap';
 type SheetId = 'paper' | 'blueprint';
 
