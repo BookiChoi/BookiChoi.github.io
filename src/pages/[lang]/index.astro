@@ -8,6 +8,8 @@ import About from '../../components/About.astro';
 // 제목 서체(홈 전용): Instrument Serif 400과 400 italic(강조 단어, S6 lead)
 import '@fontsource/instrument-serif/400.css';
 import '@fontsource/instrument-serif/400-italic.css';
+// 이름(정상체, LCP)을 그리는 라틴 400 파일만 preload: 빌드 해시 경로를 받아 CSS @font-face와 같은 파일을 가리킨다
+import displayFont from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url';
 import '../../styles/stage.css';
 import { LANGS, SITE_NAME, SITE_SHORT, getT, type Lang } from '../../i18n';
 
@@ -53,6 +55,7 @@ const books = JSON.stringify(
 ).replace(/</g, '\\u003c');
 ---
 <Base lang={lang} path="/" fullTitle={t.metaTitle} description={t.metaDescription}>
+  <link slot="head" rel="preload" as="font" type="font/woff2" href={displayFont} crossorigin />
   <Stage />
   <header class="site-header">
     <a class="label" href={`/${lang}/`} aria-label={SITE_NAME}>{SITE_SHORT}</a>

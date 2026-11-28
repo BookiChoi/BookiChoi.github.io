@@ -41,6 +41,7 @@ const locale = (l: Lang) => (l === 'ko' ? 'ko_KR' : 'en_US');
     <meta name="twitter:title" content={fullTitle} />
     {desc && <meta name="twitter:description" content={desc} />}
     <meta name="twitter:image" content={ogImage} />
+    <slot name="head" />
   </head>
   <body>
     <a class="skip-link" href="#main">{t.skip}</a>
