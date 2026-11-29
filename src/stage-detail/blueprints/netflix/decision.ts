@@ -56,11 +56,11 @@ export const decision: BpTab = {
     // ---- 오른쪽 아래: 날짜 있는 예측 ----
     let py = ry + 70;
     k.label(rx, py, L('A DATED PREDICTION', '날짜 있는 예측'));
-    py += 34;
+    py += 42; // 작성 날짜는 선 위(본문 표기 그대로라 길어서 오른쪽 라벨과 한 줄에 안 들어간다)
     k.circle(rx + 8, py, 7, { ink: 'ink', w: 2 }, { ink: 'ink' });
     k.line([[rx + 15, py], [rx + rw - 30, py]], { ink: 'line', w: 1.5, dash: [5, 4] }, true);
     k.circle(rx + rw - 22, py, 7, { ink: 'ink', w: 2 }, { ink: 'bg' });
-    k.text(rx, py + 28, '2026-11-12', { size: 16.2, font: 'mono', w: 600 });
+    k.text(rx, py - 16, L('12 November 2026', '2026년 11월 12일'), { size: 16.2, font: L('mono', 'body'), w: 600 });
     k.text(rx + rw, py + 28, L('Q1 2027 (expected)', '2027년 1분기(예상)'), { size: 16.2, font: L('mono', 'body'), w: 600, anchor: 'end' });
     k.text(rx + rw, py + 48, L("Netflix's first annual report", 'Netflix의 첫 연간 보고서'), { size: 16.2, ink: 'ink2', anchor: 'end' });
     py = k.text(rx, py + 84, L("Each tested group's second-half 2026 share will be within 2 pp of its first-half 2026 share.", '검정한 각 그룹의 2026년 하반기 점유율은 상반기와 2pp 안에서 같을 것입니다.'), { size: 17, w: 600, maxW: rw, lh: 22 }).y;

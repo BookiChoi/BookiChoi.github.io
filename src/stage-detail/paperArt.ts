@@ -24,9 +24,11 @@ export function drawPaperArt(x: CanvasRenderingContext2D, w: number, h: number, 
     x.roundRect(m, y, iw * len, bh, bh / 2);
     x.fill();
   };
-  /** 한 줄 글(넘치면 말줄임 없이 잘라 낸다: 보이기용) */
+  /** 한 줄 글(넘치면 글자를 70%까지 줄여 맞추고, 그래도 넘치면 말줄임 없이 잘라 낸다: 보이기용) */
   const text = (s: string, y: number, size: number, weight: number) => {
     x.font = `${weight} ${size}px ${body}`;
+    const fit = iw / x.measureText(s).width;
+    if (fit < 1) x.font = `${weight} ${size * Math.max(0.7, fit)}px ${body}`;
     x.fillStyle = ink;
     let t = s;
     while (t.length > 1 && x.measureText(t).width > iw) t = t.slice(0, -1);

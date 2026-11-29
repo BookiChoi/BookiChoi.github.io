@@ -31,7 +31,7 @@
   min-height: min(100svh, 56rem);
   padding-block: 5rem 3rem;
 }
-.hero-text h1 { margin: 0 0 1rem; font-size: clamp(2rem, 4.5vw, 3.5rem); line-height: 1.1; }
+.hero-text h1 { margin: 0 0 1rem; font-size: clamp(2rem, 4.5vw, 3.5rem); line-height: 1.1; text-wrap: balance; }
 .hero-text .summary { margin: 0 0 2rem; font-size: 1.1rem; color: var(--text-secondary); }
 .hero-text .summary.todo { font-size: 0.8rem; }
 .meta dd.todo { justify-self: start; margin: 0; } /* 값 칸 전체로 늘어나지 않게 */
@@ -183,7 +183,7 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-js .title-block { display: block; min-height: 24%; margin: 0 0 1.2em; padding: 0 30% 0 0; } /* 최소 높이 = 표지 카드 아래 끝(카드는 글자 크기와 무관한 %라 첫 렌더부터 같은 자리) */
 .desk-js .hero-text { animation: none; }
 .desk-js .hero-cover { position: absolute; top: 4%; right: 6%; width: 22%; justify-self: auto; }
-.desk-js .desk-paper h1 { margin: 0 0 0.5em; font-size: 2em; line-height: 1.1; color: var(--paper-ink); }
+.desk-js .desk-paper h1 { margin: 0 0 0.5em; font-size: 2em; line-height: 1.1; color: var(--paper-ink); text-wrap: balance; }
 .desk-js .desk-paper .meta { margin: 0; padding: 0.5em 0; gap: 0.2em 1em; border-color: var(--paper-rule); }
 .desk-js .desk-paper .label { font-size: 0.8em; color: var(--paper-ink-2); }
 .desk-js .desk-paper .detail-body { display: block; flex: 1; min-height: 0; }

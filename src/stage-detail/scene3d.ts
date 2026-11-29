@@ -21,6 +21,8 @@ declare global {
 }
 type State = 'wait' | 'intro' | 'select' | 'toRead' | 'read' | 'toSelect' | 'swap';
 type SheetId = 'paper' | 'blueprint';
+/** 프로젝트(slug)별 마지막으로 보던 청사진 탭: 모듈 메모리라 새로고침하면 01부터(저장소는 쓰지 않는다) */
+const lastTab = new Map<string, number>();
 
 export async function createDesk3d(root: HTMLElement) {
   const html = document.documentElement;
@@ -139,11 +141,12 @@ export async function createDesk3d(root: HTMLElement) {
   let closingByUs = false;
   let lastPose: Pose | null = null;
   let bpSvg: SVGSVGElement | null = null;
-  // 청사진: 프로젝트별 탭 그림(blueprints/<slug>/, 탭 없는 프로젝트는 표제란만). 책상 질감은 언제나 첫 탭(01), 읽기 SVG는 고른 탭. 프로젝트 전환 때 다시 만든다
+  // 청사진: 프로젝트별 탭 그림(blueprints/<slug>/, 탭 없는 프로젝트는 표제란만). 책상 질감과 읽기 SVG는 이 프로젝트에서 마지막으로 보던 탭(lastTab, 처음엔 01). 프로젝트 전환 때 다시 만든다
   const TT = C.tour;
   const qs = new URLSearchParams(location.search);
   let bpArt: BlueprintArt | null = null; // 읽기에서 보이는 탭의 그림
   let bpTab = 0;
+  let texTab = -1; // 책상 질감에 그려져 있는 탭
   const artInput = () => {
     const title = root.querySelector('.desk-paper h1')?.textContent?.trim() ?? '';
     const rows = [...root.querySelectorAll('.desk-paper .meta dt')].map((dt): [string, string] => [dt.textContent?.trim() ?? '', dt.nextElementSibling?.textContent?.trim() ?? '']);
@@ -152,21 +155,27 @@ export async function createDesk3d(root: HTMLElement) {
   };
   const makeArt = (tab = 0) => { const a = artInput(); return buildArt(a.slug, lang, a.rows, tab); };
   const curTabs = () => tabsOf(artInput().slug, lang);
-  /** 글꼴(모든 탭 글자)을 받은 뒤 첫 탭 그림을 책상 질감(청사진)에 그리고, 종이 플레이스홀더도 그린다. 읽기 SVG는 다음에 열 때 */
+  const savedTab = () => lastTab.get(artInput().slug) ?? 0;
+  /** 책상 질감(청사진)을 이 탭 그림으로: 기존 텍스처의 canvas만 다시 그려 올린다(desk3d setSheetArt) */
+  const paintBp = (tab: number) => {
+    const art = makeArt(tab);
+    texTab = art.tab;
+    const cs = getComputedStyle(root.querySelector('.detail') ?? root);
+    const v = (name: string) => cs.getPropertyValue(name).trim();
+    desk!.setSheetArt('blueprint', (x, w) => drawArt(x, art, w / BP_U, { ink: v('--bp-ink'), ink2: v('--bp-ink-2'), line: v('--bp-line'), grid: v('--bp-grid'), gridMajor: v('--bp-grid-major'), bg: v('--bp-bg') }));
+    if (debug && art.warn.length) console.warn('blueprint:', art.warn);
+  };
+  /** 글꼴(모든 탭 글자)을 받은 뒤 마지막 탭 그림을 책상 질감(청사진)에 그리고, 종이 플레이스홀더도 그린다. 읽기 SVG는 다음에 열 때 */
   const refreshArt = async () => {
     const paper = root.querySelector('.desk-paper');
     const n = curTabs()?.length ?? 1;
     const text = Array.from({ length: n }, (_, i) => artText(makeArt(i))).join(' ') + (paper?.textContent ?? ''); // 측정 전 글꼴이어도 글자 목록은 같다
     await loadArtFonts(text);
     if (dead || paper !== root.querySelector('.desk-paper')) return; // 그사이 다른 프로젝트로 바뀌었다(그쪽 refresh가 그린다)
-    const art = makeArt(0);
     bpArt = null;
     bpSvg = null;
-    const cs = getComputedStyle(root.querySelector('.detail') ?? root);
-    const v = (name: string) => cs.getPropertyValue(name).trim();
-    desk!.setSheetArt('blueprint', (x, w) => drawArt(x, art, w / BP_U, { ink: v('--bp-ink'), ink2: v('--bp-ink-2'), line: v('--bp-line'), grid: v('--bp-grid'), gridMajor: v('--bp-grid-major'), bg: v('--bp-bg') }));
+    paintBp(savedTab());
     desk!.setSheetArt('paper', (x, w, h) => drawPaperArt(x, w, h, root));
-    if (debug && art.warn.length) console.warn('blueprint:', art.warn);
     wake();
   };
   /** glide: 카메라만 움직이는 tween(탭 전환·0 키로 시트 전체까지). 끝나면 보기 상태가 그 포즈가 된다 */
@@ -330,6 +339,7 @@ export async function createDesk3d(root: HTMLElement) {
     if (!n) return;
     i = (i + n) % n;
     bpTab = i;
+    lastTab.set(artInput().slug, i);
     t.btns.forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
     t.track.setAttribute('aria-labelledby', t.btns[i].id);
     if (focus) t.btns[i].focus();
@@ -552,7 +562,7 @@ export async function createDesk3d(root: HTMLElement) {
       track.className = 'bp-pan';
       track.id = 'bp-pan';
       track.setAttribute('role', 'tabpanel');
-      track.setAttribute('aria-labelledby', 'bp-tab-0'); // 지금 탭(setTab이 바꾼다)
+      track.setAttribute('aria-labelledby', `bp-tab-${bpTab}`); // 지금 탭(setTab이 바꾼다)
       const touch = matchMedia('(pointer: coarse)').matches;
       const desc = document.createElement('span');
       desc.id = 'bp-pan-desc';
@@ -584,8 +594,8 @@ export async function createDesk3d(root: HTMLElement) {
       b.id = `bp-tab-${i}`;
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-controls', 'bp-pan');
-      b.setAttribute('aria-selected', String(i === 0));
-      b.tabIndex = i === 0 ? 0 : -1;
+      b.setAttribute('aria-selected', String(i === bpTab));
+      b.tabIndex = i === bpTab ? 0 : -1;
       const num = document.createElement('span');
       num.className = 'num';
       num.textContent = String(i + 1).padStart(2, '0');
@@ -666,9 +676,9 @@ export async function createDesk3d(root: HTMLElement) {
       readBody.append(tour.track);
       dialog!.classList.add('is-tour');
     } else {
-      // 열 때는 언제나 첫 탭(책상 질감과 같은 그림). 글꼴을 기다리기 전에 열면 지금 글꼴로(질감은 refreshArt가 나중에 맞춘다)
-      bpTab = 0;
-      if (bpArt?.tab !== 0) { bpArt = makeArt(0); bpSvg = null; }
+      // 열 때는 이 프로젝트에서 마지막으로 보던 탭(책상 질감과 같은 그림). 글꼴을 기다리기 전에 열면 지금 글꼴로(질감은 refreshArt가 나중에 맞춘다)
+      if (!bpArt || bpArt.tab !== savedTab()) { bpArt = makeArt(savedTab()); bpSvg = null; }
+      bpTab = bpArt.tab;
       bpSvg ??= artSvg(bpArt);
       dialog!.setAttribute('aria-label', label.dataset.blueprint ?? '');
       // 탭 그림이 있으면 탭 + 끌어서 이동·줌, 없으면(표제란만) 단순 읽기(탑뷰 한 장)
@@ -733,6 +743,7 @@ export async function createDesk3d(root: HTMLElement) {
     if (state !== 'read' || !dialog) return; // 이동 중·닫는 중(이중 Esc)에는 무시
     state = 'toSelect';
     const id = readId;
+    if (tour?.kind === 'blueprint' && texTab !== bpTab) paintBp(bpTab); // 책상 질감을 보던 탭으로(닫을 때 한 번, 페이드 아래에서 바뀐다)
     paperHidden(false);
     fade(0, reduced ? R.reducedFadeMs : R.fadeOutMs).finished.then(() => {
       if (state !== 'toSelect') return; // close 이벤트 쪽에서 이미 맞췄다
@@ -1073,7 +1084,6 @@ export async function createDesk3d(root: HTMLElement) {
         if (!reduced) await swapWait('out', SW.outMs);
         const next = await apply(); // 데이터가 늦으면 여기서 기다린다(타임아웃·폴백은 swap.ts)
         bpSvg = bpArt = null; // 청사진은 새 프로젝트 그림으로(질감은 글꼴을 받은 뒤 refreshArt)
-        bpTab = 0;
         void refreshArt();
         for (const el of sheetLabels.values()) el.classList.remove('is-dim'); // 새 프로젝트: 상시 라벨 흐림 초기화
         setHover(null, performance.now());
@@ -1115,7 +1125,7 @@ export async function createDesk3d(root: HTMLElement) {
         setGlowIdle(ms: number) { glowIdleMs = ms; if (glowOn) armIdle(ms); },
         tour: {
           /** 지금 탭(청사진)과 탭 이름 */
-          tab: () => ({ i: bpTab, tabs: curTabs(), drawn: bpArt?.tab ?? null }),
+          tab: () => ({ i: bpTab, tabs: curTabs(), drawn: bpArt?.tab ?? null, tex: texTab, saved: savedTab() }),
           setTab(i: number) { if (tour?.kind === 'blueprint' && state === 'read') setTab(tour, i); }, // 탭 바와 같은 경로
           kind: () => tour?.kind ?? null,
           setGlideSlow(k: number) { glideSlow = k; },
