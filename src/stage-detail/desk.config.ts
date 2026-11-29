@@ -176,8 +176,9 @@ export const DESK = {
     // 클램프: 띠가 시트 밖(책상)을 보지 않게, 기울기(1°) 여유 edgePx. glide: 시트 전체로 돌아가는 시간 = clamp(minMs, maxMs, 화면 이동 px × msPerPx)
     // 결과 종이 읽기(scene3d paperMetrics): 3D 종이만 본다. 카메라는 A4 한 장이 통째로 들어오는 탑뷰에 고정, 화면 여백(px)은 좌우 marginX(세로 화면 mobileMarginX), 위아래 marginY.
     // 종이 오른쪽 끝이 오른쪽 위 "책상으로" 버튼 칸(화면 오른쪽에서 closeW px)에 걸리는 좁은 화면은 위아래 marginYClose(버튼 아래 끝 92px + 8, 아래 한 줄 알약 60px보다 크다).
-    // 글자 = 종이 투영 높이 × fontPerPx(1440×900에서 약 18px), 최소 minFontPx. elevDeg: 기울기(키스톤)가 거의 없게
-    paperTour: { elevDeg: 89.9, marginX: 48, marginY: 24, marginYClose: 100, closeW: 158, mobileMarginX: 12, fontPerPx: 18 / 852, minFontPx: 13 },
+    // 글자 = 종이 투영 높이 × fontPerPx(1440×900에서 약 18px), 최소 minFontPx. elevDeg: 기울기(키스톤)가 거의 없게.
+    // 끌어서 이동·줌은 청사진과 같은 코드(tour의 zoomFollow·inertiaMs·glide·edgePx). maxZoom: 줌 상한(전체 보기 대비, 질감 해상도가 모자라면 더 낮다: scene3d paperZoomMax)
+    paperTour: { elevDeg: 89.9, maxZoom: 2.5, marginX: 48, marginY: 24, marginYClose: 100, closeW: 158, mobileMarginX: 12, fontPerPx: 18 / 852, minFontPx: 13 },
     // 유도 빛(scene3d, detail.css .desk-glow): 선택 화면에서 종이·청사진 가장자리 맥동. 처음 pulses번(주기 periodMs) → 멈춤(쉬는 밝기 0),
     // 읽기·전환에서 돌아오면 1번, 입력이 idleMs 동안 없으면 약하게 idlePulses번. 판은 투영 사각형 + padPx. 밝기(최고·hover·reduced 정적)는 detail.css
     glow: { pulses: 3, periodMs: 2400, idleMs: 15000, idlePulses: 2, padPx: 24 },

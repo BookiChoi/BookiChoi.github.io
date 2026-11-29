@@ -244,14 +244,14 @@ export async function createDesk3d(root: HTMLElement) {
   /** 청사진 보기 상태: 카메라 목표점(x, z, 상판 위)과 거리. 입력은 goal만 바꾸고 프레임이 view를 따라가게 한다 */
   interface View { x: number; z: number; dist: number }
   /**
-   * kind: 어느 시트의 읽기인지(청사진 = 탭 + 끌어서 이동·줌, 종이 = 카메라 고정 + 쪽 넘김).
-   * track: 입력 칸(종이 = 쪽 넘김 입력 면, 청사진 = 조작 면, 탭 패널). poses: [시트 전체 포즈](열 때·탭 바꿀 때·0 키의 목적지). btns: 탭 바 버튼. at: 종이의 고정 포즈.
+   * kind: 어느 시트의 읽기인지(청사진 = 탭 + 끌어서 이동·줌, 종이 = 쪽 넘김 + 끌어서 이동·줌).
+   * track: 입력 칸(종이 = 쪽 넘김 입력 면, 청사진 = 조작 면, 탭 패널). poses: [시트 전체 포즈](열 때·탭 바꿀 때·0 키의 목적지). btns: 탭 바 버튼.
    * band: 버튼이 가리지 않는 화면 띠(px). zoom: 거리 범위(near = 글자 상한, far = 시트 전체). base: SVG 판을 마지막으로 실제 크기로 맞춘 사각형(움직이는 동안은 transform만).
    * vel: 터치 드래그를 놓은 뒤 관성(px/ms)
    */
   interface Tour {
     kind: SheetId; poses: Pose[]; ppm: number; track: HTMLElement; sheet: HTMLElement; nav: HTMLElement; btns: HTMLButtonElement[];
-    at?: () => Pose; glide: Glide | null;
+    glide: Glide | null;
     view: View; goal: View; band: { x0: number; y0: number; bw: number; bh: number }; zoom: { near: number; far: number };
     base: { l: number; t: number; w: number; h: number } | null; vel: [number, number] | null; hint: HTMLElement | null;
   }
@@ -307,12 +307,13 @@ export async function createDesk3d(root: HTMLElement) {
     const ox = (x0 + bw / 2 - w / 2) * wpp; // 띠 가운데가 화면 가운데에서 떨어진 월드 거리
     const oz = (y0 + bh / 2 - h / 2) * wpp;
     const lim = (c: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, c)));
-    const sz = C.sheets.blueprint.d;
-    const bx = lim(v.x + ox, BS.cx - BS.w / 2 + (bw / 2) * wpp + m, BS.cx + BS.w / 2 - (bw / 2) * wpp - m);
+    const S = sheetLayout()[t.kind]; // 청사진·종이 공통(시트 종류만 다르다)
+    const sz = S.d;
+    const bx = lim(v.x + ox, S.cx - S.w / 2 + (bw / 2) * wpp + m, S.cx + S.w / 2 - (bw / 2) * wpp - m);
     const bz = lim(v.z + oz, -sz / 2 + (bh / 2) * wpp + m, sz / 2 - (bh / 2) * wpp - m);
     return { x: bx - ox, z: bz - oz, dist };
   };
-  const viewPose = (v: View): Pose => ({ target: [v.x, C.table.height, v.z], elev: (R.elevDeg * Math.PI) / 180, azim: 0, dist: v.dist });
+  const viewPose = (v: View, kind: SheetId = 'blueprint'): Pose => ({ target: [v.x, C.table.height, v.z], elev: ((kind === 'paper' ? PT.elevDeg : R.elevDeg) * Math.PI) / 180, azim: 0, dist: v.dist });
   const toView = (p: Pose): View => ({ x: p.target[0], z: p.target[2], dist: p.dist });
   /**
    * 화면 크기에 따른 값(dialog가 열린 뒤): 탭 바가 가리지 않는 띠(가로 화면 = 왼쪽 탭 바 오른쪽, 세로 화면 = 위 portraitTopPx와 아래 탭 바 사이),
@@ -343,7 +344,7 @@ export async function createDesk3d(root: HTMLElement) {
   /** 시트 전체 보기(띠 가운데에 시트 가운데) */
   const wholeView = (t: Tour): View => {
     const wpp = wppAt(t.zoom.far);
-    return clampView(t, { x: BS.cx - (t.band.x0 + t.band.bw / 2 - view.clientWidth / 2) * wpp, z: -(t.band.y0 + t.band.bh / 2 - view.clientHeight / 2) * wpp, dist: t.zoom.far });
+    return clampView(t, { x: sheetLayout()[t.kind].cx - (t.band.x0 + t.band.bw / 2 - view.clientWidth / 2) * wpp, z: -(t.band.y0 + t.band.bh / 2 - view.clientHeight / 2) * wpp, dist: t.zoom.far });
   };
   /**
    * 읽기 종이(dialog가 열린 뒤, 데스크톱·모바일·reduced 공통): 카메라는 한 포즈에 고정하고 HTML 종이만 일반 페이지처럼 스크롤한다(3D 종이는 A4 그대로, 렌더 없음).
@@ -370,20 +371,53 @@ export async function createDesk3d(root: HTMLElement) {
     const sheetH = Math.max(...ys) - top;
     return { ppm: h / (2 * p0.dist * Math.tan((C.camera.fov * Math.PI) / 360)), p0, left: Math.min(...xs), top, width: Math.max(...xs) - Math.min(...xs), sheetH, pf: Math.max(PT.minFontPx, sheetH * PT.fontPerPx) };
   };
+  /** 종이 줌 상한(전체 보기 대비 배율): 화면 1 px에 질감이 0.5 px보다 성기면 뚜렷이 흐려진다 → 2 × 질감 폭 ÷ (종이 화면 폭 × 렌더 DPR), 최대 maxZoom */
+  const paperZoomMax = (paperPx: number) => {
+    const P = C.sheets.paper;
+    const texW = (C.sheets.paperTex[mobile ? 'mobile' : 'desktop'] * P.w) / P.d;
+    return Math.max(1, Math.min(PT.maxZoom, (2 * texW) / (paperPx * renderer!.getPixelRatio())));
+  };
+  /** 종이의 보기 범위: far = A4 통째(읽기 자세), near = 줌 상한. 띠는 화면 전체(종이가 화면보다 작은 축은 가운데에 묶인다 → 전체 보기에서는 끌어도 움직이지 않는다) */
   const paperGeom = (t: Tour) => {
-    const { ppm, p0, left } = paperMetrics();
+    const { ppm, p0, left, width } = paperMetrics();
     t.ppm = ppm;
     dialog!.classList.toggle('pp-bottom', left < PG.navMinPx); // 종이 왼쪽 여백이 좁으면(세로 화면 포함) 쪽 이동 알약을 아래 한 줄로
-    t.at = () => p0;
     t.poses = [p0];
+    t.band = { x0: 0, y0: 0, bw: view.clientWidth, bh: view.clientHeight };
+    t.zoom = { far: p0.dist, near: p0.dist / paperZoomMax(width) };
+    if (Number.isNaN(t.view.dist)) t.view = t.goal = toView(p0); // 처음 열 때: 전체 보기
+    t.view = clampView(t, t.view);
+    t.goal = clampView(t, t.goal);
     placeLinks(!pageAnim);
   };
+  /** 확대 상태인지(목표 기준): 전체 보기가 아니면 휠·스와이프·Space는 쪽을 넘기지 않고 이동한다 */
+  const zoomed = (t: Tour) => t.goal.dist < t.zoom.far * 0.999;
+  /** 쪽 위 링크 묶음을 지금 포즈에 맞춘다(탑뷰 근사): 링크는 전체 보기 자리에 놓여 있고(placeLinks) 묶음에 이동 + 배율만 준다. 입력 면의 커서 표시(확대 상태 = grab)도 */
+  const followPaper = (t: Tour, p: Pose) => {
+    if (!pp) return;
+    const up = sheetCorners('paper')[0][1] - C.table.height; // 종이 윗면은 목표점(상판)보다 묶음 두께만큼 카메라에 가깝다: 배율을 종이 면 기준으로(안 그러면 최대 확대에서 1%쯤 어긋난다)
+    const s = (t.zoom.far - up) / (p.dist - up);
+    const wpp = wppAt(p.dist - up);
+    const whole = s > 0.9995 && Math.abs(p.target[0] - t.poses[0].target[0]) < wpp * 0.05 && Math.abs(p.target[2]) < wpp * 0.05;
+    pp.links.style.transform = whole ? '' : `translate(${(view.clientWidth / 2) * (1 - s) + (t.poses[0].target[0] - p.target[0]) / wpp}px, ${(view.clientHeight / 2) * (1 - s) - p.target[2] / wpp}px) scale(${s})`;
+    t.track.classList.toggle('is-zoom', zoomed(t));
+  };
+  /** 화면 점(뷰 px) → 종이 배치 단위(읽기 화면 CSS px, 쪽의 영역과 같은 좌표. 탑뷰 근사): 영역 히트 테스트용 */
+  const toPaperUnits = (t: Tour, sx: number, sy: number): [number, number] => {
+    const p = tourPose(t, performance.now());
+    const m = paperMetrics();
+    const up = sheetCorners('paper')[0][1] - C.table.height;
+    const s = (t.zoom.far - up) / (p.dist - up);
+    const wpp = wppAt(p.dist - up);
+    const x0 = (sx - (view.clientWidth / 2) * (1 - s) - (t.poses[0].target[0] - p.target[0]) / wpp) / s; // followPaper의 역변환
+    const y0 = (sy - (view.clientHeight / 2) * (1 - s) + p.target[2] / wpp) / s;
+    return [x0 - m.left, y0 - m.top];
+  };
   const tourGeom = (t: Tour) => (t.kind === 'blueprint' ? blueprintGeom(t) : paperGeom(t));
-  /** 지금 화면의 읽기 포즈: 종이 = 고정, 청사진 = 진행 중인 glide 또는 보기 상태 */
+  /** 지금 화면의 읽기 포즈: 진행 중인 glide 또는 보기 상태 */
   const tourPose = (t: Tour, now: number): Pose => {
-    if (t.at) return t.at();
     const g = t.glide;
-    if (!g) return viewPose(t.view);
+    if (!g) return viewPose(t.view, t.kind);
     return lerpPose(g.from, g.to(), EASE.inOutCubic(Math.min(1, Math.max(0, (now - g.t0) / (g.ms * glideSlow))))); // rAF 시각이 t0보다 앞설 수 있어 0 아래로 자른다(reduced 1 ms에서 외삽되지 않게)
   };
   let glideSlow = 1; // ?debug 캡처용: 버튼 이동을 이 배수만큼 느리게
@@ -400,7 +434,7 @@ export async function createDesk3d(root: HTMLElement) {
     const target = clampView(t, to);
     const px = Math.hypot(target.x - from.target[0], target.z - from.target[2]) / wppAt(Math.min(target.dist, from.dist)) + Math.abs(Math.log(target.dist / from.dist)) * 400;
     const G = TT.glide;
-    t.glide = { from, to: () => viewPose(target), t0: now, ms: reduced ? 1 : Math.min(G.maxMs, Math.max(G.minMs, px * G.msPerPx)) };
+    t.glide = { from, to: () => viewPose(target, t.kind), t0: now, ms: reduced ? 1 : Math.min(G.maxMs, Math.max(G.minMs, px * G.msPerPx)) };
     t.view = t.goal = target;
     t.vel = null;
     wake();
@@ -503,8 +537,9 @@ export async function createDesk3d(root: HTMLElement) {
     return e.deltaMode !== 0 || (e.deltaX === 0 && legacy !== undefined && legacy !== 0 && Math.abs(legacy) % 120 === 0 && Math.abs(e.deltaY) >= 50);
   };
   /**
-   * 청사진 조작 면: 드래그(마우스·한 손가락, 터치는 놓으면 관성)·두 손가락 핀치(포인터 2개)·wheel(마우스 휠·ctrl·핀치 = 줌, 트랙패드 = 이동)·
-   * Safari gesture(핀치 줌)·클릭/탭(시트에 그린 탭)·키(방향키 이동, + − 줌, 0 전체). 탭 이동 키는 탭 바(role=tablist)
+   * 조작 면(청사진·종이 공통): 드래그(마우스·한 손가락, 터치는 놓으면 관성)·두 손가락 핀치(포인터 2개)·wheel(마우스 휠·ctrl·핀치 = 줌, 트랙패드 = 이동)·
+   * Safari gesture(핀치 줌)·클릭/탭(시트에 그린 탭)·키(방향키 이동, + − 줌, 0 전체). 탭 이동 키는 탭 바(role=tablist).
+   * 종이는 다른 점만: wheel은 ctrl·핀치만 줌이고 나머지는 확대 상태면 이동, 전체 보기면 쪽 넘김(pageWheel). 링크 위에서 누르면 끌지 않는다(클릭이 링크로 가게). 키는 dialog 쪽(쪽 넘김과 함께)
    */
   const bindPan = (pan: HTMLElement) => {
     const pts = new Map<number, { x: number; y: number }>();
@@ -515,13 +550,13 @@ export async function createDesk3d(root: HTMLElement) {
     const mid = () => { const a = [...pts.values()]; return { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2, span: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; };
     /** 시트에 그린 탭을 누르면 그 탭으로(HTML 탭 바와 같은 setTab) */
     const hitTab = (sx: number, sy: number) => {
-      if (!tour || !bpArt) return;
+      if (!tour || !bpArt || tour.kind !== 'blueprint') return;
       const [u, v] = toSheetUnits(tour, sx, sy);
       const i = bpArt.tabs.findIndex(({ rect: r }) => u >= r.x && u <= r.x + r.w && v >= r.y && v <= r.y + r.h);
       if (i >= 0 && i !== bpTab) setTab(tour, i);
     };
     pan.addEventListener('pointerdown', (e) => {
-      if (!tour || state !== 'read' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (!tour || state !== 'read' || (e.pointerType === 'mouse' && e.button !== 0) || (e.target as Element).closest?.('a')) return;
       hintSeen(tour);
       pan.setPointerCapture(e.pointerId);
       const p = local(e);
@@ -535,7 +570,7 @@ export async function createDesk3d(root: HTMLElement) {
     });
     /** 커서 표시만: 시트 위 = grab, 시트에 그린 탭 위 = pointer, 시트 밖 = 기본(detail.css). 마우스 pointermove에서 클래스만 바꾼다(렌더 없음) */
     const hover = (sx: number, sy: number) => {
-      if (!tour) return;
+      if (!tour || tour.kind !== 'blueprint') return;
       const [u, v] = toSheetUnits(tour, sx, sy);
       const inR = (r: { x: number; y: number; w: number; h: number }) => u >= r.x && u <= r.x + r.w && v >= r.y && v <= r.y + r.h;
       pan.classList.toggle('on-sheet', inR({ x: 0, y: 0, w: BP_U, h: BP_H }));
@@ -579,6 +614,7 @@ export async function createDesk3d(root: HTMLElement) {
       const p = local(e);
       const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * view.clientHeight : e.deltaY;
       if (e.ctrlKey) zoomAt(tour, Math.exp(dy * 0.01), p.x, p.y, false); // 트랙패드 핀치(Chrome·Firefox), ctrl + 휠
+      else if (tour.kind === 'paper') { if (zoomed(tour)) panBy(tour, -e.deltaX, -dy); else pageWheel(e, dy); }
       else if (isMouseWheel(e)) zoomAt(tour, Math.exp(dy * 0.0015), p.x, p.y, true);
       else panBy(tour, -e.deltaX, -dy);
     }, { passive: false });
@@ -594,7 +630,7 @@ export async function createDesk3d(root: HTMLElement) {
       zoomAt(tour, 1 / ge.scale, p.x, p.y, false);
     });
     pan.addEventListener('keydown', (e) => {
-      if (!tour || state !== 'read' || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (!tour || tour.kind !== 'blueprint' || state !== 'read' || e.altKey || e.metaKey || e.ctrlKey) return;
       const w = view.clientWidth;
       const h = view.clientHeight;
       const step = 0.15;
@@ -626,7 +662,8 @@ export async function createDesk3d(root: HTMLElement) {
       track.className = 'pp-track';
       track.setAttribute('aria-label', root.querySelector('h1')?.textContent?.trim() ?? '');
       track.append(sheet);
-      bindPageInput(track);
+      bindPan(track);
+      bindSwipe(track);
     } else {
       track.className = 'bp-pan';
       track.id = 'bp-pan';
@@ -713,6 +750,7 @@ export async function createDesk3d(root: HTMLElement) {
       const a = document.createElement('a');
       a.href = r.href;
       if (a.origin !== location.origin) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      a.draggable = false;
       Object.assign(a.style, { left: `${m.left + r.x}px`, top: `${m.top + r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
       if (head && head.href === a.href) { // 앞 줄에서 이어지는 같은 링크
         const was = head.getAttribute('aria-label') ?? '';
@@ -753,6 +791,7 @@ export async function createDesk3d(root: HTMLElement) {
     const n = paperPages().book.pages.length;
     const to = ((dest % n) + n) % n;
     if (to === ppPage) return;
+    if (zoomed(t)) glideTo(t, toView(t.poses[0])); // 쪽이 바뀌면 전체 보기로(reduced는 바로)
     const d = (to - ppPage + n) % n;
     if (reduced || (d !== 1 && d !== n - 1)) {
       showFace(to); // 즉시 교체: 맨 위 질감에 바로
@@ -761,7 +800,7 @@ export async function createDesk3d(root: HTMLElement) {
       return;
     }
     // 맨 위 종이가 가는 곳: 카메라 쪽으로 lift만큼 들리고(세로 화면은 파일꽂이 위로), 그 높이의 시야에서 아래 끝이 화면 위를 벗어날 때까지 뒤로
-    const p0 = t.at!();
+    const p0 = t.poses[0];
     const cam = camPos(p0);
     const H = cam[1] - sheetCorners('paper')[0][1];
     const lift = Math.min(PG.liftMax, PG.liftFrac * H);
@@ -776,56 +815,54 @@ export async function createDesk3d(root: HTMLElement) {
     wake();
   };
   /**
-   * 쪽 넘김 입력(휠·터치). 제스처 하나 = 한 쪽: 읽기 면은 스크롤하지 않고, 같은 방향 deltaY를 모아 wheelThreshold를 넘으면 넘긴 뒤 연출 + lockMs 동안 잠근다.
+   * 쪽 넘김 휠(전체 보기에서만 온다, bindPan의 wheel이 부른다). 제스처 하나 = 한 쪽: 같은 방향 deltaY를 모아 wheelThreshold를 넘으면 넘긴 뒤 연출 + lockMs 동안 잠근다.
    * 새 제스처 = (1) 마지막 wheel 뒤 gestureGapMs 넘게 조용했다가 온 첫 이벤트, 또는 (2) 트랙패드 관성 꼬리 안에서 다시 민 것: |deltaY|가 이 제스처의 최소값보다
    * 뚜렷이 커진 이벤트(surgeRatio·surgeMinPx. 관성은 줄어들기만 한다). 한 쪽 넘긴 제스처의 남은 꼬리(관성)는 새 제스처가 올 때까지 넘기지 않는다.
-   * deltaY가 0이거나 가로가 더 큰 이벤트, 핀치(ctrl)는 건너뛴다(누적은 그대로). 터치: 세로 스와이프(swipePx 이상, 세로가 우세) = 한 쪽(위로 밀면 다음)
+   * deltaY가 0이거나 가로가 더 큰 이벤트는 건너뛴다(누적은 그대로)
    */
-  const bindPageInput = (track: HTMLElement) => {
+  const pageWheel = (e: WheelEvent, dy: number) => {
     const W = wheelNav;
-    track.addEventListener('wheel', (e) => {
-      if (tour?.track !== track) return;
-      e.preventDefault();
-      const now = e.timeStamp;
-      const gap = now - W.last;
-      W.last = now;
-      const lock = pageAnim ? 'anim' : state !== 'read' ? 'state' : now < W.lockUntil ? 'lock' : '';
-      const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * view.clientHeight : e.deltaY;
-      const ady = Math.abs(dy);
-      const vertical = !e.ctrlKey && ady > 0 && Math.abs(e.deltaX) <= ady;
-      const fresh = gap > PG.gestureGapMs;
-      const surge = !fresh && vertical && ady >= PG.surgeMinPx && ady >= W.min * PG.surgeRatio;
-      if (fresh || surge) { W.acc = 0; W.min = Infinity; if (!lock) W.done = false; }
-      if (vertical) W.min = Math.min(W.min, Math.max(1, ady));
-      let did: string;
-      if (lock) { W.acc = 0; did = 'locked'; } // 넘기는 중·직후의 휠은 버린다
-      else if (W.done) did = 'tail'; // 이미 한 쪽 넘긴 제스처의 남은 관성
-      else if (!vertical) did = 'ignore-axis';
+    const now = e.timeStamp;
+    const gap = now - W.last;
+    W.last = now;
+    const lock = pageAnim ? 'anim' : now < W.lockUntil ? 'lock' : '';
+    const ady = Math.abs(dy);
+    const vertical = ady > 0 && Math.abs(e.deltaX) <= ady;
+    const fresh = gap > PG.gestureGapMs;
+    const surge = !fresh && vertical && ady >= PG.surgeMinPx && ady >= W.min * PG.surgeRatio;
+    if (fresh || surge) { W.acc = 0; W.min = Infinity; if (!lock) W.done = false; }
+    if (vertical) W.min = Math.min(W.min, Math.max(1, ady));
+    let did: string;
+    if (lock) { W.acc = 0; did = 'locked'; } // 넘기는 중·직후의 휠은 버린다
+    else if (W.done) did = 'tail'; // 이미 한 쪽 넘긴 제스처의 남은 관성
+    else if (!vertical) did = 'ignore-axis';
+    else {
+      if (W.acc * dy < 0) W.acc = 0; // 방향이 바뀌면 처음부터
+      W.acc += dy;
+      if (Math.abs(W.acc) < PG.wheelThreshold) did = 'accumulate';
       else {
-        if (W.acc * dy < 0) W.acc = 0; // 방향이 바뀌면 처음부터
-        W.acc += dy;
-        if (Math.abs(W.acc) < PG.wheelThreshold) did = 'accumulate';
-        else {
-          did = 'flip';
-          W.acc = 0;
-          W.done = true; // 한 제스처에 한 쪽
-          W.lockUntil = now + (reduced ? 0 : PG.slideMs) + PG.lockMs;
-          goPage(ppPage + (dy > 0 ? 1 : -1));
-        }
+        did = 'flip';
+        W.acc = 0;
+        W.done = true; // 한 제스처에 한 쪽
+        W.lockUntil = now + (reduced ? 0 : PG.slideMs) + PG.lockMs;
+        goPage(ppPage + (dy > 0 ? 1 : -1));
       }
-      if (wheelLog) {
-        wheelLog.push({ t: Math.round(now), gap: Math.round(gap), dy: +dy.toFixed(2), dx: +e.deltaX.toFixed(2), mode: e.deltaMode, fresh, surge, min: W.min === Infinity ? null : +W.min.toFixed(2), acc: +W.acc.toFixed(1), lock, did, page: ppPage + 1 });
-        if (wheelLog.length > 60) wheelLog.shift();
-      }
-    }, { passive: false });
+    }
+    if (wheelLog) {
+      wheelLog.push({ t: Math.round(now), gap: Math.round(gap), dy: +dy.toFixed(2), dx: +e.deltaX.toFixed(2), mode: e.deltaMode, fresh, surge, min: W.min === Infinity ? null : +W.min.toFixed(2), acc: +W.acc.toFixed(1), lock, did, page: ppPage + 1 });
+      if (wheelLog.length > 60) wheelLog.shift();
+    }
+  };
+  /** 터치 쪽 넘김: 전체 보기에서 한 손가락 세로 스와이프(swipePx 이상, 세로가 우세) = 한 쪽(위로 밀면 다음). 두 손가락(핀치)이 끼었거나 확대 상태면 넘기지 않는다 */
+  const bindSwipe = (track: HTMLElement) => {
     let sw: { id: number; x: number; y: number } | null = null;
-    track.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && e.isPrimary) sw = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+    track.addEventListener('pointerdown', (e) => { sw = e.pointerType !== 'mouse' && e.isPrimary && tour && !zoomed(tour) ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
     track.addEventListener('pointerup', (e) => {
       if (sw?.id !== e.pointerId) return;
       const dx = e.clientX - sw.x;
       const dy = e.clientY - sw.y;
       sw = null;
-      if (Math.abs(dy) >= PG.swipePx && Math.abs(dy) > Math.abs(dx)) goPage(ppPage + (dy < 0 ? 1 : -1));
+      if (tour && !zoomed(tour) && Math.abs(dy) >= PG.swipePx && Math.abs(dy) > Math.abs(dx)) goPage(ppPage + (dy < 0 ? 1 : -1));
     });
     track.addEventListener('pointercancel', () => { sw = null; });
   };
@@ -1199,13 +1236,14 @@ export async function createDesk3d(root: HTMLElement) {
       desk!.paper.slide(a.lift * EASE.outCubic(Math.min(1, e / 0.35)), a.back * EASE.inOutCubic(Math.max(0, (e - 0.15) / 0.85)), EASE.inOutCubic(e));
       if (u >= 1 && pageHold === null) endPageAnim();
     }
-    if (tour?.kind === 'blueprint' && state === 'read' && stepView(tour, dt)) busy = true; // 청사진: 보기 상태가 목표를 따라감·관성·glide 중
+    if (tour && state === 'read' && stepView(tour, dt)) busy = true; // 보기 상태가 목표를 따라감·관성·glide 중
 
     const p = pose(now);
     lastPose = p;
     if (tour && (state === 'read' || state === 'toSelect')) {
       if (tour.glide && now - tour.glide.t0 >= tour.glide.ms * glideSlow) tour.glide = null; // 끝: 보기 상태 = 목표 포즈라 잔여 움직임 없음
       placeSheet(tour, p, !busy); // 쉬는 프레임에만 SVG를 실제 크기로(움직이는 동안은 transform)
+      if (tour.kind === 'paper') followPaper(tour, p);
     }
     if (desk!.room.tick(now)) busy = true; // 창밖 크로스페이드 중
     if (tween && now - tween.t0 >= tween.ms) { const done = tween.done; tween = null; done(); }
@@ -1301,15 +1339,24 @@ export async function createDesk3d(root: HTMLElement) {
     on(document, 'keydown', (e: KeyboardEvent) => { if (dialog.open && e.key === 'Escape') { e.preventDefault(); closeRead(); } }, { capture: true });
     on(dialog, 'cancel', (e: Event) => { e.preventDefault(); closeRead(); });
     on(dialog, 'close', reconcileClosed);
-    // 결과 종이: Space·PageDown·→·↓ = 다음 쪽, Shift+Space·PageUp·←·↑ = 이전 쪽(키 반복과 넘기는 중은 무시, 버튼 위 Space는 버튼이 받는다)
+    // 결과 종이 키. 전체 보기: Space·PageDown·→·↓ = 다음 쪽, Shift+Space·PageUp·←·↑ = 이전 쪽(키 반복과 넘기는 중은 무시, 버튼 위 Space는 버튼이 받는다).
+    // 확대 상태: 방향키 = 이동(화면의 15%), Space·PageDown·PageUp은 넘기지 않는다. + − = 1.25배 줌(화면 가운데 기준), 0 = 전체 보기
     on(dialog, 'keydown', (e: KeyboardEvent) => {
-      if (tour?.kind !== 'paper' || state !== 'read' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
+      const t = tour;
+      if (t?.kind !== 'paper' || state !== 'read' || e.altKey || e.metaKey || e.ctrlKey) return;
       const k = e.key;
+      if ((e.target as Element | null)?.closest?.(`input, textarea, select, [contenteditable]${k === ' ' ? ', button' : ''}`)) return;
+      const w = view.clientWidth;
+      const h = view.clientHeight;
       const next = k === 'PageDown' || ((k === 'ArrowRight' || k === 'ArrowDown' || k === ' ') && !e.shiftKey);
       const back = k === 'PageUp' || ((k === 'ArrowLeft' || k === 'ArrowUp') && !e.shiftKey) || (k === ' ' && e.shiftKey);
-      if ((!next && !back) || (e.target as Element | null)?.closest?.(`input, textarea, select, [contenteditable]${k === ' ' ? ', button' : ''}`)) return;
+      if (k === '+' || k === '=') zoomAt(t, 1 / 1.25, w / 2, h / 2, true);
+      else if (k === '-' || k === '_') zoomAt(t, 1.25, w / 2, h / 2, true);
+      else if (k === '0') glideTo(t, toView(t.poses[0]));
+      else if (!next && !back) return;
+      else if (zoomed(t)) { if (k.startsWith('Arrow')) panBy(t, k === 'ArrowLeft' ? w * 0.15 : k === 'ArrowRight' ? -w * 0.15 : 0, k === 'ArrowUp' ? h * 0.15 : k === 'ArrowDown' ? -h * 0.15 : 0); }
+      else if (!e.repeat) goPage(ppPage + (next ? 1 : -1));
       e.preventDefault();
-      goPage(ppPage + (next ? 1 : -1));
     });
   }
   // 키보드: 숨긴 nav(다른 프로젝트 링크)에 포커스가 오면 그 폴더를 띄우고 라벨. nav는 전환으로 바뀌므로 .desk에 위임한다
@@ -1395,7 +1442,10 @@ export async function createDesk3d(root: HTMLElement) {
           /** 쪽 i를 질감과 같은 방식으로 그린 PNG(data URL) */
           pagePng: (i: number) => { const a = paperPages(); const cs = getComputedStyle(root.querySelector('.detail') ?? root); const v = (name: string) => cs.getPropertyValue(name).trim(); return desk!.sheetPreview('paper', (x, w) => drawPaperPage(x, w, a.book.pages[i], a.w, { ink: v('--paper-ink'), ink2: v('--paper-ink-2'), line: v('--paper-rule'), grid: '', gridMajor: '', bg: v('--paper-bg') }, root.querySelector<HTMLCanvasElement>('.desk-paper canvas.project-cover'))).toDataURL('image/png'); },
           /** 종이 4모서리의 화면 좌표(지금 읽기 포즈로 투영): 링크 자리 오차 확인용 */
-          corners: () => { const m = paperMetrics(); const w = view.clientWidth; const h = view.clientHeight; return sheetCorners('paper').map((q) => { const n = project(m.p0, w / h, q)!; return [((n[0] + 1) / 2) * w, ((1 - n[1]) / 2) * h]; }); },
+          corners: () => { const p = lastPose ?? paperMetrics().p0; const w = view.clientWidth; const h = view.clientHeight; return sheetCorners('paper').map((q) => { const n = project(p, w / h, q)!; return [((n[0] + 1) / 2) * w, ((1 - n[1]) / 2) * h]; }); },
+          /** 화면 점 → 종이 배치 단위, 확대 상태인지 */
+          toPaper: (sx: number, sy: number) => tour?.kind === 'paper' ? toPaperUnits(tour, sx, sy) : null,
+          zoomed: () => !!tour && zoomed(tour),
           setPage(i: number) { goPage(i); },
           holdPage(u: number | null) { pageHold = u; wake(); },
           setGlideSlow(k: number) { glideSlow = k; },
@@ -1403,7 +1453,7 @@ export async function createDesk3d(root: HTMLElement) {
           pose: () => lastPose && { x: lastPose.target[0], z: lastPose.target[2], dist: lastPose.dist },
           info: () => tour && { glide: !!tour.glide, glideMs: tour.glide?.ms ?? null, ppm: tour.ppm, poses: tour.poses.map((p) => [p.target[0], p.target[2], p.dist]), view: tour.view, goal: tour.goal, zoom: tour.zoom, band: tour.band, vel: tour.vel, hint: tour.hint ? !tour.hint.classList.contains('is-off') : null, viewH: view.clientHeight },
           /** 보기 상태를 바로 이 값으로(범위 안으로 클램프) */
-          setView(v: { x: number; z: number; dist: number }) { if (tour?.kind === 'blueprint') { tour.glide = null; tour.view = tour.goal = clampView(tour, v); wake(); } },
+          setView(v: { x: number; z: number; dist: number }) { if (tour) { tour.glide = null; tour.view = tour.goal = clampView(tour, v); wake(); } },
         },
         overlayError() {
           if (!dialog?.open || !readId) return null;

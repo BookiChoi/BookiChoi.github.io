@@ -287,7 +287,7 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 @media (max-width: 600px) { .desk-3d .detail-foot { right: 0.5rem; gap: 0; padding: 0.1rem 0.2rem; font-size: 11px; } .desk-3d .detail-foot a { padding: 0.35rem 0.35rem; } }
 /* 다른 프로젝트 링크(3D 파일꽂이와 같은 목적지): 3D 모드에서만 쓰고 시각적으로 숨긴다. 키보드 포커스가 오면 왼쪽 아래 작은 패널로 보인다 */
 .desk-others { display: none; }
-.desk-3d .desk-others { display: flex; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.desk-3d .desk-others { display: flex; position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .desk-3d .desk-others:focus-within {
   left: 1rem;
   bottom: 1rem;
@@ -306,7 +306,7 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-3d .desk-others a:focus-visible { color: var(--text); }
 /* 종이·설계도 고르기 버튼(3D 모드에서만): 시각적으로 숨기고 키보드 포커스가 오면 왼쪽 아래 칩으로 */
 .desk-picks { display: none; }
-.desk-3d .desk-picks { display: flex; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.desk-3d .desk-picks { display: flex; position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .desk-3d .desk-picks:has(:focus-visible) {
   left: 1rem;
   bottom: 1rem;
@@ -406,13 +406,16 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-read.pp-bottom .pp-nav { left: 50%; top: auto; bottom: 0.5rem; transform: translateX(-50%); flex-direction: row; }
 .desk-read.pp-bottom .pp-count { padding: 0 0.6rem; }
 /* 프로젝트 전환 알림(aria-live): 항상 시각적으로 숨김 */
-.desk-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.desk-live { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* 읽기 오버레이(scene3d.ts): dialog가 뷰 전체를 덮는다. 청사진 판(.bp-sheet)은 투영 사각형에 맞추고(움직이는 동안은 transform만), 클릭은 받지 않는다 */
 .desk-read.is-tour .bp-sheet { position: absolute; pointer-events: none; transform-origin: 0 0; }
 /* 종이 입력 면(scene3d bindPageInput): 투명, 스크롤 없음. 휠·스와이프·키는 쪽 넘김이라 브라우저 스크롤·확대·당김을 막는다 */
 .pp-track { position: absolute; inset: 0; touch-action: none; overscroll-behavior: none; }
 /* 쪽 위 링크(scene3d placeLinks): 질감에 그려진 링크 글 자리에 놓는 투명 <a>. 보이는 것은 포커스 테두리뿐 */
+.pp-links { transform-origin: 0 0; } /* 확대·이동은 묶음의 transform으로 따라간다(scene3d followPaper) */
 .pp-links a { position: absolute; border-radius: 2px; }
+.pp-track.is-zoom { cursor: grab; }
+.pp-track.is-zoom.is-grab { cursor: grabbing; }
 .pp-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* 청사진 조작 면(bindPan): 끌어서 이동·핀치 줌. 브라우저 확대·스크롤을 막는다(touch-action: none). 버튼 줄·닫기는 이 면 위에 있어 그대로 눌린다 */
 /* 커서: 시트 밖 책상 = 기본, 시트 위 = grab, 시트에 그린 탭 위 = pointer(scene3d bindPan hover가 클래스만 바꾼다), 끄는 중 = grabbing */
