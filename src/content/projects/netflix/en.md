@@ -1,6 +1,8 @@
 ---
 title: "Do Netflix Genres Follow the Calendar?"
 summary: "Do genre groups take turns gaining and losing Netflix viewing hours by half-year? I set the rule before the analysis. No tested group passed."
+company: "Netflix"
+dataset: "Netflix What We Watched reports (H1 2023 – H1 2026); IMDb Non-Commercial Datasets (genre labels only)"
 coverHue: 210
 order: 1
 status: planned
