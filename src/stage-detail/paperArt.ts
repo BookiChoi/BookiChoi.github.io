@@ -1,13 +1,16 @@
-// 책상 위 결과 종이 질감(보이기용 공용 플레이스홀더, 읽히는 크기 아님): 프로젝트 제목, 종이에 나오는 챕터(01·07·08) 제목,
-// 본문 자리는 회색 줄, 07 아래 그래프 자리는 숫자·축·범례 없는 추상 막대. 결과처럼 읽힐 숫자나 문구는 그리지 않는다.
-// 글은 페이지 DOM(h1, 챕터 h2)에서 그대로 가져온다. 본문이 TODO뿐인 챕터는 짧은 줄 하나만
+// 책상 위 결과 종이 묶음의 질감(보이기용 공용 플레이스홀더, 읽히는 크기 아님), 장마다 한 장: 1장 = 프로젝트 제목 + 01장, 2장 = 07장 + 그래프 자리,
+// 3장 = 08장, 4장 = 10장 + 출처 자리. 2~4장 위에는 작은 제목 줄(러닝 헤더). 본문 자리는 회색 줄, 그래프 자리는 숫자·축·범례 없는 추상 막대.
+// 결과처럼 읽힐 숫자나 문구는 그리지 않는다. 글은 페이지 DOM(h1, 챕터 h2)에서 그대로 가져온다. 본문이 TODO뿐인 챕터는 짧은 줄 하나만
 import { seeded } from './kit3d';
 
-const NUMS = ['01', '07', '08'];
-const LINES: Record<string, number> = { '01': 3, '07': 4, '08': 5 };
+import { DESK } from './desk.config';
+
+const NUMS = DESK.desk3d.sheets.pages;
+/** 장마다 본문 자리 줄 수 */
+const LINES = [7, 4, 9, 4];
 
 /** canvas(종이 질감, 세로) 위에 그린다. w·h = canvas px */
-export function drawPaperArt(x: CanvasRenderingContext2D, w: number, h: number, root: ParentNode) {
+export function drawPaperArt(x: CanvasRenderingContext2D, w: number, h: number, root: ParentNode, page = 0) {
   const cs = getComputedStyle(document.documentElement);
   const body = cs.getPropertyValue('--font-body').trim() || 'sans-serif';
   const ink = '#2a251f';
@@ -36,22 +39,28 @@ export function drawPaperArt(x: CanvasRenderingContext2D, w: number, h: number, 
   };
   const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 
+  const num = NUMS[page];
   let y = m + w * 0.05;
-  text(clean(root.querySelector('.desk-paper h1')?.textContent), y, w * 0.052, 600);
-  y += w * 0.045;
-  bar(y, 0.42, faint);
-  y += w * 0.03;
-  bar(y, 0.3, faint);
-  y += w * 0.06;
-  for (const num of NUMS) {
-    const ch = root.querySelector(`.desk-paper .chapter[data-num="${num}"]`);
-    if (!ch) continue;
+  if (page === 0) {
+    text(clean(root.querySelector('.desk-paper h1')?.textContent), y, w * 0.052, 600);
+    y += w * 0.045;
+    bar(y, 0.42, faint);
+    y += w * 0.03;
+    bar(y, 0.3, faint);
+    y += w * 0.06;
+  } else { // 러닝 헤더: 작은 프로젝트 제목
+    y -= w * 0.02;
+    text(clean(root.querySelector('.desk-paper h1')?.textContent), y, w * 0.026, 400);
+    y += w * 0.035;
+  }
+  const ch = root.querySelector(`.desk-paper .chapter[data-num="${num}"]`);
+  if (ch) {
     x.fillStyle = rule;
     x.fillRect(m, y, iw, Math.max(1, w * 0.0015));
     y += w * 0.05;
     text(clean(ch.querySelector('h2')?.textContent), y, w * 0.032, 600);
     y += w * 0.03;
-    const n = ch.hasAttribute('data-todo') ? 1 : LINES[num];
+    const n = ch.hasAttribute('data-todo') ? 1 : LINES[page];
     for (let i = 0; i < n; i++) {
       bar(y, i === n - 1 ? 0.35 + rand() * 0.25 : 0.82 + rand() * 0.18);
       y += w * 0.03;
@@ -72,10 +81,9 @@ export function drawPaperArt(x: CanvasRenderingContext2D, w: number, h: number, 
         const bh = gh * (0.25 + rand() * 0.6);
         x.fillRect(m + gap + i * (bw + gap), y + gh - w * 0.02 - bh, bw, bh);
       }
-      y += gh + w * 0.03;
     }
-    y += w * 0.03;
   }
+  if (page !== NUMS.length - 1) return;
   // 맨 아래 출처 자리: 옅은 줄 두 개
   const by = h - m;
   bar(by - w * 0.03, 0.7, faint);

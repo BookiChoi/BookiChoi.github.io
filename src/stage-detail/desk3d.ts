@@ -158,36 +158,57 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[];
   const ss = C.light.sheetShadow;
   const edgeMat = new MeshStandardMaterial({ color: '#ece6da', roughness: 0.9 });
   const targets: Target[] = [];
-  const sheetTex = {} as Record<SheetId, Texture>;
+  const sheetTex = {} as Record<SheetId, Texture[]>;
+  // 결과 종이는 묶음(슬롯 0 = 맨 위, 슬롯은 자리가 고정): 장 순서는 윗면 재질만 돌려 끼워 바꾼다(지오메트리 하나를 함께 쓴다)
+  const ST = C.sheets.stack;
+  const stackFaces: MeshStandardMaterial[] = [];
+  const stack: { mesh: Mesh; x: number; y: number; z: number; rot: number }[] = [];
+  const stackPos = { lift: 0, dz: 0, sy: 0, sz: 0, up: 0 }; // 호버 뜸, 전환 때 뒤로 빠짐, 넘김(슬롯 0: 위로 sy·뒤로 sz, 아래 장들: 한 슬롯 위 자리로 up 0..1)
+  const placeStack = () => stack.forEach((s, i) => {
+    const t = i ? stack[i - 1] : s; // 아래 장은 넘기는 동안 윗 슬롯 자리로 옮겨 간다(끝나면 슬롯 1의 장이 슬롯 0 자리에 정확히 놓여 HTML 종이와 겹친다)
+    const k = i ? stackPos.up : 0;
+    s.mesh.position.set(s.x + (t.x - s.x) * k, s.y + (t.y - s.y) * k + stackPos.lift + (i ? 0 : stackPos.sy), s.z + (t.z - s.z) * k - stackPos.dz + (i ? 0 : stackPos.sz));
+    s.mesh.rotation.y = s.rot + (t.rot - s.rot) * k;
+  });
   for (const id of ['paper', 'blueprint'] as const) {
     const cfg = C.sheets[id];
     const l = lay[id];
-    const map = tex(sheetCanvas(id));
-    sheetTex[id] = map;
-    const face = new MeshStandardMaterial({ map, roughness: id === 'paper' ? 0.9 : 0.8 });
-    const mesh = new Mesh(curledSheet(cfg.w, cfg.d), [edgeMat, edgeMat, face, edgeMat, edgeMat, edgeMat]);
+    const offs = id === 'paper' ? ST.off : [[0, 0, 0]];
+    const geo = curledSheet(cfg.w, cfg.d);
     const baseY = topY + C.sheets.thick / 2 + 0.0004;
-    mesh.position.set(l.cx, baseY, 0);
-    scene.add(mesh);
+    sheetTex[id] = [];
+    const meshes = offs.map(([dx, dz, deg], i) => {
+      const map = tex(sheetCanvas(id));
+      sheetTex[id].push(map);
+      const face = new MeshStandardMaterial({ map, roughness: id === 'paper' ? 0.9 : 0.8 });
+      const m = new Mesh(geo, [edgeMat, edgeMat, face, edgeMat, edgeMat, edgeMat]);
+      m.position.set(l.cx + dx, baseY + (offs.length - 1 - i) * ST.step, dz);
+      m.rotation.y = (deg * Math.PI) / 180;
+      scene.add(m);
+      if (id === 'paper') { stackFaces.push(face); stack.push({ mesh: m, x: m.position.x, y: m.position.y, z: m.position.z, rot: m.rotation.y }); }
+      return m;
+    });
+    const mesh = meshes[0];
     const shadow = contact(cfg.w, cfg.d, ss.opacity);
     shadow.position.set(l.cx + ss.offset[0], topY + 0.0002, ss.offset[1]);
     scene.add(shadow);
     const sx = shadow.scale.x;
     const sz = shadow.scale.y;
     const sm = shadow.material as MeshBasicMaterial;
+    const y0 = mesh.position.y;
     targets.push({
       id,
       mesh,
       liftMs: C.lift.ms,
       lift(v) {
-        mesh.position.y = baseY + v * C.lift.height;
+        if (id === 'paper') { stackPos.lift = v * C.lift.height; placeStack(); } else mesh.position.y = y0 + v * C.lift.height;
         const grow = 1 + v * C.lift.shadowGrow;
         shadow.scale.set(sx * grow, sz * grow, 1);
         sm.opacity = ss.opacity * (1 + v * C.lift.shadowGain);
       },
       anchor: () => new Vector3(mesh.position.x, mesh.position.y, mesh.position.z - cfg.d / 2),
-      shift(dz) { mesh.position.z = -dz; shadow.position.z = ss.offset[1] - dz; },
-      hide(h) { mesh.visible = shadow.visible = !h; },
+      shift(dz) { if (id === 'paper') { stackPos.dz = dz; placeStack(); } else mesh.position.z = -dz; shadow.position.z = ss.offset[1] - dz; },
+      hide(h) { for (const m of meshes) m.visible = !h; shadow.visible = !h; },
     });
   }
 
@@ -297,13 +318,19 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[];
      * 시트 질감 다시 그리기(프로젝트 그림: 청사진 칸·표제란, 종이 플레이스홀더): 결 바탕(고정 seed라 매번 같다) 위에 draw(ctx, 폭, 높이).
      * 텍스처 객체는 그대로 두고 그림만 바꿔 올린다(크기가 같아 GPU 텍스처도 재사용, 전환을 거듭해도 늘지 않는다). 올린 뒤 canvas는 비운다
      */
-    setSheetArt(id: SheetId, draw: (x: CanvasRenderingContext2D, w: number, h: number) => void) {
+    setSheetArt(id: SheetId, draw: (x: CanvasRenderingContext2D, w: number, h: number) => void, page = 0) {
       const c = sheetCanvas(id);
       draw(c.getContext('2d')!, c.width, c.height);
-      const t = sheetTex[id];
+      const t = sheetTex[id][page];
       t.image = c;
       t.onUpdate = () => { t.onUpdate = null; c.width = c.height = 0; };
       t.needsUpdate = true;
+    },
+    /** 결과 종이 묶음. setPage(p): p장을 맨 위로(위에서부터 p, p+1, … 순환, 재질만 돌려 끼운다). slide(sy, sz, up): 맨 위 장은 위로 sy·뒤(−z)로 sz m, 아래 장들은 한 슬롯 위 자리로 up(0..1)만큼(넘김 연출, 0·0·0 = 제자리) */
+    paper: {
+      pages: stack.length,
+      setPage(p: number) { stack.forEach((s, i) => { (s.mesh.material as Material[])[2] = stackFaces[(p + i) % stack.length]; }); },
+      slide(sy: number, sz: number, up: number) { stackPos.sy = sy; stackPos.sz = -sz; stackPos.up = up; placeStack(); },
     },
     /** 비네트 판을 카메라에 붙이고 화면 크기에 맞춘다(resize마다) */
     fitVignette(camera: PerspectiveCamera) {

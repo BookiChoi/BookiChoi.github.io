@@ -135,7 +135,7 @@ export function blueprintToWorld(x: number, y: number, U: number, H: number): V3
 /** 시트 윗면 네 모서리(레스트 위치, 리프트 0): 왼쪽 위(먼 쪽) → 오른쪽 위 → 오른쪽 아래 → 왼쪽 아래 */
 export function sheetCorners(id: 'paper' | 'blueprint'): V3[] {
   const s = sheetLayout()[id];
-  const y = C.table.height + C.sheets.thick + 0.0004;
+  const y = C.table.height + C.sheets.thick + 0.0004 + (id === 'paper' ? (C.sheets.stack.off.length - 1) * C.sheets.stack.step : 0); // 종이는 묶음 맨 위 장
   return [[s.cx - s.w / 2, y, -s.d / 2], [s.cx + s.w / 2, y, -s.d / 2], [s.cx + s.w / 2, y, s.d / 2], [s.cx - s.w / 2, y, s.d / 2]];
 }
 

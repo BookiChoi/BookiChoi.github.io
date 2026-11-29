@@ -23,6 +23,8 @@ type State = 'wait' | 'intro' | 'select' | 'toRead' | 'read' | 'toSelect' | 'swa
 type SheetId = 'paper' | 'blueprint';
 /** 프로젝트(slug)별 마지막으로 보던 청사진 탭: 모듈 메모리라 새로고침하면 01부터(저장소는 쓰지 않는다) */
 const lastTab = new Map<string, number>();
+/** 프로젝트(slug)별 마지막으로 보던 결과 종이 장(0부터): lastTab과 같은 방식 */
+const lastPage = new Map<string, number>();
 
 export async function createDesk3d(root: HTMLElement) {
   const html = document.documentElement;
@@ -126,7 +128,7 @@ export async function createDesk3d(root: HTMLElement) {
   let swapSlow = 1; // ?debug 캡처용: 연출을 이 배수만큼 느리게
   let hovered: Target | null = null;
   let selElev: number | undefined; // ?debug 비교 캡처용 고도 덮어쓰기
-  const stats = { renders: 0, frames: 0, sum: 0, max: 0, last: 0 };
+  const stats = { renders: 0, frames: 0, sum: 0, max: 0, last: 0, artMs: 0 }; // artMs: 마지막 refreshArt에서 종이 질감을 그린 시간(?debug 측정용)
   // 읽기: 종이·설계도를 고르면 탑뷰로 이동 → 오버레이(dialog). tween 중 들어온 입력은 무시한다(큐 없음: 연타에도 상태가 꼬이지 않게)
   const R = C.read;
   const dialog = root.querySelector<HTMLDialogElement>('.desk-read');
@@ -147,6 +149,13 @@ export async function createDesk3d(root: HTMLElement) {
   let bpArt: BlueprintArt | null = null; // 읽기에서 보이는 탭의 그림
   let bpTab = 0;
   let texTab = -1; // 책상 질감에 그려져 있는 탭
+  // 결과 종이 묶음: 지금 장(0부터), 읽기 화면의 장 이동 요소, 진행 중인 장 넘김(frame이 읽는다)
+  const PG = C.page;
+  const PAGES = C.sheets.pages;
+  let ppPage = 0;
+  let pp: { nav: HTMLElement; prev: HTMLButtonElement; next: HTMLButtonElement; count: HTMLElement; live: HTMLElement; head: HTMLElement; paper: HTMLElement } | null = null;
+  let pageAnim: { to: number; dir: 1 | -1; t0: number; swapped: boolean; lift: number; back: number } | null = null;
+  let pageHold: number | null = null; // ?debug 캡처용: 넘김 진행(0..1)을 이 값에 멈춘다
   const artInput = () => {
     const title = root.querySelector('.desk-paper h1')?.textContent?.trim() ?? '';
     const rows = [...root.querySelectorAll('.desk-paper .meta dt')].map((dt): [string, string] => [dt.textContent?.trim() ?? '', dt.nextElementSibling?.textContent?.trim() ?? '']);
@@ -156,6 +165,7 @@ export async function createDesk3d(root: HTMLElement) {
   const makeArt = (tab = 0) => { const a = artInput(); return buildArt(a.slug, lang, a.rows, tab); };
   const curTabs = () => tabsOf(artInput().slug, lang);
   const savedTab = () => lastTab.get(artInput().slug) ?? 0;
+  const savedPage = () => Math.min(PAGES.length - 1, lastPage.get(artInput().slug) ?? 0);
   /** 책상 질감(청사진)을 이 탭 그림으로: 기존 텍스처의 canvas만 다시 그려 올린다(desk3d setSheetArt) */
   const paintBp = (tab: number) => {
     const art = makeArt(tab);
@@ -175,7 +185,10 @@ export async function createDesk3d(root: HTMLElement) {
     bpArt = null;
     bpSvg = null;
     paintBp(savedTab());
-    desk!.setSheetArt('paper', (x, w, h) => drawPaperArt(x, w, h, root));
+    const t0 = performance.now();
+    PAGES.forEach((_, i) => desk!.setSheetArt('paper', (x, w, h) => drawPaperArt(x, w, h, root, i), i));
+    desk!.paper.setPage(savedPage()); // 묶음 맨 위 = 이 프로젝트에서 마지막으로 보던 장
+    stats.artMs = performance.now() - t0;
     wake();
   };
   /** glide: 카메라만 움직이는 tween(탭 전환·0 키로 시트 전체까지). 끝나면 보기 상태가 그 포즈가 된다 */
@@ -294,6 +307,7 @@ export async function createDesk3d(root: HTMLElement) {
     const ys = px.map((q) => ((1 - q[1]) / 2) * h);
     const top = Math.min(...ys);
     const sheetH = Math.max(...ys) - top;
+    dialog!.classList.toggle('pp-bottom', Math.min(...xs) < PG.navMinPx); // 종이 왼쪽 여백이 좁으면(세로 화면 포함) 장 이동 알약을 아래 한 줄로(스크롤 칸은 알약 위에서 끝난다, detail.css)
     Object.assign(t.sheet.style, { left: `${Math.min(...xs)}px`, top: `${top}px`, width: `${Math.max(...xs) - Math.min(...xs)}px` });
     t.sheet.style.setProperty('--sheet-h', `${sheetH}px`); // 최소 높이 = A4 투영(짧은 글도 종이 모양)
     t.sheet.style.setProperty('--pf', `${Math.max(PT.minFontPx, sheetH * R.fontPerPx)}px`);
@@ -617,6 +631,53 @@ export async function createDesk3d(root: HTMLElement) {
     const v0: View = { x: 0, z: 0, dist: NaN }; // NaN = 아직 범위를 모름(blueprintGeom이 시트 전체로)
     return { kind, poses: [], ppm: 1, track, spacer, sheet, nav, btns, total: 0, glide: null, ro, view: v0, goal: { ...v0 }, band: { x0: 0, y0: 0, bw: 1, bh: 1 }, zoom: { near: 0, far: 10 }, base: null, vel: null, hint };
   };
+  /** 읽기 종이를 이 장으로 표시: 보이는 챕터(detail.css [data-page]), 러닝 헤더, 알약 글·끝 버튼, 스크롤 칸 이름, 알림 글 */
+  const showPage = (t: Tour, p: number) => {
+    if (!pp) return;
+    ppPage = p;
+    const n = PAGES.length;
+    pp.paper.dataset.page = String(p + 1);
+    const title = pp.paper.querySelector('h1')?.textContent?.trim() ?? '';
+    const chapter = pp.paper.querySelector(`.chapter[data-num="${PAGES[p]}"] h2`)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    const count = `${p + 1} / ${n}`;
+    pp.count.textContent = count;
+    pp.head.replaceChildren(Object.assign(document.createElement('span'), { textContent: count }), Object.assign(document.createElement('span'), { textContent: title })); // 장 번호가 왼쪽: 좁은 창에서 오른쪽 위 "책상으로" 버튼에 가리지 않게
+    pp.prev.setAttribute('aria-disabled', String(p === 0));
+    pp.next.setAttribute('aria-disabled', String(p === n - 1));
+    pp.live.textContent = `${count}, ${chapter}`;
+    t.track.setAttribute('aria-label', `${title}, ${chapter}`);
+  };
+  /** 장 넘김 끝(또는 즉시 교체): 묶음 순서를 맞추고 맨 위 종이를 제자리로, 이 프로젝트의 마지막 장으로 기억 */
+  const settlePage = (p: number) => {
+    desk!.paper.setPage(p);
+    desk!.paper.slide(0, 0, 0);
+    lastPage.set(artInput().slug, p);
+  };
+  /**
+   * 장 바꾸기(읽는 중에만, 넘기는 중 입력은 무시). 한 장 앞뒤는 연출(frame의 pageAnim): HTML 종이 페이드 아웃 → 3D 묶음에서 맨 위 종이가 들려 화면 위로 나감
+   * (뒤로 가면 반대로 들어와 덮음) → 새 장 HTML 페이드 인. reduced-motion이거나 두 장 이상 건너뛰면 즉시 교체
+   */
+  const goPage = (to: number) => {
+    const t = tour;
+    if (!t || t.kind !== 'paper' || state !== 'read' || pageAnim || !pp || to < 0 || to >= PAGES.length || to === ppPage) return;
+    if (reduced || Math.abs(to - ppPage) !== 1) {
+      showPage(t, to);
+      t.track.scrollTop = 0;
+      paperGeom(t);
+      settlePage(to);
+      return;
+    }
+    // 맨 위 종이가 가는 곳: 카메라 쪽으로 lift만큼 들리고(세로 화면은 파일꽂이 위로), 그 높이의 시야에서 아래 끝이 화면 위를 벗어날 때까지 뒤로
+    const p0 = t.at!();
+    const cam = camPos(p0);
+    const H = cam[1] - sheetCorners('paper')[0][1];
+    const lift = Math.min(PG.liftMax, PG.liftFrac * H);
+    const back = (H - lift) * Math.tan((C.camera.fov * Math.PI) / 360) - cam[2] + C.sheets.paper.d / 2 + 0.01;
+    const dir = to > ppPage ? 1 : -1;
+    pageAnim = { to, dir, t0: performance.now(), swapped: false, lift, back };
+    if (dir < 0) { desk!.paper.setPage(to); desk!.paper.slide(lift, back, 1); } // 뒤로: 들어올 장을 맨 위 슬롯에 끼워 화면 밖에 둔다(묶음은 아직 숨어 있다)
+    paperHidden(false);
+  };
   /** 종이 안 요소가 화면 [위 focusMarginPx, 아래 − focusMarginPx] 밖이면 그만큼 부드럽게 스크롤(스크롤 1 px = 종이 1 px) */
   const revealInPaper = (t: Tour, el: Element) => {
     const r = el.getBoundingClientRect();
@@ -672,8 +733,33 @@ export async function createDesk3d(root: HTMLElement) {
         const keep = sectionsParam.split(',').map((n) => n.trim().padStart(2, '0'));
         for (const ch of paperEl.querySelectorAll<HTMLElement>('.chapter[data-num]')) if (!keep.includes(ch.dataset.num ?? '')) ch.style.display = 'none';
       }
-      tour = makeTour('paper', paperEl, []); // 종이는 항상 트랙(내용만큼 길어진 종이를 일반 스크롤, 섹션 버튼 없음)
-      readBody.append(tour.track);
+      tour = makeTour('paper', paperEl, []); // 종이는 항상 트랙(한 번에 한 장, 화면보다 길면 일반 스크롤)
+      // 장 이동 알약([←] 2 / 4 [→])과 러닝 헤더(2장부터, 화면용). 글은 dialog data-*(i18n)
+      const mk = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string) => Object.assign(document.createElement(tag), { className: cls });
+      const nav = mk('div', 'pp-nav');
+      nav.setAttribute('role', 'group');
+      nav.setAttribute('aria-label', dialog!.dataset.pagesLabel ?? '');
+      const btn = (cls: string, glyph: string, name: string, d: number) => {
+        const b = mk('button', cls);
+        b.type = 'button';
+        b.textContent = glyph;
+        b.setAttribute('aria-label', name);
+        b.addEventListener('click', () => { if (b.getAttribute('aria-disabled') !== 'true') goPage(ppPage + d); });
+        return b;
+      };
+      const prev = btn('pp-prev', '←', dialog!.dataset.pagePrev ?? '', -1);
+      const next = btn('pp-next', '→', dialog!.dataset.pageNext ?? '', 1);
+      const count = mk('span', 'pp-count');
+      count.setAttribute('aria-hidden', 'true'); // 같은 글은 알림(pp-live)이 읽는다
+      const live = mk('span', 'pp-live');
+      live.setAttribute('aria-live', 'polite');
+      const head = mk('div', 'pp-runhead');
+      head.setAttribute('aria-hidden', 'true');
+      nav.append(prev, count, next, live);
+      paperEl.prepend(head);
+      pp = { nav, prev, next, count, live, head, paper: paperEl };
+      showPage(tour, savedPage());
+      readBody.append(tour.track, nav);
       dialog!.classList.add('is-tour');
     } else {
       // 열 때는 이 프로젝트에서 마지막으로 보던 탭(책상 질감과 같은 그림). 글꼴을 기다리기 전에 열면 지금 글꼴로(질감은 refreshArt가 나중에 맞춘다)
@@ -694,6 +780,14 @@ export async function createDesk3d(root: HTMLElement) {
     if (!tour) return;
     tour.ro?.disconnect();
     if (tour.kind === 'paper' && paperHome) readBody!.append(paperHome.el);
+    if (pp) { // 장 이동 요소를 걷고 종이를 한 장 표시 전으로(책상 위 숨은 종이는 예전 규칙 그대로)
+      pp.nav.remove();
+      pp.head.remove();
+      delete pp.paper.dataset.page;
+      pp = null;
+      tour.sheet.style.opacity = '';
+      dialog?.classList.remove('pp-bottom');
+    }
     tour.sheet.remove(); tour.track.remove(); tour.nav.remove(); tour.hint?.remove();
     tour = null;
     dialog?.classList.remove('is-tour');
@@ -740,7 +834,7 @@ export async function createDesk3d(root: HTMLElement) {
 
   const focusBack = (id: SheetId | null) => { if (id) picks.get(id)?.focus({ preventScroll: true }); };
   const closeRead = () => {
-    if (state !== 'read' || !dialog) return; // 이동 중·닫는 중(이중 Esc)에는 무시
+    if (state !== 'read' || !dialog || pageAnim) return; // 이동 중·닫는 중(이중 Esc)·장 넘기는 중에는 무시
     state = 'toSelect';
     const id = readId;
     if (tour?.kind === 'blueprint' && texTab !== bpTab) paintBp(bpTab); // 책상 질감을 보던 탭으로(닫을 때 한 번, 페이드 아래에서 바뀐다)
@@ -770,6 +864,7 @@ export async function createDesk3d(root: HTMLElement) {
     if (state !== 'toRead' && state !== 'read' && state !== 'toSelect') return;
     const id = readId;
     dialog?.getAnimations().forEach((a) => a.cancel());
+    if (pageAnim) { const to = pageAnim.to; pageAnim = null; settlePage(to); }
     paperHidden(false);
     emptyOverlay();
     root.classList.remove('is-reading', 'bar-off');
@@ -949,6 +1044,35 @@ export async function createDesk3d(root: HTMLElement) {
     const settle = (C.peek.settle * Math.PI) / 180;
     if (Math.abs(peek.goal[0] - peek.cur[0]) > settle || Math.abs(peek.goal[1] - peek.cur[1]) > settle) busy = true;
     else peek.cur = [...peek.goal];
+    if (pageAnim && tour) { // 장 넘김: 시계 하나로 HTML 페이드 아웃 → 맨 위 종이 이동 → HTML 페이드 인
+      const a = pageAnim;
+      busy = true;
+      if (pageHold !== null) a.t0 = now - (PG.outMs + pageHold * PG.slideMs);
+      const t = now - a.t0;
+      const st = tour.sheet.style;
+      if (t < PG.outMs) st.opacity = String(1 - Math.max(0, t) / PG.outMs);
+      else {
+        if (!a.swapped) { // 종이가 안 보이는 순간에 내용을 새 장으로(스크롤 맨 위, 높이가 달라지므로 범위도 다시)
+          a.swapped = true;
+          st.opacity = '0';
+          showPage(tour, a.to);
+          tour.track.scrollTop = 0;
+          paperGeom(tour);
+        }
+        const u = Math.min(1, (t - PG.outMs) / PG.slideMs);
+        const e = a.dir > 0 ? u : 1 - u;
+        // 먼저 들리고(앞 35%) 그다음 뒤로 빠진다: 세로 화면에서 종이 뒤 파일꽂이 위로 지나가게
+        desk!.paper.slide(a.lift * EASE.outCubic(Math.min(1, e / 0.35)), a.back * EASE.inOutCubic(Math.max(0, (e - 0.15) / 0.85)), EASE.inOutCubic(e));
+        const v = (t - PG.outMs - PG.slideMs) / PG.inMs;
+        if (v > 0) st.opacity = String(Math.min(1, v));
+        if (v >= 1) { // 끝: HTML 종이가 다 보인 뒤 묶음을 숨기고(같은 자리라 안 보인다) 순서를 맞춘다
+          st.opacity = '';
+          pageAnim = null;
+          settlePage(a.to);
+          byId.get('paper')?.hide?.(true);
+        }
+      }
+    }
     if (tour?.kind === 'blueprint' && state === 'read' && stepView(tour, dt)) busy = true; // 청사진: 보기 상태가 목표를 따라감·관성·glide 중
 
     const p = pose(now);
@@ -1051,6 +1175,13 @@ export async function createDesk3d(root: HTMLElement) {
     on(document, 'keydown', (e: KeyboardEvent) => { if (dialog.open && e.key === 'Escape') { e.preventDefault(); closeRead(); } }, { capture: true });
     on(dialog, 'cancel', (e: Event) => { e.preventDefault(); closeRead(); });
     on(dialog, 'close', reconcileClosed);
+    // 결과 종이: ←/→로 장 이동(입력 칸·차트 안에서는 그쪽 키로 둔다)
+    on(dialog, 'keydown', (e: KeyboardEvent) => {
+      if (tour?.kind !== 'paper' || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if ((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable], .chart-frame')) return;
+      e.preventDefault();
+      goPage(ppPage + (e.key === 'ArrowRight' ? 1 : -1));
+    });
   }
   // 키보드: 숨긴 nav(다른 프로젝트 링크)에 포커스가 오면 그 폴더를 띄우고 라벨. nav는 전환으로 바뀌므로 .desk에 위임한다
   on(root, 'focusin', (e: FocusEvent) => {
@@ -1128,6 +1259,10 @@ export async function createDesk3d(root: HTMLElement) {
           tab: () => ({ i: bpTab, tabs: curTabs(), drawn: bpArt?.tab ?? null, tex: texTab, saved: savedTab() }),
           setTab(i: number) { if (tour?.kind === 'blueprint' && state === 'read') setTab(tour, i); }, // 탭 바와 같은 경로
           kind: () => tour?.kind ?? null,
+          /** 결과 종이 장(0부터): 지금 장, 기억한 장, 넘기는 중인지. setPage = 알약·키와 같은 경로. holdPage(u): 넘김 진행을 멈춘다(캡처용) */
+          page: () => ({ i: ppPage, saved: savedPage(), anim: !!pageAnim }),
+          setPage(i: number) { goPage(i); },
+          holdPage(u: number | null) { pageHold = u; wake(); },
           setGlideSlow(k: number) { glideSlow = k; },
           /** 지금 화면 포즈(목표점 x·z m, 거리 m): 프레임별 기록용 */
           pose: () => lastPose && { x: lastPose.target[0], z: lastPose.target[2], dist: lastPose.dist },

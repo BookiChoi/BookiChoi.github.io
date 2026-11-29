@@ -201,12 +201,12 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-js .desk-paper .attribution p { margin: 0 0 0.3em; }
 .desk-js .desk-paper .chart-frame { aspect-ratio: var(--chart-ar, 16 / 7); border: 1px dashed var(--paper-rule); border-radius: 0.3em; background: rgba(42, 37, 31, 0.03); }
 @media (max-aspect-ratio: 1/1) { .desk-js .desk { --chart-ar: 16 / 5; } } /* 세로 화면 종이는 낮아서 차트 칸을 납작하게 */
-/* 종이에 얹지 않는 것: 시각적으로만 숨긴다(스크린리더는 읽는다). 챕터 02~06·09는 청사진 그림(blueprint.ts), 10은 출처 표기만 종이 맨 아래에 */
+/* 종이에 얹지 않는 것: 시각적으로만 숨긴다(스크린리더는 읽는다). 챕터 02~06·09는 청사진 그림(blueprint.ts), 10은 책상 위에서는 출처 표기만(읽기 4장 [data-page]에서는 본문 전체) */
 .desk-js :is(
   .desk-paper .summary,
   .desk-paper .meta :is(dt, dd):nth-of-type(n + 3),
   .desk-paper .chapter:not([data-num='01'], [data-num='07'], [data-num='08'], [data-num='10']),
-  .desk-paper .chapter[data-num='10'] > :not(.attribution),
+  .desk-paper:not([data-page]) .chapter[data-num='10'] > :not(.attribution),
   .desk-paper .chart-slot figcaption
 ) {
   position: absolute;
@@ -386,6 +386,42 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-3d .desk-read .pp-sheet .reading { height: auto; }
 .desk-3d .desk-read .hero-cover { display: block; }
 .desk-read .bp-svg { position: absolute; inset: 0; }
+/* 결과 종이 읽기 = 묶음의 한 장(scene3d showPage가 .desk-paper[data-page]를 붙인다): 1장 01, 2장 07, 3장 08, 4장 10(본문 전체 + 출처).
+   다른 장의 챕터는 없앤다(display: none, 탭 패널처럼). 큰 제목·메타는 1장에만, 2장부터는 작은 러닝 헤더 */
+.desk-read .desk-paper[data-page='1'] .chapter:is([data-num='07'], [data-num='08'], [data-num='10']),
+.desk-read .desk-paper[data-page='2'] .chapter:is([data-num='01'], [data-num='08'], [data-num='10']),
+.desk-read .desk-paper[data-page='3'] .chapter:is([data-num='01'], [data-num='07'], [data-num='10']),
+.desk-read .desk-paper[data-page='4'] .chapter:is([data-num='01'], [data-num='07'], [data-num='08']),
+.desk-read .desk-paper:not([data-page='1']) .detail-hero,
+.desk-read .desk-paper[data-page='1'] .pp-runhead { display: none; }
+.desk-read .desk-paper[data-page] .chapter[data-num='10'] { margin-top: 0; }
+.desk-read .desk-paper[data-page] .attribution { margin-top: 1.2em; }
+.pp-runhead { display: flex; gap: 1.2em; margin: 0 0 0.9em; padding-right: 20%; font: 0.72em/1.3 var(--font-mono); color: var(--paper-ink-2); } /* 오른쪽 20%는 비운다(좁은 창의 "책상으로" 버튼 자리) */
+.pp-runhead span:first-child { flex: none; }
+.pp-runhead span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 장 이동 알약: 가로 화면은 종이 왼쪽 여백 세로 가운데(세로로 ← 2 / 4 →), 여백이 좁으면(dialog.pp-bottom, 세로 화면 포함) 아래 가운데 한 줄 */
+.pp-nav {
+  position: absolute;
+  left: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.25rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--text);
+  font: 12px/1.3 var(--font-mono);
+}
+.pp-nav button { width: 44px; height: 44px; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit; font-size: 15px; cursor: pointer; }
+.pp-nav button[aria-disabled='true'] { opacity: 0.35; cursor: default; }
+.pp-nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pp-count { padding: 0.35rem 0.2rem; white-space: nowrap; }
+.pp-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.desk-read.pp-bottom .pp-nav { left: 50%; top: auto; bottom: 0.5rem; transform: translateX(-50%); flex-direction: row; }
+.desk-read.pp-bottom .pp-count { padding: 0 0.6rem; }
+.desk-read.pp-bottom .pp-track { bottom: 3.75rem; } /* 스크롤 칸을 알약 위에서 끝낸다(알약이 본문을 가리지 않게, 알약 뒤는 책상) */
 /* 프로젝트 전환 알림(aria-live): 항상 시각적으로 숨김 */
 .desk-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* 읽기 오버레이(scene3d.ts): dialog가 뷰 전체를 덮는다. 청사진 판(.bp-sheet)은 투영 사각형에 맞추고(움직이는 동안은 transform만), 클릭은 받지 않는다 */
