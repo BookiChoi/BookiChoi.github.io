@@ -164,7 +164,10 @@ export const DESK = {
     // 장 넘김(scene3d pageAnim): HTML 종이 페이드 아웃 outMs → 맨 위 종이가 들리며(카메라 높이 × liftFrac, 최대 liftMax m) 화면 위로 나감 slideMs → 다음 장 HTML 페이드 인 inMs
     page: { outMs: 150, slideMs: 500, inMs: 250, liftFrac: 0.12, liftMax: 0.26, navMinPx: 60,
       // 끝 스크롤 넘김(휠): 마지막 wheel 뒤 gestureGapMs 넘게 조용하면 새 제스처. 새 제스처가 이미 끝(맨 아래·맨 위)에서 시작했을 때만 같은 방향 deltaY를 모아 wheelThreshold를 넘으면 넘김, 넘긴 뒤 연출 + lockMs 동안 잠금
-      gestureGapMs: 160, wheelThreshold: 120, lockMs: 600 }, // navMinPx: 종이 왼쪽 여백이 이보다 좁으면 장 이동 알약을 아래 한 줄로
+      gestureGapMs: 160, wheelThreshold: 120, lockMs: 600,
+      // 트랙패드 관성 꼬리(손을 뗀 뒤 1~3초, 16ms 안팎 간격으로 줄어드는 wheel) 안의 새 스와이프: |deltaY|가 이 제스처의 최소값 × surgeRatio 이상이고 surgeMinPx 이상이면
+      // 간격이 gestureGapMs 미만이어도 새 제스처로 본다(관성은 줄어들기만 하므로 다시 커지면 손가락이 새로 민 것). endTolPx: 맨 위·맨 아래 판정의 허용 오차(소수 scrollTop)
+      surgeRatio: 2, surgeMinPx: 8, endTolPx: 2 }, // navMinPx: 종이 왼쪽 여백이 이보다 좁으면 장 이동 알약을 아래 한 줄로
     read: { elevDeg: 89, moveMs: 700, appearAt: 0.85, fadeInMs: 250, fadeOutMs: 150, reducedFadeMs: 350, marginX: 48, marginY: 76, fontPerPx: 14 / 740 },
     // 청사진 읽기(scene3d bindPan): 끌어서 이동(마우스·한 손가락, 터치는 놓으면 관성 inertiaMs)·줌(휠·핀치, zoomFollow = 휠 줌 추종 초당 감쇠).
     // 줌 범위: far = 시트 전체가 버튼이 가리지 않는 띠에 들어오는 거리, near = 가장 작은 글자(blueprintKit MIN_TEXT)가 화면 maxFontPx(터치 maxFontPxTouch)가 되는 거리.

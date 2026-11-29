@@ -155,7 +155,8 @@ export async function createDesk3d(root: HTMLElement) {
   const PAGES = C.sheets.pages;
   let ppPage = 0;
   let pp: { nav: HTMLElement; prev: HTMLButtonElement; next: HTMLButtonElement; count: HTMLElement; live: HTMLElement; head: HTMLElement; hint: HTMLButtonElement; paper: HTMLElement } | null = null;
-  const wheelNav = { last: -1e9, acc: 0, top: false, end: false, lockUntil: 0 }; // 끝 스크롤 넘김 판정(bindPageWheel)
+  const wheelNav = { last: -1e9, acc: 0, top: false, end: false, lockUntil: 0, min: Infinity, tail: false }; // 끝 스크롤 넘김 판정(bindPageWheel). min: 이 제스처에서 가장 작았던 |deltaY|, tail: 장을 넘긴 그 제스처의 남은 꼬리(새 제스처가 올 때까지 새 장을 스크롤하지 않는다)
+  const wheelLog: Record<string, unknown>[] | null = debug ? [] : null; // ?debug 진단: 최근 wheel 60개(__desk3d.wheelLog())
   let pageAnim: { to: number; dir: 1 | -1; t0: number; swapped: boolean; lift: number; back: number } | null = null;
   let paperDrawn: boolean[] = []; // 장마다 질감이 이 프로젝트 그림으로 그려졌는지(지금 장만 바로, 나머지는 종이를 열 때나 그 장이 필요해질 때)
   let pageHold: number | null = null; // ?debug 캡처용: 넘김 진행(0..1)을 이 값에 멈춘다
@@ -735,32 +736,64 @@ export async function createDesk3d(root: HTMLElement) {
     paperHidden(false);
   };
   /** 스크롤 칸의 위·아래 끝에 닿아 있는지(짧은 장은 둘 다) */
-  const trackEnds = (track: HTMLElement) => ({ top: track.scrollTop <= 1, end: track.scrollTop >= track.scrollHeight - track.clientHeight - 1 });
+  const trackEnds = (track: HTMLElement) => ({ top: track.scrollTop <= PG.endTolPx, end: track.scrollTop >= track.scrollHeight - track.clientHeight - PG.endTolPx });
   /**
    * 끝 스크롤 넘김(휠): 스크롤 자체는 브라우저에 맡기고(잠금 중에만 막는다), 장 끝에서 "새로 시작한" 휠만 다음·이전 장으로 본다.
-   * 새 제스처 = 마지막 wheel 뒤 gestureGapMs 넘게 조용했다가 온 첫 이벤트(누적 0에서 시작). 그때 이미 끝이었던 방향만 deltaY를 모으고(방향이 바뀌면 0),
-   * wheelThreshold를 넘으면 넘긴 뒤 연출 + lockMs 동안 잠근다. 스크롤하다 끝에 닿은 제스처(관성 포함)는 끝까지 넘기지 않는다. 터치는 다루지 않는다
+   * 새 제스처 = (1) 마지막 wheel 뒤 gestureGapMs 넘게 조용했다가 온 첫 이벤트, 또는 (2) 트랙패드 관성 꼬리 안에서 다시 민 것: |deltaY|가 이 제스처의 최소값보다
+   * 뚜렷이 커진 이벤트(surgeRatio·surgeMinPx. 관성은 줄어들기만 한다). 새 제스처는 누적 0에서 시작하고, 그때 이미 끝이었던 방향만 deltaY를 모아(방향이 바뀌면 0)
+   * wheelThreshold를 넘으면 넘긴 뒤 연출 + lockMs 동안 잠근다. 스크롤하다 끝에 닿은 제스처(관성 포함)는 끝까지 넘기지 않는다.
+   * deltaY가 0이거나 가로가 더 큰 이벤트, 핀치(ctrl)는 건너뛴다(누적은 그대로). 터치는 다루지 않는다
    */
   const bindPageWheel = (track: HTMLElement) => {
     const W = wheelNav;
     track.addEventListener('wheel', (e) => {
       if (tour?.track !== track) return;
       const now = e.timeStamp;
-      const locked = !!pageAnim || state !== 'read' || now < W.lockUntil;
-      if (now - W.last > PG.gestureGapMs) { const at = trackEnds(track); W.acc = 0; W.top = !locked && at.top; W.end = !locked && at.end; }
+      const gap = now - W.last;
       W.last = now;
+      const lock = pageAnim ? 'anim' : state !== 'read' ? 'state' : now < W.lockUntil ? 'lock' : '';
       const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * track.clientHeight : e.deltaY;
-      if (locked) { W.acc = 0; if (state === 'read') e.preventDefault(); return; } // 넘기는 중·직후의 남은 휠(관성)이 새 장을 스크롤하지 않게 삼킨다
-      if (e.ctrlKey || !dy || Math.abs(e.deltaX) > Math.abs(dy)) { W.acc = 0; return; }
-      if (W.acc * dy < 0) W.acc = 0; // 방향이 바뀌면 처음부터
-      if (dy > 0 ? !W.end : !W.top) return; // 이 제스처는 끝에서 시작하지 않았다
-      W.acc += dy;
-      if (Math.abs(W.acc) < PG.wheelThreshold) return;
-      W.acc = 0;
-      W.top = W.end = false; // 한 제스처에 한 장
-      W.lockUntil = now + (reduced ? 0 : PG.outMs + PG.slideMs + PG.inMs) + PG.lockMs;
-      goPage(ppPage + (dy > 0 ? 1 : -1));
+      const ady = Math.abs(dy);
+      const vertical = !e.ctrlKey && ady > 0 && Math.abs(e.deltaX) <= ady;
+      const fresh = gap > PG.gestureGapMs;
+      const surge = !fresh && vertical && ady >= PG.surgeMinPx && ady >= W.min * PG.surgeRatio;
+      const at = trackEnds(track);
+      if (fresh || surge) { W.acc = 0; W.top = !lock && at.top; W.end = !lock && at.end; W.min = Infinity; if (!lock) W.tail = false; }
+      if (vertical) W.min = Math.min(W.min, Math.max(1, ady));
+      let did: string;
+      if (lock) { // 넘기는 중·직후의 남은 휠(관성)이 새 장을 스크롤하지 않게 삼킨다
+        W.acc = 0;
+        if (state === 'read') e.preventDefault();
+        did = 'locked';
+      } else if (W.tail) did = 'tail'; // 장을 넘긴 제스처의 남은 관성: 새 장을 밀지 않는다(scroll 리스너가 맨 위에 붙잡는다)
+      else if (!vertical) did = 'ignore-axis';
+      else {
+        if (W.acc * dy < 0) W.acc = 0; // 방향이 바뀌면 처음부터
+        if (dy > 0 ? !W.end : !W.top) did = 'scroll'; // 이 제스처는 끝에서 시작하지 않았다
+        else {
+          W.acc += dy;
+          if (Math.abs(W.acc) < PG.wheelThreshold) did = 'accumulate';
+          else {
+            did = 'flip';
+            W.acc = 0;
+            W.top = W.end = false; // 한 제스처에 한 장
+            W.tail = true;
+            W.lockUntil = now + (reduced ? 0 : PG.outMs + PG.slideMs + PG.inMs) + PG.lockMs;
+            goPage(ppPage + (dy > 0 ? 1 : -1));
+          }
+        }
+      }
+      if (wheelLog) {
+        wheelLog.push({ t: Math.round(now), gap: Math.round(gap), dy: +dy.toFixed(2), dx: +e.deltaX.toFixed(2), mode: e.deltaMode, top: +track.scrollTop.toFixed(2), max: track.scrollHeight - track.clientHeight, atTop: at.top, atEnd: at.end, fresh, surge, min: W.min === Infinity ? null : +W.min.toFixed(2), armTop: W.top, armEnd: W.end, acc: +W.acc.toFixed(1), lock, did, page: ppPage + 1 });
+        if (wheelLog.length > 60) wheelLog.shift();
+      }
     }, { passive: false });
+    // 넘긴 뒤 잠금 동안, 그리고 넘긴 제스처의 꼬리가 이어지는 동안(마지막 wheel이 gestureGapMs 안) 새 장은 맨 위에 둔다:
+    // 이미 진행 중인 휠 묶음(트랙패드 관성)은 preventDefault가 듣지 않아(첫 이벤트만 취소 가능) 새 장을 밀어 내린다
+    track.addEventListener('scroll', () => {
+      const now = performance.now();
+      if (tour?.track === track && track.scrollTop && (now < W.lockUntil || (W.tail && now - W.last < PG.gestureGapMs)) && (!pageAnim || pageAnim.swapped)) track.scrollTop = 0;
+    }, { passive: true });
   };
   /** 종이 안 요소가 화면 [위 focusMarginPx, 아래 − focusMarginPx] 밖이면 그만큼 부드럽게 스크롤(스크롤 1 px = 종이 1 px) */
   const revealInPaper = (t: Tour, el: Element) => {
@@ -1389,6 +1422,8 @@ export async function createDesk3d(root: HTMLElement) {
         },
         /** 청사진 탭 i 그림 검사: 경고(작은 글자 등), 글 줄 상자(겹침·잘림), 글 전체(숫자 대조) */
         bpArt: (i = 0) => { const a = makeArt(i); return { warn: a.warn, boxes: a.boxes, frames: a.frames, title: a.title, tabRects: a.tabs.map((t) => t.rect), tabs: a.tabs.map((t) => t.label), text: a.ops.flatMap((o) => (o.t === 'text' ? [o.segs.map((g) => g.s).join('')] : [])) }; },
+        /** 끝 스크롤 넘김 진단: 최근 wheel 이벤트 60개(시각, 간격, deltaY·X, 위치와 끝 판정, 새 제스처·surge, 누적, 잠금, 결정). true를 주면 비운다 */
+        wheelLog(clear = false) { if (clear && wheelLog) wheelLog.length = 0; return wheelLog ? [...wheelLog] : []; },
         get hovered() { return hovered?.id ?? null; },
         get lift() { return Object.fromEntries([...lift].map(([k, L]) => [k, +L.v.toFixed(3)])); },
         get targets() { return targets.map((t) => t.id); },
