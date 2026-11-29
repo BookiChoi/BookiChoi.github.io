@@ -16,7 +16,6 @@ export interface ProjectDoc {
   alternates: Record<string, string>;
   hue: string;
   paper: HTMLElement;
-  attribution: HTMLElement | null;
   others: OtherRaw[];
   othersNav: HTMLElement | null;
   foot: HTMLElement;
@@ -46,8 +45,6 @@ export async function fetchDoc(url: string, signal: AbortSignal): Promise<Projec
   if (!m || !paper || !h1 || !json || !foot || !canonical || d.documentElement.lang !== document.documentElement.lang) throw new Error('swap: 검증 실패');
   const others = JSON.parse(json.textContent ?? '') as OtherRaw[];
   if (!Array.isArray(others)) throw new Error('swap: 목록');
-  const attribution = paper.querySelector<HTMLElement>('.chapter[data-num="10"] .attribution');
-  attribution?.remove(); // 출처는 띠로 따로 쓴다(종이 위에는 없음, 1단계 띠와 같은 규칙)
   const alternates: Record<string, string> = {};
   for (const l of d.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]')) alternates[l.hreflang] = l.getAttribute('href') ?? '';
   return {
@@ -60,7 +57,6 @@ export async function fetchDoc(url: string, signal: AbortSignal): Promise<Projec
     alternates,
     hue: /--hue:\s*([-\d.]+)/.exec(d.querySelector('.detail')?.getAttribute('style') ?? '')?.[1] ?? '0',
     paper,
-    attribution,
     others,
     othersNav: d.querySelector<HTMLElement>('.desk-others'),
     foot,
@@ -74,7 +70,7 @@ const setMeta = (sel: string, attr: string, key: string, value: string | null) =
   el.content = value;
 };
 
-/** 지금 문서를 doc 내용으로 바꾼다(종이, 표지, 출처 띠, 폴더 목록·링크, 이전/다음, 색, 메타). 3D는 건드리지 않는다 */
+/** 지금 문서를 doc 내용으로 바꾼다(종이(출처 표기는 종이 맨 아래 챕터 10 안), 표지, 폴더 목록·링크, 이전/다음, 색, 메타). 3D는 건드리지 않는다 */
 export function applyDoc(doc: ProjectDoc, root: HTMLElement) {
   const cur = root.querySelector('.desk-paper');
   if (!cur) throw new Error('swap: 종이 없음');
@@ -92,13 +88,6 @@ export function applyDoc(doc: ProjectDoc, root: HTMLElement) {
       // 그리기에 실패하면 색 블록 그대로
     }
   }
-  // 출처 띠(main > .attribution, sticky). 없는 프로젝트면 숨긴다
-  let band = document.querySelector<HTMLElement>('main > .attribution');
-  if (doc.attribution) {
-    if (!band) { band = document.adoptNode(doc.attribution); root.after(band); }
-    else band.replaceChildren(...[...doc.attribution.childNodes].map((n) => document.adoptNode(n)));
-    band.hidden = false;
-  } else if (band) band.hidden = true;
   // 폴더 목록 JSON, 숨긴 폴더 링크, 이전/다음
   const json = document.getElementById('desk-projects');
   if (json) json.textContent = JSON.stringify(doc.others).replaceAll('<', '\\u003c');

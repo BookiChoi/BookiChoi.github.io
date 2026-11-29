@@ -53,10 +53,7 @@ export const DESK = {
     unit: 1000, // SVG 좌표 폭
     grid: { minor: 20, major: 100 },
     inset: 28, // 테두리 안쪽 여백
-    titleBlock: { w: 380, rowH: 26 }, // 오른쪽 아래 표제란(행 수는 메타 수 + 제목)
-    zones: { cols: 4, rows: 2, gap: 22 },
-    /** 세로 화면: 좌표 폭을 화면 px에 가깝게 잡아 글자·선이 너무 작아지지 않게 */
-    mobile: { unit: 420, inset: 14, gap: 12 },
+    titleBlock: { w: 380, rowH: 26 }, // 본문 칸이 없는 프로젝트의 표제란(오른쪽 아래, 행 수 = 메타 수 + 제목). 칸이 있으면 자리는 blueprints/*.ts
   },
 
   // ---- 3D 책상(기본 모드, ?flat이면 위의 사진 패닝). 단위 m, y 위, 보는 사람은 +z 쪽. 책상 상판 가운데가 (0, table.height, 0) ----
@@ -159,23 +156,20 @@ export const DESK = {
     // 읽기(종이·설계도를 고르면): 탑뷰 고도, 카메라 이동 시간, 오버레이 등장(이동 진행 appearAt부터 fadeInMs), 닫기(fadeOutMs 뒤 카메라 복귀),
     // reduced-motion 페이드, 화면 여백(px: 좌우 marginX, 위아래 marginY — 위에는 "책상으로" 버튼과 헤더가 들어간다), 종이 글자 크기 비율(오버레이 높이 740px에서 14px, 1단계와 같은 비)
     read: { elevDeg: 89, moveMs: 700, appearAt: 0.85, fadeInMs: 250, fadeOutMs: 150, reducedFadeMs: 350, marginX: 48, marginY: 76, fontPerPx: 14 / 740 },
-    // 청사진 카메라 여행(tour.ts): 첫 구역에서 시작 → 구역들(챕터 순) → 표제란. 줌은 일정(칸 하나 + marginU를 NDC ±fitX/±fitY에 맞춘 거리), 평이동만.
+    // 청사진 카메라 여행(tour.ts): 프로젝트 그림의 칸(읽는 순서: 윗줄 왼→오, 아랫줄 왼→오) → 마지막 표제란. 정류장 줌 = 칸 + marginU(SVG 단위)를
+    // NDC ±fitX/±fitY에 맞춘 거리 ÷ 칸 zoom(blueprints/*.ts), 평이동만. 세로 화면은 위 portraitTopPx(닫기 버튼)·아래 구역 버튼 줄을 뺀 띠에 맞춘다.
     // 스크롤 길이: 정류장마다 머무름 dwellVh × 뷰 높이, 이동은 max(minMovePx, 화면에서 움직이는 px × scrollPerPx)(이동 속도 일정).
-    // 클램프: 화면이 시트 밖(책상)을 보지 않게 목표점을 시트 안쪽으로, 기울기(1°) 여유 edgePx. 세로 화면은 표제란(+ titleMarginU)이 안 들어가 마지막 이동만 줌아웃.
-    // follow: 스크롤 추종(초당 감쇠, 8 ≈ 120ms). 배치: 연속 이웃 쌍 ≤ ⌊(N−1)/3⌋, 평균 맨해튼 거리 ≥ minMeanDist, 최대 retry번 다시 뽑기
+    // 클램프: 화면이 시트 밖(책상)을 보지 않게 목표점을 시트 안쪽으로, 기울기(1°) 여유 edgePx. follow: 스크롤 추종(초당 감쇠, 8 ≈ 120ms)
     // glide: 구역 버튼은 스크롤 경로(중간 구역)를 거치지 않고 지금 화면에서 목표로 직선 이동. 시간 = clamp(minMs, maxMs, 화면 이동 px × msPerPx).
     // 이동 중 사용자가 스크롤하면 handoffMs 동안 지금 위치에서 스크롤 추종 포즈로 섞여 이어 받는다
     // 결과 종이 읽기(scene3d paperGeom): 카메라는 한 포즈에 고정(가로 화면 = 탑뷰 × zoom에서 종이 위 끝이 화면 위, 세로·reduced = 탑뷰, 세로는 가장자리 mobileMarginX px 폭 맞춤).
     // HTML 종이는 그 포즈의 3D 종이 투영 폭·위치에서 시작해 내용만큼 길어지고(최소 A4) 일반 스크롤(스크롤 1 px = 종이 1 px), 끝에 bottomPx 여백.
     // 글자 = 투영 높이 × read.fontPerPx, 최소 minFontPx. 종이 안 요소 포커스 → 화면 위·아래 focusMarginPx 안에 들어오게 부드럽게 스크롤. elevDeg: 기울기(키스톤)가 거의 없게
     paperTour: { elevDeg: 89.9, zoom: 2, mobileMarginX: 12, focusMarginPx: 80, minFontPx: 13, bottomPx: 0 }, // bottomPx 0: 트랙 끝에서 종이 아래 끝 = 화면 아래 끝(그 밑 3D 종이가 드러나지 않게, 글 여백은 종이 padding)
-    // 청사진 칸 본문(scene3d blueprintGeom): 시트에 그린 글. 여행 줌에서 글자 = 칸 투영 폭 / ems(최소 minFontPx), 칸 안쪽 여백 padU(SVG 단위).
-    // 행 높이 = max(기본 칸 높이, 그 행 본문 높이 + 2 × padU)(상한 없음) → 시트(가상 높이)가 아래로 늘어난다
-    bpText: { ems: 36, minFontPx: 12, padU: 8 },
     // 유도 빛(scene3d, detail.css .desk-glow): 선택 화면에서 종이·청사진 가장자리 맥동. 처음 pulses번(주기 periodMs) → 멈춤(쉬는 밝기 0),
     // 읽기·전환에서 돌아오면 1번, 입력이 idleMs 동안 없으면 약하게 idlePulses번. 판은 투영 사각형 + padPx. 밝기(최고·hover·reduced 정적)는 detail.css
     glow: { pulses: 3, periodMs: 2400, idleMs: 15000, idlePulses: 2, padPx: 24 },
-    tour: { dwellVh: 0.5, scrollPerPx: 0.6, minMovePx: 160, marginU: 16, fitX: 0.9, fitY: 0.8, titleMarginU: 10, edgePx: 2, follow: 8, settlePx: 0.5, minMeanDist: 1.6, retry: 30, glide: { msPerPx: 0.55, minMs: 450, maxMs: 900, handoffMs: 250 } },
+    tour: { dwellVh: 0.5, scrollPerPx: 0.6, minMovePx: 160, marginU: 4, fitX: 0.96, fitY: 0.86, portraitTopPx: 56, navGapPx: 8, edgePx: 2, follow: 8, settlePx: 0.5, glide: { msPerPx: 0.55, minMs: 450, maxMs: 900, handoffMs: 250 } },
     lift: { height: 0.012, ms: 200, ease: 'outCubic' as const, shadowGrow: 0.18, shadowGain: 0.35 }, // 호버 뜸(150~250ms), 뜰수록 그림자가 커지고 진해진다
     // 기웃거림(선택 화면, 마우스만): 포인터 위치 × 진폭만큼 카메라 각도를 옮기고 지수 감쇠로 따라간다. 놓으면 0으로
     peek: { azimDeg: 2.5, elevDeg: 1.6, follow: 5, settle: 0.002 }, // follow: 초당 감쇠 계수, settle: 이 각도(도) 안이면 멈춘 것으로 본다

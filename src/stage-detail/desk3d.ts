@@ -158,10 +158,13 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[];
   const ss = C.light.sheetShadow;
   const edgeMat = new MeshStandardMaterial({ color: '#ece6da', roughness: 0.9 });
   const targets: Target[] = [];
+  let bpTex: Texture | null = null;
   for (const id of ['paper', 'blueprint'] as const) {
     const cfg = C.sheets[id];
     const l = lay[id];
-    const face = new MeshStandardMaterial({ map: tex(sheetCanvas(id)), roughness: id === 'paper' ? 0.9 : 0.8 });
+    const map = tex(sheetCanvas(id));
+    if (id === 'blueprint') bpTex = map;
+    const face = new MeshStandardMaterial({ map, roughness: id === 'paper' ? 0.9 : 0.8 });
     const mesh = new Mesh(curledSheet(cfg.w, cfg.d), [edgeMat, edgeMat, face, edgeMat, edgeMat, edgeMat]);
     const baseY = topY + C.sheets.thick / 2 + 0.0004;
     mesh.position.set(l.cx, baseY, 0);
@@ -184,6 +187,7 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[];
       },
       anchor: () => new Vector3(mesh.position.x, mesh.position.y, mesh.position.z - cfg.d / 2),
       shift(dz) { mesh.position.z = -dz; shadow.position.z = ss.offset[1] - dz; },
+      hide(h) { mesh.visible = shadow.visible = !h; },
     });
   }
 
@@ -288,6 +292,17 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[];
         out[t.id] = b.min.y - topY;
       }
       return out;
+    },
+    /**
+     * 청사진 질감 다시 그리기(프로젝트 그림): 결 바탕(고정 seed라 매번 같다) 위에 draw(ctx, 폭, 높이). null이면 바탕만.
+     * 텍스처 객체는 그대로 두고 그림만 바꿔 올린다(크기가 같아 GPU 텍스처도 재사용, 전환을 거듭해도 늘지 않는다). 올린 뒤 canvas는 비운다
+     */
+    setBlueprintArt(draw: ((x: CanvasRenderingContext2D, w: number, h: number) => void) | null) {
+      const c = sheetCanvas('blueprint');
+      if (draw) draw(c.getContext('2d')!, c.width, c.height);
+      bpTex!.image = c;
+      bpTex!.onUpdate = () => { bpTex!.onUpdate = null; c.width = c.height = 0; };
+      bpTex!.needsUpdate = true;
     },
     /** 비네트 판을 카메라에 붙이고 화면 크기에 맞춘다(resize마다) */
     fitVignette(camera: PerspectiveCamera) {

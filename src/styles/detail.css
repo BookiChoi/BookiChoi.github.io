@@ -125,25 +125,7 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-js .detail main { max-width: none; padding: 0; }
 .desk-js .detail-foot { max-width: 1180px; margin: 4rem auto 0; padding: 2rem 1.5rem 4rem; }
 .desk-js .desk { position: relative; height: var(--track); }
-.desk-js .desk-view { position: sticky; top: 0; height: calc(100svh - var(--band-h, 0px)); overflow: hidden; perspective: var(--desk-persp); }
-/* 출처 띠: scene.ts가 챕터 10의 .attribution을 .desk 바로 뒤로 옮긴다. sticky라 장면 동안 화면 아래에 붙고, 장면이 끝나면 하단 내비 위 제자리로 올라간다 */
-.desk-js main > .attribution {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  margin: 0;
-  padding: 0.45rem 1rem;
-  background: color-mix(in srgb, var(--bg) 85%, transparent);
-  color: var(--text);
-  font-size: 12px;
-  line-height: 1.4;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.desk-js main > .attribution > * { display: inline; margin: 0 0.6em 0 0; }
-.desk-js main > .attribution .label { font-size: 1em; }
-.desk-js main > .attribution .todo { padding: 0 0.35em; margin-block: 0; font-size: 0.9em; line-height: inherit; }
-@media (max-width: 600px) { .desk-js main > .attribution { padding-inline: 0.75rem; font-size: 11px; } }
+.desk-js .desk-view { position: sticky; top: 0; height: 100svh; overflow: hidden; perspective: var(--desk-persp); }
 /* 세계: 첫 렌더는 책상 전체 맞춤 × 인트로 시작 배율·기울기(CSS만). scene.ts가 같은 값에서 이어 받는다 */
 .desk-js .desk-world {
   position: absolute;
@@ -212,13 +194,19 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-js .desk-paper .chapter p { margin: 0 0 0.4em; line-height: 1.5; }
 .desk-js .desk-paper .todo { margin-block: 0.15em; border-color: var(--paper-rule); color: var(--paper-ink-2); font-size: 0.78em; }
 .desk-js .desk-paper .chart-slot { margin: 0.4em 0 0.6em; }
+/* 출처 표기(챕터 10의 frontmatter attribution): 종이 맨 아래 작은 글씨. IMDb 문장 포함, 문구 그대로 */
+.desk-js .desk-paper .chapter[data-num='10'] { margin-top: auto; }
+.desk-js .desk-paper .attribution { margin: 0; padding: 0.2em 0 0; font-size: 0.72em; line-height: 1.45; color: var(--paper-ink-2); overflow-wrap: anywhere; }
+.desk-js .desk-paper .attribution .label { margin: 0 0 0.3em; font-size: 1em; }
+.desk-js .desk-paper .attribution p { margin: 0 0 0.3em; }
 .desk-js .desk-paper .chart-frame { aspect-ratio: var(--chart-ar, 16 / 7); border: 1px dashed var(--paper-rule); border-radius: 0.3em; background: rgba(42, 37, 31, 0.03); }
 @media (max-aspect-ratio: 1/1) { .desk-js .desk { --chart-ar: 16 / 5; } } /* 세로 화면 종이는 낮아서 차트 칸을 납작하게 */
-/* 종이에 얹지 않는 것: 시각적으로만 숨긴다(스크린리더는 읽는다). 챕터 02~06·09는 청사진 칸 본문 패널(scene3d), 10은 출처 띠 */
+/* 종이에 얹지 않는 것: 시각적으로만 숨긴다(스크린리더는 읽는다). 챕터 02~06·09는 청사진 그림(blueprint.ts), 10은 출처 표기만 종이 맨 아래에 */
 .desk-js :is(
   .desk-paper .summary,
   .desk-paper .meta :is(dt, dd):nth-of-type(n + 3),
-  .desk-paper .chapter:not([data-num='01'], [data-num='07'], [data-num='08']),
+  .desk-paper .chapter:not([data-num='01'], [data-num='07'], [data-num='08'], [data-num='10']),
+  .desk-paper .chapter[data-num='10'] > :not(.attribution),
   .desk-paper .chart-slot figcaption
 ) {
   position: absolute;
@@ -243,6 +231,7 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .bp-text { fill: var(--bp-ink); font-family: var(--font-mono); }
 .bp-strong { font-weight: 600; }
 .bp-label { fill: var(--bp-ink-2); font-family: var(--font-mono); letter-spacing: 0.04em; }
+.bp-body { fill: var(--bp-ink); font-family: var(--font-body); } /* 청사진 칸 본문(blueprint.ts): 표제란과 같은 잉크, 본문 서체 */
 
 /* reduced-motion: 두 판을 겹쳐 두고 opacity만 바꾼다(패닝·줌·기울기 없음) */
 .desk[data-kind='reduced'] .desk-plate { transition: opacity var(--fade-ms) ease; }
@@ -313,7 +302,7 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-3d .desk-others { display: flex; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .desk-3d .desk-others:focus-within {
   left: 1rem;
-  bottom: calc(var(--band-h, 0px) + 1rem);
+  bottom: 1rem;
   z-index: var(--z-header);
   width: auto;
   height: auto;
@@ -332,7 +321,7 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-3d .desk-picks { display: flex; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .desk-3d .desk-picks:has(:focus-visible) {
   left: 1rem;
-  bottom: calc(var(--band-h, 0px) + 1rem);
+  bottom: 1rem;
   z-index: var(--z-header);
   width: auto;
   height: auto;
@@ -414,28 +403,12 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 /* 청사진 카메라 여행(scene3d.ts, tour.ts): dialog가 뷰 전체를 덮고, 판(.bp-sheet)은 프레임마다 투영 사각형에 맞춘다.
    트랙(.bp-track)은 투명한 스크롤 칸이라 휠·스와이프는 브라우저 기본 스크롤. 구역 버튼·미니맵·닫기는 트랙 밖이라 스크롤되지 않는다 */
 .desk-read.is-tour .bp-sheet { position: absolute; pointer-events: none; }
-.bp-track { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.bp-track { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; scrollbar-width: none; }
 .bp-track::-webkit-scrollbar { display: none; }
 .bp-track:focus-visible { outline: none; }
 .desk-read[data-kb] .bp-track:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 .bp-spacer { width: 1px; }
-/* 결과 종이 여행: 종이 판은 트랙 안 sticky 무대에 있어 텍스트 선택·링크·포커스가 살아 있고 종이 위 휠·터치도 트랙 스크롤로 이어진다.
-   무대는 overflow: clip(스크롤 칸이 아니라서 포커스가 무대를 스크롤시키지 않는다. 보이게 하는 건 scene3d의 정류장 이동) */
-/* 청사진 칸 본문: 시트에 그린 글(판·테두리 없음). 층은 트랙 안 sticky 무대에 있고 scene3d가 프레임마다 시트 투영 사각형으로 transform만 바꾼다.
-   제목은 표제란처럼 모노 + 아래 선, 본문은 청사진 잉크 */
-.bp-stage { position: sticky; top: 0; height: 100%; overflow: clip; pointer-events: none; }
-.bp-text-layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; color: var(--bp-ink); line-height: 1.5; }
-.bp-cell { position: absolute; pointer-events: auto; }
-.bp-cell h2 { display: flex; align-items: baseline; gap: 0.6em; margin: 0 0 0.7em; padding-bottom: 0.45em; border-bottom: 1px solid var(--bp-line); font-family: var(--font-mono); font-size: 1em; font-weight: 600; line-height: 1.3; letter-spacing: 0.02em; color: var(--bp-ink); }
-.bp-cell h2 .num { color: var(--bp-ink-2); font-weight: 400; }
-.bp-cell :is(p, ul, ol) { margin: 0 0 0.6em; }
-.bp-cell :is(ul, ol) { padding-left: 1.2em; }
-.bp-cell li { margin: 0 0 0.35em; }
-.bp-cell li > :is(ul, ol) { margin: 0.35em 0 0; }
-.bp-cell > :last-child { margin-bottom: 0; }
-.bp-cell strong { font-weight: 600; }
-.bp-cell a { color: inherit; text-decoration-color: var(--bp-ink-2); }
-.bp-cell .todo { color: var(--bp-ink-2); font-size: 0.85em; }
+/* 결과 종이: 판은 트랙 안 절대 위치라 브라우저 스크롤이 그대로 옮긴다(텍스트 선택·링크·포커스, 종이 위 휠·터치 모두 트랙) */
 /* 3D 읽기 종이: 섹션 번호는 화면에서만 숨긴다(제목 이름 "01 결론부터"는 flat·JS 꺼짐 문서, 청사진 버튼과 같게 접근성 트리에 남는다) */
 .desk-read .desk-paper .chapter h2 .num,
 .bp-go .num { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* 청사진 구역 버튼도 번호는 화면에서만 숨긴다(번호가 건너뛰어 보이지 않게, 이름은 "02 제목" 그대로) */

@@ -59,4 +59,6 @@ export interface Target {
   hitOk?(uv: Vector2): boolean;
   /** 프로젝트 전환 연출: 뒤(−z)로 dz만큼 빠진다(시트) */
   shift?(dz: number): void;
+  /** 읽는 동안 숨김(시트: 메시 + 접촉 그림자). HTML 종이가 대신 보인다 */
+  hide?(hidden: boolean): void;
 }
