@@ -8,13 +8,17 @@ import { netflix } from './netflix';
 export type Lang = 'en' | 'ko';
 /** 만질 수 있는 영역의 값(영역의 key → 값). slug별로 메모리에만 둔다(scene3d) */
 export type FigState = Record<string, string | number | boolean>;
-export interface FigCtx { k: Kit; x: number; y: number; w: number; em: number; lang: Lang; state: FigState }
+/** 일반 조작 안내(i18n: deskHintDrag, deskHintToggle). 그림 안 작은 꼬리표로 쓴다 */
+export interface FigHint { drag: string; toggle: string }
+export interface FigCtx { k: Kit; x: number; y: number; w: number; em: number; lang: Lang; state: FigState; hint: FigHint }
 export interface PaperFigure {
   id: string;
   /** 어느 장(본문 h2 번호)에 놓는지 */
   chapter: string;
-  /** 장 안의 자리: 장 제목 바로 아래 / 차트 자리를 대체 / 장 끝 / 본문 블록 n(0부터) 뒤 */
-  at: 'top' | 'chart' | 'end' | number;
+  /** 장 안의 자리: 장 제목 바로 아래 / 차트 자리를 대체 / 장 끝 / 본문 블록 n(0부터) 뒤 / 블록 n(불릿 목록)의 항목 i 뒤 `n.i` */
+  at: 'top' | 'chart' | 'end' | number | `${number}.${number}`;
+  /** 바로 앞 글 블록과 같은 쪽에 둔다(그림만 다음 쪽으로 넘어가 혼자 남지 않게) */
+  withPrev?: boolean;
   height(w: number, em: number, lang: Lang): number;
   /** 사각형(x, y, w, height) 안에 그리고, 만질 수 있는 영역을 돌려준다 */
   draw(c: FigCtx): Region[];
@@ -24,25 +28,5 @@ export interface PaperFigure {
   init?: FigState;
 }
 
-/** 개발 서버 + ?figtest 전용 확인 그림(끌기·토글 영역의 동작과 다시 그리기 시간 측정용, 빌드에는 들어가지 않는다). 2단계에서 실제 끌기 그림이 생기면 지운다 */
-const probe: PaperFigure = {
-  id: 'probe', chapter: '07', at: 'top', init: { probeV: 2, probeOn: false },
-  height: (_w, em) => 4 * em,
-  draw({ k, x, y, w, em, state }) {
-    const v = Number(state.probeV);
-    const on = !!state.probeOn;
-    const tw = w - 6 * em;
-    k.rect(x, y + 1.9 * em, tw, 2, undefined, { ink: 'ink', a: 0.3 });
-    k.rect(x + ((v - 1) / 2) * tw - 1, y + 0.6 * em, 2, 2.6 * em, undefined, { ink: 'ink' });
-    k.rect(x + tw + em, y + 0.8 * em, 4 * em, 2.2 * em, { ink: 'line', w: 1 }, on ? { ink: 'ink', a: 0.5 } : undefined);
-    k.text(x, y + 3.8 * em, `${v.toFixed(2)} ${on ? 'on' : 'off'}`, { size: 0.7 * em, font: 'mono' });
-    return [
-      { kind: 'drag', key: 'probeV', axis: 'x', min: 1, max: 3, step: 0.01, snaps: [1.5, 2, 3], value: v, valueText: v.toFixed(2), label: 'probe', x, y: y + 0.6 * em, w: tw, h: 2.6 * em },
-      { kind: 'toggle', key: 'probeOn', on, label: 'probe toggle', x: x + tw + em, y: y + 0.8 * em, w: 4 * em, h: 2.2 * em },
-    ];
-  },
-  alt: (st) => `probe ${Number(st.probeV).toFixed(2)} ${st.probeOn ? 'on' : 'off'}`,
-};
-
 const FIGURES: Record<string, PaperFigure[]> = { netflix };
-export const figuresFor = (slug: string): PaperFigure[] => [...(FIGURES[slug] ?? []), ...(import.meta.env.DEV && FIGURES[slug] && location.search.includes('figtest') ? [probe] : [])];
+export const figuresFor = (slug: string): PaperFigure[] => FIGURES[slug] ?? [];

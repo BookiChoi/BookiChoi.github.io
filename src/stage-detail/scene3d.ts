@@ -231,12 +231,12 @@ export async function createDesk3d(root: HTMLElement) {
     return st;
   };
   /** 쪽 i를 지금 상태로(글 + 그림의 명령·영역, paperText pageOps) */
-  const livePage = (i: number) => { const a = paperPages(); return pageOps(a.book.pages[i], a.pf, lang === 'ko' ? 'ko' : 'en', figState()); };
+  const livePage = (i: number) => { const a = paperPages(); return pageOps(a.book.pages[i], a.pf, lang === 'ko' ? 'ko' : 'en', figState(), { drag: dialog?.dataset.hintDrag ?? '', toggle: dialog?.dataset.hintToggle ?? '' }); };
   /** 글꼴(모든 탭 글자)을 받은 뒤 마지막 탭 그림을 책상 질감(청사진)에 그리고, 종이 플레이스홀더도 그린다. 읽기 SVG는 다음에 열 때 */
   const refreshArt = async () => {
     const paper = root.querySelector('.desk-paper');
     const n = curTabs()?.length ?? 1;
-    const text = Array.from({ length: n }, (_, i) => artText(makeArt(i))).join(' ') + (paper?.textContent ?? '') + '0123456789 /…'; // 측정 전 글꼴이어도 글자 목록은 같다
+    const text = Array.from({ length: n }, (_, i) => artText(makeArt(i))).join(' ') + (paper?.textContent ?? '') + (dialog?.dataset.hintDrag ?? '') + (dialog?.dataset.hintToggle ?? '') + '0123456789 /…+−·,.%→'; // 측정 전 글꼴이어도 글자 목록은 같다
     await loadArtFonts(text);
     if (dead || paper !== root.querySelector('.desk-paper')) return; // 그사이 다른 프로젝트로 바뀌었다(그쪽 refresh가 그린다)
     bpArt = null;
@@ -1421,7 +1421,7 @@ export async function createDesk3d(root: HTMLElement) {
   };
   on(window, 'keydown', skipIntro);
   // 마지막 입력이 키보드인지(dialog data-kb): Chrome은 dialog가 처음 준 트랙·조작 면 포커스를 마우스로 열어도 :focus-visible로 봐서, 테두리는 키보드일 때만 그린다
-  on(window, 'keydown', () => dialog?.toggleAttribute('data-kb', true), { capture: true });
+  on(window, 'keydown', (e: KeyboardEvent) => { if (!['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) dialog?.toggleAttribute('data-kb', true); }, { capture: true }); // 보조 키만 누른 것(ctrl + 휠 줌 직전 등)은 키보드 사용으로 치지 않는다
   on(window, 'pointerdown', () => dialog?.toggleAttribute('data-kb', false), { capture: true });
   on(view, 'pointerdown', skipIntro);
   on(view, 'wheel', skipIntro, { passive: true });

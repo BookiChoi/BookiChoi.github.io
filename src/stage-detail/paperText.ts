@@ -4,7 +4,7 @@
 // 그대로 옮긴 값이라 같은 글·같은 폭이면 브라우저와 줄바꿈이 같다. CSS를 바꾸면 여기 값도 같이 바꾼다.
 // 모델: 블록(Block) = 줄(Row)들의 묶음(글 문단은 줄 단위로 쪽을 넘고, 불릿 항목·그림·제목부는 쪼개지 않는다), 쪽(PaperPage) = 놓인 줄의 명령 + 영역(Region) 목록.
 // 영역은 지금 링크뿐이고, 만질 수 있는 요소(슬라이더·토글 등)가 같은 형식으로 들어올 자리다. 장(챕터)은 새 종이에서 시작하고 첫 장은 표제부와 같은 쪽을 쓴다
-import type { FigState, Lang, PaperFigure } from './paperFigures';
+import type { FigHint, FigState, Lang, PaperFigure } from './paperFigures';
 import { fam, fontCss, Kit, measure, type Font, type Op, type Rich, type SegStyle, type Weight } from './blueprintKit';
 import { DESK } from './desk.config';
 
@@ -202,7 +202,7 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: Lang, ui: PaperUi, 
     const out: Block[] = [];
     const figs = figures.filter((f) => f.chapter === ch.num);
     /** 그림 블록(쪼개지 않는다): 자리만 잡는 줄 하나 */
-    const fig = (at: PaperFigure['at']) => { for (const f of figs) if (f.at === at) out.push({ kind: 'figure', mt: em(0.6), mb: em(0.6), rows: [{ h: f.height(cw, pf, lang), ops: [], regions: [], fig: f }] }); };
+    const fig = (at: PaperFigure['at']) => { for (const f of figs) if (f.at === at) { if (f.withPrev && out.length) out[out.length - 1].keepWithNext = true; out.push({ kind: 'figure', mt: em(0.6), mb: em(0.6), rows: [{ h: f.height(cw, pf, lang), ops: [], regions: [], fig: f }] }); } };
     const head = box((k, rows) => { rule(k, 0); return put(para('h2', x0, ch.title, { size: 1.15, lh: 1.3, w: 700, maxW: cw }), rows, 1 + em(0.8)); });
     out.push({ kind: 'heading', mt: 0, mb: em(0.45 * 1.15), keepWithNext: true, rows: [{ ...head, k: 'h2', s: ch.title }] });
     fig('top');
@@ -222,6 +222,7 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: Lang, ui: PaperUi, 
             rows[0] = { ...rows[0], ops: [...k.ops, ...rows[0].ops] };
           }
           out.push({ kind: 'item', mt: i ? 0 : em(1), mb: i === b.items.length - 1 ? em(1) : 0, rows });
+          fig(`${bi}.${i}`);
         });
       } else if (b.t === 'chart') {
         const h = cw / doc.chartAr;
@@ -316,14 +317,14 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: Lang, ui: PaperUi, 
  * 쪽을 지금 상태로: 글의 명령·영역(고정)에 그림의 명령·영역(상태에 따라 달라진다)을 더한다. 질감 그리기와 겹친 컨트롤이 같은 결과를 쓴다.
  * lines = 그림 안 글(숫자 점검용), alts = 그림마다 대체 텍스트
  */
-export function pageOps(page: PaperPage, pf: number, lang: Lang, state: FigState) {
+export function pageOps(page: PaperPage, pf: number, lang: Lang, state: FigState, hint: FigHint) {
   const ops = [...page.ops];
   const regions = [...page.regions];
   const lines: PaperPage['lines'] = [];
   const alts: (Rect & { id: string; text: string })[] = [];
   for (const b of page.figs) {
     const k = new Kit(lang, 0, 1);
-    regions.push(...b.fig.draw({ k, x: b.x, y: b.y, w: b.w, em: pf, lang, state }));
+    regions.push(...b.fig.draw({ k, x: b.x, y: b.y, w: b.w, em: pf, lang, state, hint }));
     ops.push(...k.ops);
     for (const o of k.ops) if (o.t === 'text') lines.push({ k: `fig:${b.fig.id}`, s: o.segs.map((g) => g.s).join('') });
     alts.push({ id: b.fig.id, x: b.x, y: b.y, w: b.w, h: b.h, text: b.fig.alt(state, lang) });
