@@ -26,8 +26,8 @@ export interface Block { kind: 'title' | 'heading' | 'text' | 'item' | 'figure' 
 export interface PaperPage { ops: Op[]; regions: Region[]; cover: Rect | null; chapter: number; first: boolean; lines: { k: string; s: string }[]; fill: number; over: number }
 /** 쪽 묶음과 쪽 ↔ 장 대응표(chapterStart[c] = c장의 첫 쪽, chapterOf[p] = p쪽의 장) */
 export interface PaperBook { pages: PaperPage[]; chapterStart: number[]; chapterOf: number[] }
-/** count(p, n, c): 러닝 헤더의 쪽 번호 글(p쪽 / 전체 n, 장 c). hint(c): 장 끝 안내 글(한 쪽짜리 장에만 그린다, 없으면 안 그림). link: 링크 색 */
-export interface PaperUi { count(page: number, total: number, chapter: number): string; hint?(chapter: number): string; link: string }
+/** count(p, n): 러닝 헤더의 쪽 번호 글(p쪽 / 전체 n). link: 링크 색 */
+export interface PaperUi { count(page: number, total: number): string; link: string }
 
 const warn = (what: string, el: Element) => { if (import.meta.env.DEV) console.warn(`paperText: ${what}`, el.tagName, el.className); };
 const flat = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ');
@@ -266,14 +266,14 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: 'en' | 'ko', ui: Pa
     });
   });
 
-  // ---- 쪽 번호가 정해진 뒤: 러닝 헤더, 장 끝 안내(한 쪽짜리 장, ui.hint가 있을 때만) ----
+  // ---- 쪽 번호가 정해진 뒤: 러닝 헤더 ----
   const n = drafts.length;
   const chapterStart = doc.chapters.map((_, c) => drafts.findIndex((d) => d.chapter === c));
   const pages = drafts.map((d, p): PaperPage => {
     const k = kit();
     const lines = [...d.lines];
     if (p > 0) { // 러닝 헤더: 쪽 번호 + 프로젝트 제목(넘치면 말줄임), 오른쪽 20%는 비운다
-      const count = ui.count(p, n, d.chapter);
+      const count = ui.count(p, n);
       const tx = x0 + probe(count, rh).w + em(0.72 * 1.2);
       const avail = x0 + cw * 0.8 - tx;
       let title = doc.title;
@@ -283,17 +283,6 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: 'en' | 'ko', ui: Pa
       put(para('run', tx, title, rh), rows, top);
       k.ops.push(...rows.flatMap((r) => r.ops));
       lines.unshift(...rows.map((r) => ({ k: 'run', s: r.s ?? '' })));
-    }
-    const single = d.first && (drafts[p + 1]?.chapter ?? -1) !== d.chapter;
-    const hint = single ? ui.hint?.(d.chapter) : undefined;
-    if (hint) { // 장 끝 안내(버튼 높이 44px, 종이 아래 여백 1.8em 위에 붙거나 내용 끝 아래): 글은 버튼 세로 가운데
-      const hintTop = Math.max(d.end + em(1.4 * 0.8), H - em(1.8) - 44);
-      if (hintTop + 44 <= H) {
-        const rows: Row[] = [];
-        put(para('hint', x0, hint, { size: 0.8, lh: 1.3, font: 'mono', ink: 'ink2' }), rows, hintTop + (44 - em(0.8 * 1.3)) / 2);
-        k.ops.push(...rows.flatMap((r) => r.ops));
-        lines.push(...rows.map((r) => ({ k: 'hint', s: r.s ?? '' })));
-      }
     }
     return {
       ops: [...k.ops, ...d.ops], regions: d.regions, chapter: d.chapter, first: d.first, lines,

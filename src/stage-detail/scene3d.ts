@@ -25,7 +25,7 @@ type SheetId = 'paper' | 'blueprint';
 /** 프로젝트(slug)별 마지막으로 보던 청사진 탭: 모듈 메모리라 새로고침하면 01부터(저장소는 쓰지 않는다) */
 const lastTab = new Map<string, number>();
 /** 프로젝트(slug)별 마지막으로 보던 결과 종이 장(0부터): lastTab과 같은 방식 */
-const lastPage = new Map<string, number>();
+const lastPage = new Map<string, { c: number; k: number; n: number }>(); // 장 c, 그 장 안의 k번째 쪽, 그때의 전체 쪽 수 n(쪽 수는 화면 크기에 따라 달라진다)
 
 export async function createDesk3d(root: HTMLElement) {
   const html = document.documentElement;
@@ -150,14 +150,14 @@ export async function createDesk3d(root: HTMLElement) {
   let bpArt: BlueprintArt | null = null; // 읽기에서 보이는 탭의 그림
   let bpTab = 0;
   let texTab = -1; // 책상 질감에 그려져 있는 탭
-  // 결과 종이 묶음: 지금 장(0부터), 읽기 화면의 장 이동 요소, 진행 중인 장 넘김(frame이 읽는다)
+  // 결과 종이 묶음: 지금 쪽(0부터), 읽기 화면의 쪽 이동 요소, 진행 중인 쪽 넘김(frame이 읽는다)
   const PG = C.page;
-  const PAGES = C.sheets.pages;
+  const PAGES = C.sheets.pages; // 종이에 싣는 장 번호(쪽은 paginate가 나눈다)
   let ppPage = 0;
-  let pp: { nav: HTMLElement; prev: HTMLButtonElement; next: HTMLButtonElement; count: HTMLElement; live: HTMLElement; head: HTMLElement; hint: HTMLButtonElement; paper: HTMLElement } | null = null;
-  const wheelNav = { last: -1e9, acc: 0, top: false, end: false, lockUntil: 0, min: Infinity, tail: false }; // 끝 스크롤 넘김 판정(bindPageWheel). min: 이 제스처에서 가장 작았던 |deltaY|, tail: 장을 넘긴 그 제스처의 남은 꼬리(새 제스처가 올 때까지 새 장을 스크롤하지 않는다)
+  let pp: { nav: HTMLElement; count: HTMLElement; live: HTMLElement; links: HTMLElement; paper: HTMLElement } | null = null;
+  const wheelNav = { last: -1e9, acc: 0, lockUntil: 0, min: Infinity, done: false }; // 휠 넘김 판정(bindPageInput). min: 이 제스처에서 가장 작았던 |deltaY|, done: 이 제스처가 이미 한 쪽 넘겼다
   const wheelLog: Record<string, unknown>[] | null = debug ? [] : null; // ?debug 진단: 최근 wheel 60개(__desk3d.wheelLog())
-  let pageAnim: { to: number; dir: 1 | -1; t0: number; swapped: boolean; lift: number; back: number } | null = null;
+  let pageAnim: { to: number; dir: 1 | -1; t0: number; lift: number; back: number } | null = null;
   // 종이 질감 고리: 쪽이 몇이든 질감(face) 몇 장을 돌려 쓴다. faceBase = 맨 위 슬롯의 질감 번호(넘길 때마다 ± 1), facePage[f] = 질감 f에 지금 그려져 있는 쪽(−1 = 없음)
   let faceBase = 0;
   let facePage: number[] = [];
@@ -171,7 +171,12 @@ export async function createDesk3d(root: HTMLElement) {
   const makeArt = (tab = 0) => { const a = artInput(); return buildArt(a.slug, lang, a.rows, tab); };
   const curTabs = () => tabsOf(artInput().slug, lang);
   const savedTab = () => lastTab.get(artInput().slug) ?? 0;
-  const savedPage = () => Math.min(PAGES.length - 1, lastPage.get(artInput().slug) ?? 0);
+  /** 이 프로젝트에서 마지막으로 보던 쪽: 쪽 수가 그때와 같으면 그 쪽, 달라졌으면 같은 장의 첫 쪽 */
+  const savedPage = () => {
+    const b = paperPages().book;
+    const m = lastPage.get(artInput().slug);
+    return m ? Math.min(b.pages.length - 1, (b.chapterStart[m.c] ?? 0) + (m.n === b.pages.length ? m.k : 0)) : 0;
+  };
   /** 책상 질감(청사진)을 이 탭 그림으로: 기존 텍스처의 canvas만 다시 그려 올린다(desk3d setSheetArt) */
   const paintBp = (tab: number) => {
     const art = makeArt(tab);
@@ -181,7 +186,7 @@ export async function createDesk3d(root: HTMLElement) {
     desk!.setSheetArt('blueprint', (x, w) => drawArt(x, art, w / BP_U, { ink: v('--bp-ink'), ink2: v('--bp-ink-2'), line: v('--bp-line'), grid: v('--bp-grid'), gridMajor: v('--bp-grid-major'), bg: v('--bp-bg') }));
     if (debug && art.warn.length) console.warn('blueprint:', art.warn);
   };
-  /** 결과 종이 i장의 질감을 이 프로젝트 그림으로(아직이면). 아래 깔린 장은 가장자리 여백만 보이므로 맨 위가 되거나 드러나기 전에만 그리면 된다 */
+  /** 질감 face에 쪽 page를 그린다(이미 그 쪽이면 건너뜀). 아래 깔린 장은 가장자리 여백만 보이므로 맨 위가 되거나 드러나기 전에만 그리면 된다 */
   const drawFace = (face: number, page: number) => {
     const F = desk!.paper.faces;
     const f = ((face % F) + F) % F;
@@ -193,42 +198,31 @@ export async function createDesk3d(root: HTMLElement) {
     const colors = { ink: v('--paper-ink'), ink2: v('--paper-ink-2'), line: v('--paper-rule'), grid: '', gridMajor: '', bg: v('--paper-bg') };
     desk!.setSheetArt('paper', (x, w) => drawPaperPage(x, w, art.book.pages[page], art.w, colors, root.querySelector<HTMLCanvasElement>('.desk-paper canvas.project-cover')), f);
   };
-  /** 1단계 임시: 읽기 HTML은 아직 장 단위(4장)라, 장 c의 화면 = 그 장의 첫 쪽 */
-  const pageOfChapter = (c: number) => paperPages().book.chapterStart[c] ?? 0;
   /** 쪽 하나만 다시 그리기(그 쪽이 지금 어느 질감에 올라 있으면): 쪽 내용이 바뀌었을 때 */
   const drawPage = (page: number) => { const f = facePage.indexOf(page); if (f >= 0) { facePage[f] = -1; drawFace(f, page); wake(); } };
   /** 묶음을 이 쪽이 맨 위인 상태로(넘김 연출 없이): 맨 위 질감에 그 쪽을 그린다 */
   const showFace = (page: number) => { drawFace(faceBase, page); desk!.paper.rotate(faceBase); };
-  /** 장 끝 안내 글("다음 장: … ↓", 마지막 장은 첫 장으로 순환): 읽기 화면 버튼과 질감이 같은 글을 쓴다 */
-  const hintText = (paper: Element, p: number) => `${(dialog?.dataset.nextHint ?? '{title}').replace('{title}', chapterTitle(paper, (p + 1) % PAGES.length))} ↓`;
   /**
-   * 결과 종이 4장의 그림(paperText 배치 결과). 읽기 화면과 같은 기하(종이 폭 px, --pf)로 배치해 줄바꿈이 같다.
-   * 배치는 프로젝트·언어·기하가 바뀔 때만 다시 한다(캐시), 그리기는 drawPage가 명령만 실행
+   * 결과 종이의 쪽 묶음(paperText paginate 결과). 읽기 자세의 기하(종이 폭 px, 글자 px)로 배치한다.
+   * 배치는 프로젝트·언어·기하가 바뀔 때만 다시 한다(캐시), 그리기는 drawFace가 명령만 실행
    */
   let paperArt: { key: string; w: number; h: number; book: PaperBook } | null = null;
   const paperPages = () => {
     const m = paperMetrics();
-    const paper = root.querySelector('.desk-paper')!;
     const key = `${artInput().slug}|${lang}|${m.width.toFixed(1)}|${m.pf.toFixed(2)}|${m.sheetH.toFixed(1)}`;
     if (paperArt?.key !== key) {
-      const doc = readPaper(paper);
+      const doc = readPaper(root.querySelector('.desk-paper')!);
       const link = getComputedStyle(root).getPropertyValue('--accent').trim();
       const L = lang === 'ko' ? 'ko' : 'en';
-      // 1단계 임시: 러닝 헤더의 번호와 장 끝 안내는 읽기 HTML(장 단위)과 같게. 2단계에서 쪽 번호(n / N)로 바꾸고 안내는 없앤다
-      paperArt = { key, w: m.width, h: m.sheetH, book: paginate(doc, { w: m.width, h: m.sheetH, pf: m.pf }, L, { count: (_p, _n, c) => `${c + 1} / ${PAGES.length}`, hint: (c) => hintText(paper, c), link }) };
+      paperArt = { key, w: m.width, h: m.sheetH, book: paginate(doc, { w: m.width, h: m.sheetH, pf: m.pf }, L, { count: (pg, n) => `${pg + 1} / ${n}`, link }) };
     }
     return paperArt;
-  };
-  /** ?debug: 쪽 번호(n / N)로 다시 나눈 쪽 묶음(2단계에서 화면이 쓰게 될 모양) */
-  const debugBook = () => {
-    const m = paperMetrics();
-    return paginate(readPaper(root.querySelector('.desk-paper')!), { w: m.width, h: m.sheetH, pf: m.pf }, lang === 'ko' ? 'ko' : 'en', { count: (p, n) => `${p + 1} / ${n}`, link: getComputedStyle(root).getPropertyValue('--accent').trim() });
   };
   /** 글꼴(모든 탭 글자)을 받은 뒤 마지막 탭 그림을 책상 질감(청사진)에 그리고, 종이 플레이스홀더도 그린다. 읽기 SVG는 다음에 열 때 */
   const refreshArt = async () => {
     const paper = root.querySelector('.desk-paper');
     const n = curTabs()?.length ?? 1;
-    const text = Array.from({ length: n }, (_, i) => artText(makeArt(i))).join(' ') + (paper?.textContent ?? '') + (dialog?.dataset.nextHint ?? '') + '0123456789 /↓…'; // 측정 전 글꼴이어도 글자 목록은 같다
+    const text = Array.from({ length: n }, (_, i) => artText(makeArt(i))).join(' ') + (paper?.textContent ?? '') + '0123456789 /…'; // 측정 전 글꼴이어도 글자 목록은 같다
     await loadArtFonts(text);
     if (dead || paper !== root.querySelector('.desk-paper')) return; // 그사이 다른 프로젝트로 바뀌었다(그쪽 refresh가 그린다)
     bpArt = null;
@@ -239,7 +233,7 @@ export async function createDesk3d(root: HTMLElement) {
     resetPaperMetrics(); // 글꼴이 로드됐으니 다시 잰다
     paperArt = null;
     facePage = Array.from({ length: desk!.paper.faces }, () => -1);
-    showFace(pageOfChapter(savedPage())); // 맨 위에 보이는 쪽만 지금(묶음 맨 위 = 이 프로젝트에서 마지막으로 보던 장), 나머지는 필요할 때(drawFace)
+    showFace(savedPage()); // 맨 위에 보이는 쪽만 지금(묶음 맨 위 = 이 프로젝트에서 마지막으로 보던 쪽), 나머지는 필요할 때(drawFace)
     stats.artMs = performance.now() - t0; // 전환 직후에 그리는 것은 맨 위 한 장
     stats.artBase = ART_MS.base;
     stats.artDraw = ART_MS.draw;
@@ -250,14 +244,14 @@ export async function createDesk3d(root: HTMLElement) {
   /** 청사진 보기 상태: 카메라 목표점(x, z, 상판 위)과 거리. 입력은 goal만 바꾸고 프레임이 view를 따라가게 한다 */
   interface View { x: number; z: number; dist: number }
   /**
-   * kind: 어느 시트의 읽기인지(청사진 = 탭 + 끌어서 이동·줌, 종이 = 카메라 고정 + 종이만 일반 스크롤).
-   * track: 입력 칸(종이 = 스크롤 칸, 청사진 = 조작 면, 탭 패널). poses: [시트 전체 포즈](열 때·탭 바꿀 때·0 키의 목적지). btns: 탭 바 버튼. at: 종이의 고정 포즈.
+   * kind: 어느 시트의 읽기인지(청사진 = 탭 + 끌어서 이동·줌, 종이 = 카메라 고정 + 쪽 넘김).
+   * track: 입력 칸(종이 = 쪽 넘김 입력 면, 청사진 = 조작 면, 탭 패널). poses: [시트 전체 포즈](열 때·탭 바꿀 때·0 키의 목적지). btns: 탭 바 버튼. at: 종이의 고정 포즈.
    * band: 버튼이 가리지 않는 화면 띠(px). zoom: 거리 범위(near = 글자 상한, far = 시트 전체). base: SVG 판을 마지막으로 실제 크기로 맞춘 사각형(움직이는 동안은 transform만).
-   * vel: 터치 드래그를 놓은 뒤 관성(px/ms). ro: 종이 내용 높이 감시
+   * vel: 터치 드래그를 놓은 뒤 관성(px/ms)
    */
   interface Tour {
-    kind: SheetId; poses: Pose[]; ppm: number; track: HTMLElement; spacer: HTMLElement | null; sheet: HTMLElement; nav: HTMLElement; btns: HTMLButtonElement[];
-    at?: () => Pose; total: number; glide: Glide | null; ro: ResizeObserver | null;
+    kind: SheetId; poses: Pose[]; ppm: number; track: HTMLElement; sheet: HTMLElement; nav: HTMLElement; btns: HTMLButtonElement[];
+    at?: () => Pose; glide: Glide | null;
     view: View; goal: View; band: { x0: number; y0: number; bw: number; bh: number }; zoom: { near: number; far: number };
     base: { l: number; t: number; w: number; h: number } | null; vel: [number, number] | null; hint: HTMLElement | null;
   }
@@ -276,9 +270,16 @@ export async function createDesk3d(root: HTMLElement) {
     desk!.fitVignette(camera);
     start = introPose(introBack);
     sel = selectPose(camera.aspect, selElev);
-    if (paperArt && paperArt.key !== paperPages().key) { // 창 크기로 읽기 기하(종이 폭 px, --pf)가 바뀌면 글을 다시 배치: 맨 위 장만 지금, 나머지는 필요할 때
+    const old = paperArt;
+    if (old && old.key !== paperPages().key) { // 창 크기로 읽기 기하(종이 폭 px, 글자 px)가 바뀌면 쪽을 다시 나눈다: 맨 위 쪽만 지금, 나머지는 필요할 때
+      endPageAnim();
       facePage = facePage.map(() => -1);
-      showFace(pageOfChapter(tour?.kind === 'paper' ? ppPage : savedPage()));
+      if (tour?.kind === 'paper' && pp) { // 읽는 중: 보던 장의 첫 쪽으로
+        const to = paperArt!.book.chapterStart[old.book.chapterOf[ppPage] ?? 0] ?? 0;
+        showFace(to);
+        showPage(tour, to);
+        settlePage(to);
+      } else showFace(savedPage());
     }
     if (readId && (state === 'toRead' || state === 'read')) {
       fitTop();
@@ -349,38 +350,33 @@ export async function createDesk3d(root: HTMLElement) {
    * 포즈: 가로 화면(동작 허용)은 탑뷰 × paperTour.zoom에서 종이 위 끝이 화면 위에 오게, 세로 화면·reduced는 탑뷰(폭 맞춤).
    * 종이 폭·맨 위 = 그 포즈에서 3D 종이를 투영한 사각형, 높이 = max(A4 투영 높이, 내용 높이)(상한 없음). 트랙 스크롤 범위 = 종이 아래 끝 + bottomPx − 뷰 높이
    */
-  /** 읽기 종이의 기하(dialog 없이도 계산된다: 뷰 크기와 포즈만 쓴다). 종이 글 배치(paperPages)와 paperGeom이 같은 값을 쓴다 */
+  /** 종이 읽기의 화면 여백을 NDC 비율로([가로, 세로]): 종이가 "책상으로" 버튼 칸에 걸리는 좁은 화면은 위아래를 더 비운다 */
+  const paperFit = (w: number, h: number): [number, number] => {
+    const P = C.sheets.paper;
+    const mx = w < h ? PT.mobileMarginX : PT.marginX;
+    const wide = Math.min(w - 2 * mx, ((h - 2 * PT.marginY) * P.w) / P.d); // 좁은 여백(marginY)에서의 종이 폭
+    const my = w / 2 + wide / 2 > w - PT.closeW ? PT.marginYClose : PT.marginY;
+    return [1 - (2 * mx) / w, 1 - (2 * my) / h];
+  };
+  /** 읽기 종이의 기하(dialog 없이도 계산된다: 뷰 크기와 포즈만 쓴다): A4 한 장이 통째로 들어오는 탑뷰에서 종이의 화면 사각형과 글자 크기. 쪽 나누기(paperPages)·링크 자리가 이 값을 쓴다 */
   const paperMetrics = () => {
     const w = view.clientWidth;
     const h = view.clientHeight;
-    const aspect = w / h;
-    const tan = Math.tan((C.camera.fov * Math.PI) / 360);
-    const zoom = !reduced && aspect >= 1 ? PT.zoom : 1;
-    const tp = topPose('paper', aspect, 1 - (2 * (w < h ? PT.mobileMarginX : R.marginX)) / w, 1 - (2 * R.marginY) / h); // fitTop의 종이 포즈와 같다
-    const D = tp.dist / zoom;
-    const ppm = h / (2 * D * tan);
-    const P = C.sheets.paper;
-    const cx = sheetLayout().paper.cx;
-    const p0: Pose = zoom === 1 ? tp : { target: clampTarget([cx, C.table.height, -P.d / 2 + h / 2 / ppm], D, aspect, h, TT.edgePx, 'paper'), elev: (PT.elevDeg * Math.PI) / 180, azim: 0, dist: D };
-    const px = sheetCorners('paper').map((q) => project(p0, aspect, q)!);
+    const p0: Pose = { ...topPose('paper', w / h, ...paperFit(w, h)), elev: (PT.elevDeg * Math.PI) / 180 }; // 거의 수직: 종이가 화면에서 직사각형이라 링크 자리를 선형으로 놓을 수 있다
+    const px = sheetCorners('paper').map((q) => project(p0, w / h, q)!);
     const xs = px.map((q) => ((q[0] + 1) / 2) * w);
     const ys = px.map((q) => ((1 - q[1]) / 2) * h);
     const top = Math.min(...ys);
     const sheetH = Math.max(...ys) - top;
-    return { h, ppm, p0, left: Math.min(...xs), top, width: Math.max(...xs) - Math.min(...xs), sheetH, pf: Math.max(PT.minFontPx, sheetH * R.fontPerPx) };
+    return { ppm: h / (2 * p0.dist * Math.tan((C.camera.fov * Math.PI) / 360)), p0, left: Math.min(...xs), top, width: Math.max(...xs) - Math.min(...xs), sheetH, pf: Math.max(PT.minFontPx, sheetH * PT.fontPerPx) };
   };
   const paperGeom = (t: Tour) => {
-    const { h, ppm, p0, left, top, width, sheetH, pf } = paperMetrics();
+    const { ppm, p0, left } = paperMetrics();
     t.ppm = ppm;
-    dialog!.classList.toggle('pp-bottom', left < PG.navMinPx); // 종이 왼쪽 여백이 좁으면(세로 화면 포함) 장 이동 알약을 아래 한 줄로(스크롤 칸은 알약 위에서 끝난다, detail.css)
-    Object.assign(t.sheet.style, { left: `${left}px`, top: `${top}px`, width: `${width}px` });
-    t.sheet.style.setProperty('--sheet-h', `${sheetH}px`); // 최소 높이 = A4 투영(짧은 글도 종이 모양)
-    t.sheet.style.setProperty('--pf', `${pf}px`);
-    const end = top + t.sheet.offsetHeight + PT.bottomPx;
+    dialog!.classList.toggle('pp-bottom', left < PG.navMinPx); // 종이 왼쪽 여백이 좁으면(세로 화면 포함) 쪽 이동 알약을 아래 한 줄로
     t.at = () => p0;
     t.poses = [p0];
-    t.total = Math.max(0, end - h);
-    t.spacer!.style.height = `${end}px`; // 종이는 트랙 안 절대 위치라 spacer가 스크롤 범위를 만든다
+    placeLinks(!pageAnim);
   };
   const tourGeom = (t: Tour) => (t.kind === 'blueprint' ? blueprintGeom(t) : paperGeom(t));
   /** 지금 화면의 읽기 포즈: 종이 = 고정, 청사진 = 진행 중인 glide 또는 보기 상태 */
@@ -432,7 +428,7 @@ export async function createDesk3d(root: HTMLElement) {
   };
   /**
    * 청사진 판(SVG): 시트 4모서리를 이 포즈로 투영한 사각형(뷰 좌표). 쉬는 프레임(settle)에만 실제 크기로 다시 맞추고(SVG를 그 해상도로 다시 그림),
-   * 움직이는 동안은 마지막 크기에 transform(이동 + 배율)만 바꿔 매 프레임 다시 그리지 않는다. 종이는 paperGeom이 정하고 브라우저 스크롤이 옮긴다
+   * 움직이는 동안은 마지막 크기에 transform(이동 + 배율)만 바꿔 매 프레임 다시 그리지 않는다. 종이는 판이 없다(3D 종이를 그대로 본다)
    */
   const placeSheet = (t: Tour, p: Pose, settle = true) => {
     if (t.kind === 'paper') return;
@@ -615,7 +611,7 @@ export async function createDesk3d(root: HTMLElement) {
     });
   };
   /**
-   * 입력 칸 + 판 + 버튼. 종이: 판을 스크롤 칸(트랙) 안에 절대 위치로 둬서 브라우저 스크롤이 그대로 옮긴다(텍스트 선택·링크·포커스, 종이 위 휠·터치 모두 트랙).
+   * 입력 칸 + 판 + 버튼. 종이: 판(옮겨 온 HTML 종이)은 스크린리더용으로만 두고(시각적으로 숨김, detail.css) 입력 면(트랙)이 휠·스와이프를 쪽 넘김으로 받는다.
    * 청사진: 판(그림 SVG, pointer-events 없음) + 조작 면(탭 패널, 끌어서 이동·줌, bindPan) + 안내 알약(세션 처음 한 번) + 탭 바(role=tablist, 이름은 프로젝트 탭 이름).
    * 범위는 dialog가 열린 뒤 placeOverlay → tourGeom
    */
@@ -624,20 +620,13 @@ export async function createDesk3d(root: HTMLElement) {
     sheet.className = kind === 'blueprint' ? 'bp-sheet' : 'pp-sheet';
     sheet.append(content);
     const track = document.createElement('div');
-    track.tabIndex = 0; // 종이: 방향키·PageDown 기본 스크롤, 청사진: 조작 키
-    let spacer: HTMLElement | null = null;
-    let ro: ResizeObserver | null = null;
+    track.tabIndex = 0; // 키 입력을 받는 면(종이: 쪽 넘김, 청사진: 조작 키)
     let hint: HTMLElement | null = null;
     if (kind === 'paper') {
       track.className = 'pp-track';
       track.setAttribute('aria-label', root.querySelector('h1')?.textContent?.trim() ?? '');
-      spacer = document.createElement('div');
-      spacer.className = 'pp-spacer';
-      track.append(sheet, spacer);
-      ro = new ResizeObserver(() => { if (tour?.sheet === sheet && state !== 'toSelect') paperGeom(tour); }); // 폰트·전환으로 내용 높이가 바뀌면 스크롤 범위를 다시
-      ro.observe(sheet);
-      bindPageWheel(track);
-      sheet.addEventListener('focusin', (e) => { const el = e.target as Element; requestAnimationFrame(() => { if (tour && state === 'read') revealInPaper(tour, el); }); });
+      track.append(sheet);
+      bindPageInput(track);
     } else {
       track.className = 'bp-pan';
       track.id = 'bp-pan';
@@ -695,47 +684,79 @@ export async function createDesk3d(root: HTMLElement) {
     });
     nav.append(list);
     const v0: View = { x: 0, z: 0, dist: NaN }; // NaN = 아직 범위를 모름(blueprintGeom이 시트 전체로)
-    return { kind, poses: [], ppm: 1, track, spacer, sheet, nav, btns, total: 0, glide: null, ro, view: v0, goal: { ...v0 }, band: { x0: 0, y0: 0, bw: 1, bh: 1 }, zoom: { near: 0, far: 10 }, base: null, vel: null, hint };
+    return { kind, poses: [], ppm: 1, track, sheet, nav, btns, glide: null, view: v0, goal: { ...v0 }, band: { x0: 0, y0: 0, bw: 1, bh: 1 }, zoom: { near: 0, far: 10 }, base: null, vel: null, hint };
   };
-  /** 장 제목(번호 .num 제외) */
-  const chapterTitle = (paper: Element, p: number) => [...(paper.querySelector(`.chapter[data-num="${PAGES[p]}"] h2`)?.childNodes ?? [])]
-    .filter((c) => !(c instanceof Element && c.classList.contains('num'))).map((c) => c.textContent).join('').replace(/\s+/g, ' ').trim();
-  /** 읽기 종이를 이 장으로 표시: 보이는 챕터(detail.css [data-page]), 러닝 헤더, 알약 글, 장 끝 안내, 스크롤 칸 이름, 알림 글 */
+  /** 읽기 화면을 이 쪽으로 표시: 알약 글, 알림 글("3 / 7, 07 찾은 것"), 입력 면 이름, 스크린리더가 읽는 장(detail.css [data-page] = 장 순번) */
   const showPage = (t: Tour, p: number) => {
     if (!pp) return;
     ppPage = p;
-    const n = PAGES.length;
-    pp.paper.dataset.page = String(p + 1);
+    const book = paperPages().book;
+    const c = book.chapterOf[p] ?? 0;
+    pp.paper.dataset.page = String(c + 1);
     const title = pp.paper.querySelector('h1')?.textContent?.trim() ?? '';
-    const chapter = pp.paper.querySelector(`.chapter[data-num="${PAGES[p]}"] h2`)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-    const count = `${p + 1} / ${n}`;
+    const chapter = pp.paper.querySelector(`.chapter[data-num="${PAGES[c]}"] h2`)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    const count = `${p + 1} / ${book.pages.length}`;
     pp.count.textContent = count;
-    pp.head.replaceChildren(Object.assign(document.createElement('span'), { textContent: count }), Object.assign(document.createElement('span'), { textContent: title })); // 장 번호가 왼쪽: 좁은 창에서 오른쪽 위 "책상으로" 버튼에 가리지 않게
-    pp.hint.textContent = hintText(pp.paper, p);
     pp.live.textContent = `${count}, ${chapter}`;
     t.track.setAttribute('aria-label', `${title}, ${chapter}`);
   };
-  /** 장 넘김 끝(또는 즉시 교체): 묶음 순서를 맞추고 맨 위 종이를 제자리로, 이 프로젝트의 마지막 장으로 기억 */
+  /**
+   * 지금 쪽의 링크 영역마다 투명 <a>를 종이의 화면 자리에 놓는다(DOM 순서 = 읽는 순서). 배치 단위가 읽기 화면 CSS px라 종이 사각형의 왼쪽 위만 더하면 된다.
+   * 줄을 넘는 링크는 조각이 둘: 첫 조각이 전체 글을 이름으로 갖고 나머지는 클릭만 받는다. show = false면 비운다(넘기는 동안)
+   */
+  const placeLinks = (show = true) => {
+    if (!pp) return;
+    const m = paperMetrics();
+    const els: HTMLAnchorElement[] = [];
+    let head: HTMLAnchorElement | null = null; // 지금 링크의 첫 조각
+    if (show) for (const r of paperPages().book.pages[ppPage]?.regions ?? []) {
+      const a = document.createElement('a');
+      a.href = r.href;
+      if (a.origin !== location.origin) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      Object.assign(a.style, { left: `${m.left + r.x}px`, top: `${m.top + r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+      if (head && head.href === a.href) { // 앞 줄에서 이어지는 같은 링크
+        const was = head.getAttribute('aria-label') ?? '';
+        head.setAttribute('aria-label', `${was}${/[/\-–]$/.test(was) ? '' : ' '}${r.label}`); // 주소·붙임표에서 끊긴 줄은 빈칸 없이 잇는다
+        a.tabIndex = -1;
+        a.setAttribute('aria-hidden', 'true');
+      } else { head = a; a.setAttribute('aria-label', r.label); }
+      els.push(a);
+    }
+    pp.links.replaceChildren(...els);
+    pp.links.hidden = !els.length;
+  };
+  /** 쪽 넘김 끝(또는 즉시 교체): 묶음 순서를 맞추고 맨 위 종이를 제자리로, 이 프로젝트의 마지막 쪽으로 기억하고 링크를 놓는다 */
   const settlePage = (p: number) => {
     desk!.paper.rotate(faceBase);
     desk!.paper.slide(0, 0, 0);
-    lastPage.set(artInput().slug, p);
+    const b = paperPages().book;
+    const c = b.chapterOf[p] ?? 0;
+    lastPage.set(artInput().slug, { c, k: p - (b.chapterStart[c] ?? 0), n: b.pages.length });
+    placeLinks();
+    wake();
+  };
+  /** 진행 중인 쪽 넘김을 바로 끝낸다(창 크기 변경, dialog가 다른 경로로 닫힘) */
+  const endPageAnim = () => {
+    const a = pageAnim;
+    if (!a) return;
+    pageAnim = null;
+    if (a.dir > 0) faceBase += 1; // 앞으로 넘겼다: 슬롯 1의 질감이 맨 위가 된다
+    settlePage(a.to);
   };
   /**
-   * 장 바꾸기(읽는 중에만, 넘기는 중 입력은 무시). 장은 양쪽으로 순환한다(마지막 장의 다음 = 첫 장). 순환 기준 한 장 앞(d = 1)·뒤(d = n − 1)는 연출(frame의 pageAnim):
-   * HTML 종이 페이드 아웃 → 3D 묶음에서 맨 위 종이가 들려 화면 위로 나감(뒤로 가면 반대로 들어와 덮음) → 새 장 HTML 페이드 인. reduced-motion이거나 두 장 건너뛰면 즉시 교체
+   * 쪽 바꾸기(읽는 중에만, 넘기는 중 입력은 무시). 쪽은 양쪽으로 순환한다(마지막 쪽의 다음 = 첫 쪽). 순환 기준 한 쪽 앞(d = 1)·뒤(d = n − 1)는 연출(frame의 pageAnim):
+   * 3D 묶음에서 맨 위 종이가 들려 화면 위로 나감(뒤로 가면 반대로 들어와 덮음). reduced-motion이거나 두 쪽 이상 건너뛰면 즉시 교체
    */
   const goPage = (dest: number) => {
     const t = tour;
-    const n = PAGES.length;
+    if (!t || t.kind !== 'paper' || state !== 'read' || pageAnim || !pp) return;
+    const n = paperPages().book.pages.length;
     const to = ((dest % n) + n) % n;
-    if (!t || t.kind !== 'paper' || state !== 'read' || pageAnim || !pp || to === ppPage) return;
+    if (to === ppPage) return;
     const d = (to - ppPage + n) % n;
     if (reduced || (d !== 1 && d !== n - 1)) {
-      showFace(pageOfChapter(to)); // 즉시 교체: 맨 위 질감에 바로
+      showFace(to); // 즉시 교체: 맨 위 질감에 바로
       showPage(t, to);
-      t.track.scrollTop = 0;
-      paperGeom(t);
       settlePage(to);
       return;
     }
@@ -746,87 +767,75 @@ export async function createDesk3d(root: HTMLElement) {
     const lift = Math.min(PG.liftMax, PG.liftFrac * H);
     const back = (H - lift) * Math.tan((C.camera.fov * Math.PI) / 360) - cam[2] + C.sheets.paper.d / 2 + 0.01;
     const dir = d === 1 ? 1 : -1;
-    pageAnim = { to, dir, t0: performance.now(), swapped: false, lift, back };
+    pageAnim = { to, dir, t0: performance.now(), lift, back };
     // 드러날 쪽을 넘기기 직전에 그린다: 앞으로 = 슬롯 1의 질감(맨 위가 치워지면 드러난다), 뒤로 = 고리를 한 칸 되돌려 맨 위 슬롯이 될 질감(화면 밖에서 들어와 덮는다)
-    if (dir > 0) drawFace(faceBase + 1, pageOfChapter(to));
-    else { faceBase -= 1; drawFace(faceBase, pageOfChapter(to)); desk!.paper.rotate(faceBase); desk!.paper.slide(lift, back, 1); }
-    paperHidden(false);
+    if (dir > 0) drawFace(faceBase + 1, to);
+    else { faceBase -= 1; drawFace(faceBase, to); desk!.paper.rotate(faceBase); desk!.paper.slide(lift, back, 1); }
+    placeLinks(false); // 넘기는 동안은 링크를 비운다(끝나면 settlePage가 새 쪽의 링크를 놓는다)
+    showPage(t, to);
+    wake();
   };
-  /** 스크롤 칸의 위·아래 끝에 닿아 있는지(짧은 장은 둘 다) */
-  const trackEnds = (track: HTMLElement) => ({ top: track.scrollTop <= PG.endTolPx, end: track.scrollTop >= track.scrollHeight - track.clientHeight - PG.endTolPx });
   /**
-   * 끝 스크롤 넘김(휠): 스크롤 자체는 브라우저에 맡기고(잠금 중에만 막는다), 장 끝에서 "새로 시작한" 휠만 다음·이전 장으로 본다.
+   * 쪽 넘김 입력(휠·터치). 제스처 하나 = 한 쪽: 읽기 면은 스크롤하지 않고, 같은 방향 deltaY를 모아 wheelThreshold를 넘으면 넘긴 뒤 연출 + lockMs 동안 잠근다.
    * 새 제스처 = (1) 마지막 wheel 뒤 gestureGapMs 넘게 조용했다가 온 첫 이벤트, 또는 (2) 트랙패드 관성 꼬리 안에서 다시 민 것: |deltaY|가 이 제스처의 최소값보다
-   * 뚜렷이 커진 이벤트(surgeRatio·surgeMinPx. 관성은 줄어들기만 한다). 새 제스처는 누적 0에서 시작하고, 그때 이미 끝이었던 방향만 deltaY를 모아(방향이 바뀌면 0)
-   * wheelThreshold를 넘으면 넘긴 뒤 연출 + lockMs 동안 잠근다. 스크롤하다 끝에 닿은 제스처(관성 포함)는 끝까지 넘기지 않는다.
-   * deltaY가 0이거나 가로가 더 큰 이벤트, 핀치(ctrl)는 건너뛴다(누적은 그대로). 터치는 다루지 않는다
+   * 뚜렷이 커진 이벤트(surgeRatio·surgeMinPx. 관성은 줄어들기만 한다). 한 쪽 넘긴 제스처의 남은 꼬리(관성)는 새 제스처가 올 때까지 넘기지 않는다.
+   * deltaY가 0이거나 가로가 더 큰 이벤트, 핀치(ctrl)는 건너뛴다(누적은 그대로). 터치: 세로 스와이프(swipePx 이상, 세로가 우세) = 한 쪽(위로 밀면 다음)
    */
-  const bindPageWheel = (track: HTMLElement) => {
+  const bindPageInput = (track: HTMLElement) => {
     const W = wheelNav;
     track.addEventListener('wheel', (e) => {
       if (tour?.track !== track) return;
+      e.preventDefault();
       const now = e.timeStamp;
       const gap = now - W.last;
       W.last = now;
       const lock = pageAnim ? 'anim' : state !== 'read' ? 'state' : now < W.lockUntil ? 'lock' : '';
-      const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * track.clientHeight : e.deltaY;
+      const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * view.clientHeight : e.deltaY;
       const ady = Math.abs(dy);
       const vertical = !e.ctrlKey && ady > 0 && Math.abs(e.deltaX) <= ady;
       const fresh = gap > PG.gestureGapMs;
       const surge = !fresh && vertical && ady >= PG.surgeMinPx && ady >= W.min * PG.surgeRatio;
-      const at = trackEnds(track);
-      if (fresh || surge) { W.acc = 0; W.top = !lock && at.top; W.end = !lock && at.end; W.min = Infinity; if (!lock) W.tail = false; }
+      if (fresh || surge) { W.acc = 0; W.min = Infinity; if (!lock) W.done = false; }
       if (vertical) W.min = Math.min(W.min, Math.max(1, ady));
       let did: string;
-      if (lock) { // 넘기는 중·직후의 남은 휠(관성)이 새 장을 스크롤하지 않게 삼킨다
-        W.acc = 0;
-        if (state === 'read') e.preventDefault();
-        did = 'locked';
-      } else if (W.tail) did = 'tail'; // 장을 넘긴 제스처의 남은 관성: 새 장을 밀지 않는다(scroll 리스너가 맨 위에 붙잡는다)
+      if (lock) { W.acc = 0; did = 'locked'; } // 넘기는 중·직후의 휠은 버린다
+      else if (W.done) did = 'tail'; // 이미 한 쪽 넘긴 제스처의 남은 관성
       else if (!vertical) did = 'ignore-axis';
       else {
         if (W.acc * dy < 0) W.acc = 0; // 방향이 바뀌면 처음부터
-        if (dy > 0 ? !W.end : !W.top) did = 'scroll'; // 이 제스처는 끝에서 시작하지 않았다
+        W.acc += dy;
+        if (Math.abs(W.acc) < PG.wheelThreshold) did = 'accumulate';
         else {
-          W.acc += dy;
-          if (Math.abs(W.acc) < PG.wheelThreshold) did = 'accumulate';
-          else {
-            did = 'flip';
-            W.acc = 0;
-            W.top = W.end = false; // 한 제스처에 한 장
-            W.tail = true;
-            W.lockUntil = now + (reduced ? 0 : PG.outMs + PG.slideMs + PG.inMs) + PG.lockMs;
-            goPage(ppPage + (dy > 0 ? 1 : -1));
-          }
+          did = 'flip';
+          W.acc = 0;
+          W.done = true; // 한 제스처에 한 쪽
+          W.lockUntil = now + (reduced ? 0 : PG.slideMs) + PG.lockMs;
+          goPage(ppPage + (dy > 0 ? 1 : -1));
         }
       }
       if (wheelLog) {
-        wheelLog.push({ t: Math.round(now), gap: Math.round(gap), dy: +dy.toFixed(2), dx: +e.deltaX.toFixed(2), mode: e.deltaMode, top: +track.scrollTop.toFixed(2), max: track.scrollHeight - track.clientHeight, atTop: at.top, atEnd: at.end, fresh, surge, min: W.min === Infinity ? null : +W.min.toFixed(2), armTop: W.top, armEnd: W.end, acc: +W.acc.toFixed(1), lock, did, page: ppPage + 1 });
+        wheelLog.push({ t: Math.round(now), gap: Math.round(gap), dy: +dy.toFixed(2), dx: +e.deltaX.toFixed(2), mode: e.deltaMode, fresh, surge, min: W.min === Infinity ? null : +W.min.toFixed(2), acc: +W.acc.toFixed(1), lock, did, page: ppPage + 1 });
         if (wheelLog.length > 60) wheelLog.shift();
       }
     }, { passive: false });
-    // 넘긴 뒤 잠금 동안, 그리고 넘긴 제스처의 꼬리가 이어지는 동안(마지막 wheel이 gestureGapMs 안) 새 장은 맨 위에 둔다:
-    // 이미 진행 중인 휠 묶음(트랙패드 관성)은 preventDefault가 듣지 않아(첫 이벤트만 취소 가능) 새 장을 밀어 내린다
-    track.addEventListener('scroll', () => {
-      const now = performance.now();
-      if (tour?.track === track && track.scrollTop && (now < W.lockUntil || (W.tail && now - W.last < PG.gestureGapMs)) && (!pageAnim || pageAnim.swapped)) track.scrollTop = 0;
-    }, { passive: true });
-  };
-  /** 종이 안 요소가 화면 [위 focusMarginPx, 아래 − focusMarginPx] 밖이면 그만큼 부드럽게 스크롤(스크롤 1 px = 종이 1 px) */
-  const revealInPaper = (t: Tour, el: Element) => {
-    const r = el.getBoundingClientRect();
-    const v = view.getBoundingClientRect();
-    const m = PT.focusMarginPx;
-    const dy = r.top < v.top + m ? r.top - (v.top + m) : r.bottom > v.bottom - m ? Math.min(r.bottom - (v.bottom - m), r.top - (v.top + m)) : 0;
-    if (dy) t.track.scrollTo({ top: Math.min(t.total, Math.max(0, t.track.scrollTop + dy)), behavior: 'smooth' });
+    let sw: { id: number; x: number; y: number } | null = null;
+    track.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && e.isPrimary) sw = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+    track.addEventListener('pointerup', (e) => {
+      if (sw?.id !== e.pointerId) return;
+      const dx = e.clientX - sw.x;
+      const dy = e.clientY - sw.y;
+      sw = null;
+      if (Math.abs(dy) >= PG.swipePx && Math.abs(dy) > Math.abs(dx)) goPage(ppPage + (dy < 0 ? 1 : -1));
+    });
+    track.addEventListener('pointercancel', () => { sw = null; });
   };
 
-  /** 탑뷰 포즈: 시트 4모서리가 화면 여백(marginX, marginY px) 안에 들어오게. 세로 화면의 종이는 폭 맞춤(여행 없이 확대만 하는 단순 읽기) */
+  /** 탑뷰 포즈: 시트 4모서리가 화면 여백(marginX, marginY px) 안에 들어오게. 종이는 종이 전용 여백(paperFit) */
   const fitTop = () => {
     const w = view.clientWidth;
     const h = view.clientHeight;
-    const mx = readId === 'paper' && w < h ? PT.mobileMarginX : R.marginX;
-    topP = topPose(readId!, w / h, 1 - (2 * mx) / w, 1 - (2 * R.marginY) / h);
+    const [fx, fy] = readId === 'paper' ? paperFit(w, h) : [1 - (2 * R.marginX) / w, 1 - (2 * R.marginY) / h];
+    topP = topPose(readId!, w / h, fx, fy);
   };
   /** 오버레이 = 탑뷰 포즈에서 시트(레스트, 리프트 0) 4모서리 투영의 사각형(뷰 좌표 → 화면 좌표) */
   const overlayRect = () => {
@@ -851,9 +860,6 @@ export async function createDesk3d(root: HTMLElement) {
     Object.assign(dialog.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     dialog.style.setProperty('--pf', `${r.height * R.fontPerPx}px`);
   };
-  /** 읽는 동안 3D 종이(메시 + 접촉 그림자)를 숨긴다: HTML 종이가 다 나타난 뒤(같은 자리라 안 보인다) 숨기고, 닫기 시작에 다시 보인다(끝까지 당겨도 뒤 종이가 없다) */
-  const paperHidden = (h: boolean) => { byId.get('paper')?.hide?.(h); wake(); };
-  const onShown = () => { if (readId === 'paper' && dialog?.open && (state === 'toRead' || state === 'read')) paperHidden(true); };
   const fade = (to: number, ms: number) => dialog!.animate([{ opacity: dialog!.style.opacity || getComputedStyle(dialog!).opacity }, { opacity: to }], { duration: ms, easing: 'ease', fill: 'forwards' });
 
   /** 오버레이 내용: 종이는 1단계 .desk-paper를 그대로 옮겨 오고(복제 없음), 설계도는 SVG를 만든다(한 번) */
@@ -867,8 +873,9 @@ export async function createDesk3d(root: HTMLElement) {
         const keep = sectionsParam.split(',').map((n) => n.trim().padStart(2, '0'));
         for (const ch of paperEl.querySelectorAll<HTMLElement>('.chapter[data-num]')) if (!keep.includes(ch.dataset.num ?? '')) ch.style.display = 'none';
       }
-      tour = makeTour('paper', paperEl, []); // 종이는 항상 트랙(한 번에 한 장, 화면보다 길면 일반 스크롤)
-      // 장 이동 알약([←] 2 / 4 [→])과 러닝 헤더(2장부터, 화면용). 글은 dialog data-*(i18n)
+      tour = makeTour('paper', paperEl, []);
+      for (const a of paperEl.querySelectorAll('a')) a.tabIndex = -1; // 숨긴 HTML 종이의 링크는 Tab에서 뺀다(쪽 위 링크가 대신한다, untour에서 되돌림)
+      // 쪽 이동 알약([←] 2 / 7 [→])과 쪽 위 링크 묶음. 글은 dialog data-*(i18n)
       const mk = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string) => Object.assign(document.createElement(tag), { className: cls });
       const nav = mk('div', 'pp-nav');
       nav.setAttribute('role', 'group');
@@ -887,17 +894,12 @@ export async function createDesk3d(root: HTMLElement) {
       count.setAttribute('aria-hidden', 'true'); // 같은 글은 알림(pp-live)이 읽는다
       const live = mk('span', 'pp-live');
       live.setAttribute('aria-live', 'polite');
-      const head = mk('div', 'pp-runhead');
-      head.setAttribute('aria-hidden', 'true');
-      // 장 끝 안내("다음 장: … ↓"): 종이 내용 끝의 버튼. data-pp-ui = 읽기 화면에서만 넣는 요소(종이 글 변환기가 건너뛴다)
-      const hint = mk('button', 'pp-hint');
-      hint.type = 'button';
-      hint.addEventListener('click', () => goPage(ppPage + 1));
-      head.dataset.ppUi = hint.dataset.ppUi = '';
+      const links = mk('div', 'pp-links');
+      links.setAttribute('role', 'group');
+      links.setAttribute('aria-label', dialog!.dataset.linksLabel ?? '');
       nav.append(prev, count, next, live);
-      paperEl.prepend(head);
-      paperEl.append(hint);
-      pp = { nav, prev, next, count, live, head, hint, paper: paperEl };
+      tour.track.append(links); // 입력 면 안: 링크 위에서 시작한 휠·스와이프도 쪽 넘김이 받는다
+      pp = { nav, count, live, links, paper: paperEl };
       showPage(tour, savedPage());
       readBody.append(tour.track, nav);
       dialog!.classList.add('is-tour');
@@ -918,15 +920,12 @@ export async function createDesk3d(root: HTMLElement) {
   /** 여행 구조를 걷어 낸다(종이는 판에서 꺼내 단순 읽기 자리로) */
   const untour = () => {
     if (!tour) return;
-    tour.ro?.disconnect();
     if (tour.kind === 'paper' && paperHome) readBody!.append(paperHome.el);
-    if (pp) { // 장 이동 요소를 걷고 종이를 한 장 표시 전으로(책상 위 숨은 종이는 예전 규칙 그대로)
+    if (pp) { // 쪽 이동 요소를 걷고 종이를 읽기 전으로
       pp.nav.remove();
-      pp.head.remove();
-      pp.hint.remove();
       delete pp.paper.dataset.page;
+      for (const a of pp.paper.querySelectorAll('a')) a.removeAttribute('tabindex');
       pp = null;
-      tour.sheet.style.opacity = '';
       dialog?.classList.remove('pp-bottom');
     }
     tour.sheet.remove(); tour.track.remove(); tour.nav.remove(); tour.hint?.remove();
@@ -963,7 +962,7 @@ export async function createDesk3d(root: HTMLElement) {
       tween = null;
       peek.cur = [0, 0];
       appeared = true;
-      fade(1, R.reducedFadeMs).finished.then(onShown, () => {});
+      fade(1, R.reducedFadeMs);
       frame(now);
       return;
     }
@@ -979,7 +978,6 @@ export async function createDesk3d(root: HTMLElement) {
     state = 'toSelect';
     const id = readId;
     if (tour?.kind === 'blueprint' && texTab !== bpTab) paintBp(bpTab); // 책상 질감을 보던 탭으로(닫을 때 한 번, 페이드 아래에서 바뀐다)
-    paperHidden(false);
     fade(0, reduced ? R.reducedFadeMs : R.fadeOutMs).finished.then(() => {
       if (state !== 'toSelect') return; // close 이벤트 쪽에서 이미 맞췄다
       closingByUs = true; // close 이벤트는 비동기로 온다: 그 이벤트에서 푼다
@@ -1005,8 +1003,7 @@ export async function createDesk3d(root: HTMLElement) {
     if (state !== 'toRead' && state !== 'read' && state !== 'toSelect') return;
     const id = readId;
     dialog?.getAnimations().forEach((a) => a.cancel());
-    if (pageAnim) { const a = pageAnim; pageAnim = null; if (a.dir > 0) faceBase += 1; settlePage(a.to); }
-    paperHidden(false);
+    endPageAnim();
     emptyOverlay();
     root.classList.remove('is-reading', 'bar-off');
     tween = null;
@@ -1161,7 +1158,7 @@ export async function createDesk3d(root: HTMLElement) {
     if (tween && holdU !== null) tween.t0 = now - holdU * tween.ms;
     if (tween) {
       const u = (now - tween.t0) / tween.ms;
-      if (state === 'toRead' && !appeared && u >= R.appearAt) { appeared = true; fade(1, R.fadeInMs).finished.then(onShown, () => {}); }
+      if (state === 'toRead' && !appeared && u >= R.appearAt) { appeared = true; fade(1, R.fadeInMs); }
       busy = true;
     }
     let sw = 0; // 전환 연출 진행: 시트 뜸·뒤로 빠짐(0..1)
@@ -1186,41 +1183,21 @@ export async function createDesk3d(root: HTMLElement) {
     if (Math.abs(peek.goal[0] - peek.cur[0]) > settle || Math.abs(peek.goal[1] - peek.cur[1]) > settle) busy = true;
     else peek.cur = [...peek.goal];
     if (state === 'toRead' && readId === 'paper') { // 종이를 여는 동안(카메라 이동 중) 앞뒤 쪽의 질감을 미리, 한 프레임에 한 장씩
-      const n = PAGES.length;
+      const n = paperPages().book.pages.length;
       const F = desk!.paper.faces;
-      const want: [number, number][] = [[faceBase + 1, pageOfChapter((ppPage + 1) % n)], [faceBase - 1, pageOfChapter((ppPage - 1 + n) % n)]];
-      const miss = want.find(([f, pg]) => facePage[((f % F) + F) % F] !== pg);
+      const want: [number, number][] = [[faceBase + 1, (ppPage + 1) % n], [faceBase - 1, (ppPage - 1 + n) % n]];
+      const miss = n > 1 && want.find(([f, pg]) => facePage[((f % F) + F) % F] !== pg);
       if (miss) drawFace(miss[0], miss[1]);
     }
-    if (pageAnim && tour) { // 장 넘김: 시계 하나로 HTML 페이드 아웃 → 맨 위 종이 이동 → HTML 페이드 인
+    if (pageAnim && tour) { // 쪽 넘김: 맨 위 종이가 들려 화면 위로 나간다(뒤로는 반대로)
       const a = pageAnim;
       busy = true;
-      if (pageHold !== null) a.t0 = now - (PG.outMs + pageHold * PG.slideMs);
-      const t = now - a.t0;
-      const st = tour.sheet.style;
-      if (t < PG.outMs) st.opacity = String(1 - Math.max(0, t) / PG.outMs);
-      else {
-        if (!a.swapped) { // 종이가 안 보이는 순간에 내용을 새 장으로(스크롤 맨 위, 높이가 달라지므로 범위도 다시)
-          a.swapped = true;
-          st.opacity = '0';
-          showPage(tour, a.to);
-          tour.track.scrollTop = 0;
-          paperGeom(tour);
-        }
-        const u = Math.min(1, (t - PG.outMs) / PG.slideMs);
-        const e = a.dir > 0 ? u : 1 - u;
-        // 먼저 들리고(앞 35%) 그다음 뒤로 빠진다: 세로 화면에서 종이 뒤 파일꽂이 위로 지나가게
-        desk!.paper.slide(a.lift * EASE.outCubic(Math.min(1, e / 0.35)), a.back * EASE.inOutCubic(Math.max(0, (e - 0.15) / 0.85)), EASE.inOutCubic(e));
-        const v = (t - PG.outMs - PG.slideMs) / PG.inMs;
-        if (v > 0) st.opacity = String(Math.min(1, v));
-        if (v >= 1) { // 끝: HTML 종이가 다 보인 뒤 묶음을 숨기고(같은 자리라 안 보인다) 순서를 맞춘다
-          st.opacity = '';
-          pageAnim = null;
-          if (a.dir > 0) faceBase += 1; // 앞으로 넘겼다: 슬롯 1의 질감이 맨 위가 된다
-          settlePage(a.to);
-          byId.get('paper')?.hide?.(true);
-        }
-      }
+      if (pageHold !== null) a.t0 = now - pageHold * PG.slideMs;
+      const u = Math.min(1, Math.max(0, (now - a.t0) / PG.slideMs));
+      const e = a.dir > 0 ? u : 1 - u;
+      // 먼저 들리고(앞 35%) 그다음 뒤로 빠진다: 세로 화면에서 종이 뒤 파일꽂이 위로 지나가게
+      desk!.paper.slide(a.lift * EASE.outCubic(Math.min(1, e / 0.35)), a.back * EASE.inOutCubic(Math.max(0, (e - 0.15) / 0.85)), EASE.inOutCubic(e));
+      if (u >= 1 && pageHold === null) endPageAnim();
     }
     if (tour?.kind === 'blueprint' && state === 'read' && stepView(tour, dt)) busy = true; // 청사진: 보기 상태가 목표를 따라감·관성·glide 중
 
@@ -1324,24 +1301,15 @@ export async function createDesk3d(root: HTMLElement) {
     on(document, 'keydown', (e: KeyboardEvent) => { if (dialog.open && e.key === 'Escape') { e.preventDefault(); closeRead(); } }, { capture: true });
     on(dialog, 'cancel', (e: Event) => { e.preventDefault(); closeRead(); });
     on(dialog, 'close', reconcileClosed);
-    // 결과 종이: ←/→로 장 이동(입력 칸·차트 안에서는 그쪽 키로 둔다)
-    on(dialog, 'keydown', (e: KeyboardEvent) => {
-      if (tour?.kind !== 'paper' || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      if ((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable], .chart-frame')) return;
-      e.preventDefault();
-      goPage(ppPage + (e.key === 'ArrowRight' ? 1 : -1));
-    });
-    // 끝 스크롤 넘김(키): 이미 맨 아래에서 Space·PageDown·↓ = 다음 장, 이미 맨 위에서 Shift+Space·PageUp·↑ = 이전 장. 아니면 브라우저 스크롤(End·Home은 그대로)
+    // 결과 종이: Space·PageDown·→·↓ = 다음 쪽, Shift+Space·PageUp·←·↑ = 이전 쪽(키 반복과 넘기는 중은 무시, 버튼 위 Space는 버튼이 받는다)
     on(dialog, 'keydown', (e: KeyboardEvent) => {
       if (tour?.kind !== 'paper' || state !== 'read' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
       const k = e.key;
-      const down = k === 'PageDown' || (k === 'ArrowDown' && !e.shiftKey) || (k === ' ' && !e.shiftKey);
-      const up = k === 'PageUp' || (k === 'ArrowUp' && !e.shiftKey) || (k === ' ' && e.shiftKey);
-      if ((!down && !up) || (e.target as Element | null)?.closest?.('input, textarea, select, button, [contenteditable], .chart-frame')) return;
-      const at = trackEnds(tour.track); // keydown 시점 = 브라우저가 스크롤하기 전 위치
-      if (!(down ? at.end : at.top)) return;
+      const next = k === 'PageDown' || ((k === 'ArrowRight' || k === 'ArrowDown' || k === ' ') && !e.shiftKey);
+      const back = k === 'PageUp' || ((k === 'ArrowLeft' || k === 'ArrowUp') && !e.shiftKey) || (k === ' ' && e.shiftKey);
+      if ((!next && !back) || (e.target as Element | null)?.closest?.(`input, textarea, select, [contenteditable]${k === ' ' ? ', button' : ''}`)) return;
       e.preventDefault();
-      goPage(ppPage + (down ? 1 : -1));
+      goPage(ppPage + (next ? 1 : -1));
     });
   }
   // 키보드: 숨긴 nav(다른 프로젝트 링크)에 포커스가 오면 그 폴더를 띄우고 라벨. nav는 전환으로 바뀌므로 .desk에 위임한다
@@ -1420,16 +1388,14 @@ export async function createDesk3d(root: HTMLElement) {
           tab: () => ({ i: bpTab, tabs: curTabs(), drawn: bpArt?.tab ?? null, tex: texTab, saved: savedTab() }),
           setTab(i: number) { if (tour?.kind === 'blueprint' && state === 'read') setTab(tour, i); }, // 탭 바와 같은 경로
           kind: () => tour?.kind ?? null,
-          /** 결과 종이 장(0부터): 지금 장, 기억한 장, 넘기는 중인지. setPage = 알약·키와 같은 경로. holdPage(u): 넘김 진행을 멈춘다(캡처용) */
-          page: () => ({ i: ppPage, saved: savedPage(), anim: !!pageAnim, faces: facePage.join(','), base: faceBase }),
-          /** 종이 글 배치 결과(줄 목록: 읽기 화면 HTML과의 줄바꿈 대조용)와 기하 */
-          paperText: () => { const a = paperPages(); return { key: a.key, w: a.w, pages: a.book.chapterStart.map((p) => a.book.pages[p].lines) }; },
-          /** 쪽 나누기 결과(쪽 번호 n / N 기준, 장 끝 안내 없음): 쪽별 장·줄 수·채움·넘침·영역·명령 수와 쪽 ↔ 장 대응표. 배치 단위 = 읽기 화면 CSS px */
-          book: () => { const b = debugBook(); const a = paperPages(); return { key: a.key, w: a.w, h: a.h, chapterStart: b.chapterStart, chapterOf: b.chapterOf, pages: b.pages.map((p) => ({ chapter: p.chapter, first: p.first, lines: p.lines, fill: +p.fill.toFixed(3), over: +p.over.toFixed(1), regions: p.regions, textOps: p.ops.filter((o) => o.t === 'text').length, maxY: Math.round(Math.max(0, ...p.ops.map((o) => (o.t === 'text' ? o.y : Math.max(...o.d.flat().map((q) => q[1])))))) })) }; },
+          /** 결과 종이 쪽(0부터): 지금 쪽·장, 전체 쪽 수, 기억한 쪽, 넘기는 중인지, 질감 고리. setPage = 알약·키와 같은 경로. holdPage(u): 넘김 진행을 멈춘다(캡처용) */
+          page: () => { const b = paperPages().book; return { i: ppPage, n: b.pages.length, chapter: b.chapterOf[ppPage], saved: savedPage(), anim: !!pageAnim, faces: facePage.join(','), base: faceBase, live: pp?.live.textContent ?? null }; },
+          /** 쪽 나누기 결과: 쪽별 장·줄·채움·넘침·영역·명령 수와 쪽 ↔ 장 대응표. 배치 단위 = 읽기 화면 CSS px. rect = 종이의 화면 사각형, pf = 글자 px */
+          book: () => { const a = paperPages(); const b = a.book; const m = paperMetrics(); return { key: a.key, w: a.w, h: a.h, pf: m.pf, rect: { left: m.left, top: m.top, width: m.width, height: m.sheetH }, chapterStart: b.chapterStart, chapterOf: b.chapterOf, pages: b.pages.map((p) => ({ chapter: p.chapter, first: p.first, lines: p.lines, fill: +p.fill.toFixed(3), over: +p.over.toFixed(1), regions: p.regions, textOps: p.ops.filter((o) => o.t === 'text').length, maxY: Math.round(Math.max(0, ...p.ops.map((o) => (o.t === 'text' ? o.y : Math.max(...o.d.flat().map((q) => q[1])))))) })) }; },
           /** 쪽 i를 질감과 같은 방식으로 그린 PNG(data URL) */
-          pagePng: (i: number) => { const b = debugBook(); const a = paperPages(); const cs = getComputedStyle(root.querySelector('.detail') ?? root); const v = (name: string) => cs.getPropertyValue(name).trim(); return desk!.sheetPreview('paper', (x, w) => drawPaperPage(x, w, b.pages[i], a.w, { ink: v('--paper-ink'), ink2: v('--paper-ink-2'), line: v('--paper-rule'), grid: '', gridMajor: '', bg: v('--paper-bg') }, root.querySelector<HTMLCanvasElement>('.desk-paper canvas.project-cover'))).toDataURL('image/png'); },
-          /** 이음매 캡처용: 읽기 종이 HTML을 반투명(a)으로 하고 밑의 3D 묶음을 보인다. null이면 되돌린다 */
-          seam(a: number | null) { if (tour?.kind !== 'paper') return; tour.sheet.style.opacity = a === null ? '' : String(a); paperHidden(a !== null ? false : true); },
+          pagePng: (i: number) => { const a = paperPages(); const cs = getComputedStyle(root.querySelector('.detail') ?? root); const v = (name: string) => cs.getPropertyValue(name).trim(); return desk!.sheetPreview('paper', (x, w) => drawPaperPage(x, w, a.book.pages[i], a.w, { ink: v('--paper-ink'), ink2: v('--paper-ink-2'), line: v('--paper-rule'), grid: '', gridMajor: '', bg: v('--paper-bg') }, root.querySelector<HTMLCanvasElement>('.desk-paper canvas.project-cover'))).toDataURL('image/png'); },
+          /** 종이 4모서리의 화면 좌표(지금 읽기 포즈로 투영): 링크 자리 오차 확인용 */
+          corners: () => { const m = paperMetrics(); const w = view.clientWidth; const h = view.clientHeight; return sheetCorners('paper').map((q) => { const n = project(m.p0, w / h, q)!; return [((n[0] + 1) / 2) * w, ((1 - n[1]) / 2) * h]; }); },
           setPage(i: number) { goPage(i); },
           holdPage(u: number | null) { pageHold = u; wake(); },
           setGlideSlow(k: number) { glideSlow = k; },

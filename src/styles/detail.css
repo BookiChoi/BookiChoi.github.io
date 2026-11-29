@@ -373,33 +373,18 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-read-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* 옮겨 온 1단계 종이: 오버레이 칸을 꽉 채우고 글을 보인다. 표지 카드는 종이 오버레이에서만 */
 .desk-3d .desk-read .desk-paper { position: absolute; inset: 0; left: 0; top: 0; width: 100%; height: 100%; --text-a: 1; }
-/* 읽기 종이(트랙 안): 3D 종이 투영 폭에서 내용만큼 길어진다(최소 A4 투영 높이 --sheet-h). 3D 종이보다 길어지므로 종이 바탕을 CSS로 그린다 */
-.desk-3d .desk-read .pp-sheet .desk-paper {
-  position: relative;
-  inset: auto;
-  height: auto;
-  min-height: var(--sheet-h);
-  overflow: visible;
-  background: var(--paper-bg);
-  box-shadow: 0 0.6em 2em rgba(0, 0, 0, 0.45);
-}
-.desk-3d .desk-read .pp-sheet .reading { height: auto; }
+/* 결과 종이 읽기는 3D 종이만 본다(글은 질감). 옮겨 온 HTML 종이는 스크린리더용: 시각적으로만 숨긴다 */
+.desk-read .pp-sheet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .desk-3d .desk-read .hero-cover { display: block; }
 .desk-read .bp-svg { position: absolute; inset: 0; }
-/* 결과 종이 읽기 = 묶음의 한 장(scene3d showPage가 .desk-paper[data-page]를 붙인다): 1장 01, 2장 07, 3장 08, 4장 10(본문 전체 + 출처).
-   다른 장의 챕터는 없앤다(display: none, 탭 패널처럼). 큰 제목·메타는 1장에만, 2장부터는 작은 러닝 헤더 */
+/* 스크린리더가 읽는 범위 = 지금 쪽이 속한 장(scene3d showPage가 .desk-paper[data-page]에 장 순번을 붙인다): 1 = 01, 2 = 07, 3 = 08, 4 = 10(본문 전체 + 출처).
+   다른 장의 챕터는 없앤다(display: none, 탭 패널처럼). 큰 제목·메타는 첫 장에만 */
 .desk-read .desk-paper[data-page='1'] .chapter:is([data-num='07'], [data-num='08'], [data-num='10']),
 .desk-read .desk-paper[data-page='2'] .chapter:is([data-num='01'], [data-num='08'], [data-num='10']),
 .desk-read .desk-paper[data-page='3'] .chapter:is([data-num='01'], [data-num='07'], [data-num='10']),
 .desk-read .desk-paper[data-page='4'] .chapter:is([data-num='01'], [data-num='07'], [data-num='08']),
-.desk-read .desk-paper:not([data-page='1']) .detail-hero,
-.desk-read .desk-paper[data-page='1'] .pp-runhead { display: none; }
-.desk-read .desk-paper[data-page] .chapter[data-num='10'] { margin-top: 0; }
-.desk-read .desk-paper[data-page] .attribution { margin-top: 1.2em; }
-.pp-runhead { display: flex; gap: 1.2em; margin: 0 0 0.9em; padding-right: 20%; font: 0.72em/1.3 var(--font-mono); color: var(--paper-ink-2); } /* 오른쪽 20%는 비운다(좁은 창의 "책상으로" 버튼 자리) */
-.pp-runhead span:first-child { flex: none; }
-.pp-runhead span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* 장 이동 알약: 가로 화면은 종이 왼쪽 여백 세로 가운데(세로로 ← 2 / 4 →), 여백이 좁으면(dialog.pp-bottom, 세로 화면 포함) 아래 가운데 한 줄 */
+.desk-read .desk-paper:not([data-page='1']) .detail-hero { display: none; }
+/* 쪽 이동 알약: 가로 화면은 종이 왼쪽 여백 세로 가운데(세로로 ← 2 / 4 →), 여백이 좁으면(dialog.pp-bottom, 세로 화면 포함) 아래 가운데 한 줄 */
 .pp-nav {
   position: absolute;
   left: 0.5rem;
@@ -417,22 +402,18 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .pp-nav button { width: 44px; height: 44px; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit; font-size: 15px; cursor: pointer; }
 .pp-nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pp-count { padding: 0.35rem 0.2rem; white-space: nowrap; }
-/* 장 끝 안내("다음 장: … ↓", scene3d): 종이 내용 끝의 버튼. 누르면 다음 장(마지막 장은 첫 장으로) */
-.pp-hint { align-self: flex-start; min-height: 44px; margin: 1.4em 0 0; padding: 0; border: 0; background: transparent; color: var(--paper-ink-2); font: 0.8em/1.3 var(--font-mono); text-align: left; cursor: pointer; }
-.pp-hint:hover { color: var(--paper-ink); }
-.pp-hint:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pp-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .desk-read.pp-bottom .pp-nav { left: 50%; top: auto; bottom: 0.5rem; transform: translateX(-50%); flex-direction: row; }
 .desk-read.pp-bottom .pp-count { padding: 0 0.6rem; }
-.desk-read.pp-bottom .pp-track { bottom: 3.75rem; } /* 스크롤 칸을 알약 위에서 끝낸다(알약이 본문을 가리지 않게, 알약 뒤는 책상) */
 /* 프로젝트 전환 알림(aria-live): 항상 시각적으로 숨김 */
 .desk-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* 읽기 오버레이(scene3d.ts): dialog가 뷰 전체를 덮는다. 청사진 판(.bp-sheet)은 투영 사각형에 맞추고(움직이는 동안은 transform만), 클릭은 받지 않는다 */
 .desk-read.is-tour .bp-sheet { position: absolute; pointer-events: none; transform-origin: 0 0; }
-/* 종이 트랙: 투명한 스크롤 칸(휠·스와이프는 브라우저 기본 스크롤). 끝에서 당겨도 튕기지 않게(뒤 3D가 드러나지 않게) */
-.pp-track { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; scrollbar-width: none; }
-.pp-track::-webkit-scrollbar { display: none; }
-.pp-spacer { width: 1px; }
+/* 종이 입력 면(scene3d bindPageInput): 투명, 스크롤 없음. 휠·스와이프·키는 쪽 넘김이라 브라우저 스크롤·확대·당김을 막는다 */
+.pp-track { position: absolute; inset: 0; touch-action: none; overscroll-behavior: none; }
+/* 쪽 위 링크(scene3d placeLinks): 질감에 그려진 링크 글 자리에 놓는 투명 <a>. 보이는 것은 포커스 테두리뿐 */
+.pp-links a { position: absolute; border-radius: 2px; }
+.pp-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* 청사진 조작 면(bindPan): 끌어서 이동·핀치 줌. 브라우저 확대·스크롤을 막는다(touch-action: none). 버튼 줄·닫기는 이 면 위에 있어 그대로 눌린다 */
 /* 커서: 시트 밖 책상 = 기본, 시트 위 = grab, 시트에 그린 탭 위 = pointer(scene3d bindPan hover가 클래스만 바꾼다), 끄는 중 = grabbing */
 .bp-pan { position: absolute; inset: 0; touch-action: none; cursor: default; user-select: none; -webkit-user-select: none; }
@@ -461,11 +442,7 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .bp-hint.is-off { opacity: 0; }
 @media (max-aspect-ratio: 1/1) { .bp-hint { bottom: 4.75rem; } } /* 세로 화면: 아래 탭 바 위 */
 @media (prefers-reduced-motion: reduce) { .bp-hint { transition: none; } }
-/* 결과 종이: 판은 트랙 안 절대 위치라 브라우저 스크롤이 그대로 옮긴다(텍스트 선택·링크·포커스, 종이 위 휠·터치 모두 트랙) */
 .desk-read .desk-paper .chapter h2 .num { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* 3D 읽기 종이: 섹션 번호는 화면에서만 숨긴다(제목 이름 "01 결론부터"는 접근성 트리에 남는다) */
-.pp-sheet { position: absolute; }
-/* 07 차트 칸: 세로 스와이프는 여행(트랙 스크롤)에 양보, 가로 드래그·탭만 차트가 받는다. 차트는 일반 세로 휠을 막지 않는다(확대는 Ctrl/⌘+휠·핀치만) */
-.desk-read .chart-frame { touch-action: pan-y; }
 .bp-nav {
   position: absolute;
   left: 1rem;
