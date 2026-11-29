@@ -1,0 +1,71 @@
+// 탭 03 AGENTS: 주인공 = 내가 결정할 때까지 두 번 멈추는 파이프라인(G1 Data plan, G2 Analysis plan).
+// 에이전트 순서는 본문에 없으므로 화살표로 잇지 않고 "agents work" 덩어리로만 그린다. 에이전트 5명과 역할, 내가 한 것, 과정이 잡은 것, critic
+import type { BpTab } from '../index';
+import type { Kit } from '../../blueprintKit';
+
+export const agents: BpTab = {
+  label: { en: 'AGENTS', ko: '에이전트' },
+  draw(k: Kit) {
+    const L = <T>(en: T, ko: T) => k.L({ en, ko });
+    // ---- 주인공: 두 번 멈춤 ----
+    k.label(52, 118, L('THE GATES', '승인 지점(게이트)'));
+    k.text(52, 156, L('The pipeline stopped until I acted.', '파이프라인은 제가 움직일 때까지 멈췄습니다.'), { size: L(27, 25), w: 700, maxW: 580 });
+    const by = 212;
+    const bh = 70;
+    const blocks: [number, number][] = [[52, 150], [262, 150], [472, 132]];
+    for (const [x, w] of blocks) {
+      k.rect(x, by, w, bh, { ink: 'line', w: 1.4, dash: [6, 4] });
+      k.hatch(x, by, w, bh, 12, { ink: 'line', w: 0.8, a: 0.35 });
+      k.plate(x + 14, by + bh / 2 - 15, w - 28, 26);
+      k.text(x + w / 2, by + bh / 2 + 4, L('agents work', '에이전트 작업'), { size: 16.2, font: L('mono', 'body'), ink: 'ink2', anchor: 'middle' });
+    }
+    const gates = [
+      { x: 232, id: 'G1', name: L('Data plan', '데이터 계획'), head: L('I DECIDED AT G1', 'G1에서 정한 것'), items: L('genre source, primary-genre rule, pilot, coverage rule, multiple-testing handling', '장르 출처, 대표 장르 규칙, 파일럿, 커버리지 규칙, 다중 검정 처리') },
+      { x: 442, id: 'G2', name: L('Analysis plan', '분석 계획'), head: L('I DECIDED AT G2', 'G2에서 정한 것'), items: L('third check, labelling scope, matching stages, permutation null, frozen mapping table', '세 번째 검정, 라벨 범위, 매칭 단계, permutation 기준, 고정 매핑표') },
+    ];
+    for (const g of gates) {
+      k.line([[g.x - 6, by - 12], [g.x - 6, by + bh + 12]], { ink: 'ink', w: 3 });
+      k.line([[g.x + 6, by - 12], [g.x + 6, by + bh + 12]], { ink: 'ink', w: 3 });
+      k.circle(g.x, by - 30, 17, { ink: 'ink', w: 2 }, { ink: 'bg' });
+      k.text(g.x, by - 24, g.id, { size: 17, font: 'mono', w: 700, anchor: 'middle' });
+      k.text(g.x, by + bh + 38, g.name, { size: 18, font: L('mono', 'body'), w: 700, anchor: 'middle' });
+    }
+    gates.forEach((g, i) => {
+      const x = i === 0 ? 52 : 332;
+      k.text(x, 352, g.head, { size: 16.2, font: L('mono', 'body'), w: 600, ink: 'ink2' });
+      k.text(x, 374, g.items, { size: 16.2, maxW: 255, lh: 21 });
+    });
+
+    // ---- 오른쪽: 에이전트 5명 ----
+    const rx = 652;
+    k.label(rx, 118, L('THE AI AGENTS', 'AI 에이전트'));
+    const roles: [string, string][] = L(
+      [['researcher', 'research and the data-feasibility check'], ['question-coach', 'critique of the questions'], ['analyst', 'analysis plan, then the run'], ['validator', 'recomputation'], ['critic', 'argued against the conclusions']],
+      [['researcher', '조사, 데이터 가능성 확인'], ['question-coach', '질문 비판'], ['analyst', '분석 계획, 실행'], ['validator', '재계산'], ['critic', '결론 반박']],
+    );
+    let y = 148;
+    for (const [n, r] of roles) {
+      k.circle(rx + 6, y - 6, 4, undefined, { ink: 'ink' });
+      k.text(rx + 18, y, n, { size: 17, font: 'mono', w: 600 });
+      y = k.text(rx + 18, y + 21, r, { size: 16.2, ink: 'ink2', maxW: 290, lh: 19 }).y + 3;
+    }
+    k.line([[rx, y + 2], [rx + 296, y + 2]], { ink: 'line', w: 1, dash: [3, 4] });
+    k.text(rx, y + 24, L('The main Claude session ran them and made the commits.', '메인 Claude 세션이 이들을 실행하고 커밋했습니다.'), { size: 16.2, ink: 'ink2', maxW: 296, lh: 20 });
+
+    // ---- 아래: 내가 한 것 · 과정이 잡은 것 · critic (표제란은 오른쪽 아래) ----
+    const gy = 476;
+    k.label(52, gy, L('WHAT I DID', '제가 한 것'));
+    k.list(52, gy + 28, L(
+      ['decided the company and the question', 'approved the data plan and the analysis plan', 'approved the genre mapping table (Claude drafted it)', 'reviewed the conclusions and recommendations'],
+      ['회사와 질문 결정', '데이터 계획과 분석 계획 승인', '장르 매핑표 승인(Claude가 초안)', '결론과 권고 검토'],
+    ), { size: 16.2, maxW: 270, lh: 20, gap: 5 });
+
+    const cx = 352;
+    k.label(cx, gy, L('WHAT THE PROCESS CAUGHT', '과정이 잡은 것'));
+    k.text(cx, gy + 52, '2', { size: 50, font: 'mono', w: 700 });
+    k.text(cx + 42, gy + 26, L('claims the cited pages did not support (one link returned 404)', '인용된 페이지가 뒷받침하지 않는 주장 2건(링크 하나는 404)'), { size: 16.2, maxW: 230, lh: 20 });
+    k.text(cx, gy + 116, L('The analyst stopped twice, as the plan required.', 'analyst는 계획대로 두 번 멈췄습니다.'), { size: 16.2, ink: 'ink2', maxW: 270, lh: 20 });
+    k.label(cx, gy + 166, L('CRITIC', 'CRITIC'));
+    k.text(cx, gy + 192, L('None was rejected outright.', '통째로 거부한 지적은 없습니다.'), { size: 18, w: 700, maxW: 270 });
+  },
+};

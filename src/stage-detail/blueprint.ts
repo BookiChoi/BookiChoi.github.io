@@ -1,239 +1,167 @@
-// 청사진 그림: 격자 + 프로젝트별 칸(챕터 본문) + 표제란을 그리기 명령(Op) 목록으로 만들고, 같은 목록을
-// SVG(읽기 오버레이, 선명)와 canvas 2D(책상 위 3D 질감)로 그린다. 칸 위치·크기·글자는 프로젝트 파일(blueprints/*.ts)이 손으로 정하고,
-// 글은 페이지 DOM의 챕터(마크다운에서 빌드)를 읽어 그 칸 폭 안에서 줄바꿈만 한다(자동으로 줄이지 않는다: 넘치면 overflow로 알린다).
-// 좌표는 폭 U = DESK.blueprint.unit, 높이 = U × 시트 비율. 색·선 굵기는 detail.css의 .bp-* 규칙(상세 전용 변수)과 같은 값
+// 청사진 그림: 격자 + 테두리 + (프로젝트별 탭 그림) + 표제란을 그리기 명령(blueprintKit Op) 목록으로 만들고, 같은 목록을
+// SVG(읽기 오버레이, 선명)와 canvas 2D(책상 위 3D 질감)로 그린다(소스는 명령 목록 하나, 페이지 웹폰트를 그대로 쓴다).
+// 탭 그림이 있는 프로젝트(blueprints/<slug>/)는 위쪽에 탭 띠를 그리고 고른 탭의 그림을, 없는 프로젝트는 예전 그대로 표제란만(오른쪽 아래).
+// 색·선 굵기는 detail.css의 청사진 변수(--bp-*)
+import { BLUEPRINTS } from './blueprints';
+import { BP_H, BP_U, fam, fontCss, Kit, MIN_TEXT, type Box, type Ink, type Op, type Pt } from './blueprintKit';
 import { DESK } from './desk.config';
-import { BLUEPRINTS, type BpCell, type BpLayout } from './blueprints';
 
-const NS = 'http://www.w3.org/2000/svg';
+export { BP_H, BP_U };
 const B = DESK.blueprint;
-export const BP_U = B.unit;
-export const BP_H = Math.round((B.unit * DESK.desk3d.sheets.blueprint.d) / DESK.desk3d.sheets.blueprint.w);
+const NS = 'http://www.w3.org/2000/svg';
 
 export interface ZoneRect { x: number; y: number; w: number; h: number }
-/** 정류장: 칸(챕터 순, 나눈 챕터는 칸마다) + 마지막 표제란. num은 표제란이면 null */
-export interface Stop { num: string | null; rect: ZoneRect; zoom: number }
-
-type Cls = 'grid-minor' | 'grid-major' | 'frame' | 'box' | 'rule';
-type TextCls = 'label' | 'text' | 'body';
-interface Run { s: string; b: boolean }
-type Op =
-  | { t: 'path'; d: [number, number][][]; cls: Cls }
-  | { t: 'rect'; x: number; y: number; w: number; h: number; cls: Cls | 'bg' }
-  | { t: 'text'; x: number; y: number; size: number; cls: TextCls; runs: (Run & { x: number })[] };
-
-/** overflow.over: 칸 아래 끝을 넘친 높이(SVG 단위). 0 이하여야 하고, 음수는 남은 여유 */
-export interface BlueprintArt { ops: Op[]; stops: Stop[]; overflow: { num: string; part: number; over: number }[] }
-
-/** 선 굵기(SVG 단위). detail.css .bp-* 의 stroke-width와 같다 */
-const STROKE: Record<Cls, number> = { 'grid-minor': 1, 'grid-major': 1.2, frame: 2, box: 2, rule: 1 };
-
-// ---- 글: DOM 챕터 → 블록 ----
-/** depth 0 = 문단 또는 목록 항목, 1 = 중첩 항목. top: 나누기 단위(문단 하나, 또는 항목 하나 + 그 중첩) */
-interface Block { li: boolean; depth: number; runs: Run[] }
-function runsOf(el: Element, bold = false, out: Run[] = []): Run[] {
-  for (const n of el.childNodes) {
-    if (n.nodeType === Node.TEXT_NODE) out.push({ s: n.textContent ?? '', b: bold });
-    else if (n instanceof Element && !n.matches('ul, ol')) runsOf(n, bold || n.matches('strong, b'), out);
-  }
-  return out;
-}
-const tidy = (runs: Run[]) => {
-  const r = runs.map((x) => ({ ...x, s: x.s.replace(/\s+/g, ' ') })).filter((x) => x.s);
-  if (r.length) { r[0].s = r[0].s.trimStart(); r[r.length - 1].s = r[r.length - 1].s.trimEnd(); }
-  return r.filter((x) => x.s);
-};
-/** 챕터 section → [제목, 나누기 단위별 블록]. 차트 칸·출처는 제외 */
-function chapterBlocks(sec: Element): { title: string; tops: Block[][] } {
-  const h2 = sec.querySelector('h2');
-  const title = [...(h2?.childNodes ?? [])].filter((n) => !(n instanceof Element && n.matches('.num'))).map((n) => n.textContent).join('').trim();
-  const tops: Block[][] = [];
-  for (const el of sec.children) {
-    if (el.matches('h2, figure, .attribution')) continue;
-    if (el.matches('ul, ol')) {
-      for (const li of el.children) {
-        const top: Block[] = [{ li: true, depth: 0, runs: tidy(runsOf(li)) }];
-        for (const sub of li.querySelectorAll(':scope > ul > li, :scope > ol > li')) top.push({ li: true, depth: 1, runs: tidy(runsOf(sub)) });
-        tops.push(top);
-      }
-    } else tops.push([{ li: false, depth: 0, runs: tidy(runsOf(el)) }]);
-  }
-  return { title, tops };
+export interface BlueprintArt {
+  ops: Op[];
+  /** 글 줄 상자(겹침·잘림 검사용) */
+  boxes: Box[];
+  /** MIN_TEXT보다 작은 글 등 그리기 경고(0이어야 함, 탭 없는 기본 청사진은 검사 안 함) */
+  warn: string[];
+  /** 시트에 그린 탭 띠(탭 있는 프로젝트만): 탭마다 이름·사각형(SVG 단위). tab = 지금 탭 */
+  tabs: { label: string; rect: ZoneRect }[];
+  tab: number;
+  /** 표제란 사각형(검사용: 탭 그림이 이 안에 들어오면 안 된다) */
+  title: ZoneRect;
 }
 
-// ---- 측정·줄바꿈(canvas measureText: SVG와 canvas가 같은 줄을 쓴다) ----
-const fam = () => {
-  const cs = getComputedStyle(document.documentElement);
-  return { mono: cs.getPropertyValue('--font-mono').trim() || 'monospace', body: cs.getPropertyValue('--font-body').trim() || 'sans-serif' };
-};
-const fontOf = (cls: TextCls, b: boolean, size: number, f = fam()) => `${b ? 600 : 400} ${size}px ${cls === 'body' ? f.body : f.mono}`;
-let mctx: CanvasRenderingContext2D | null = null;
-function measurer(cls: TextCls, size: number) {
-  mctx ??= document.createElement('canvas').getContext('2d');
-  const f = fam();
-  const K = 10; // 작은 크기의 반올림을 피하려고 10배로 재서 나눈다
-  return (s: string, b: boolean) => { mctx!.font = fontOf(cls, b, size * K, f); return mctx!.measureText(s).width / K; };
-}
-/** runs를 폭 maxW 안에서 줄바꿈. 공백에서만 끊고, 한 단어가 폭보다 길면 글자 단위로 */
-function wrap(runs: Run[], maxW: number, m: (s: string, b: boolean) => number): (Run & { x: number })[][] {
-  const lines: (Run & { x: number })[][] = [];
-  let line: (Run & { x: number })[] = [];
-  let x = 0;
-  let space: Run | null = null;
-  const put = (s: string, b: boolean) => {
-    const last = line[line.length - 1];
-    if (last && last.b === b) last.s += s; else line.push({ s, b, x });
-    x += m(s, b);
-  };
-  const flush = () => { lines.push(line); line = []; x = 0; space = null; };
-  for (const r of runs) {
-    for (const tok of r.s.split(/( )/)) {
-      if (!tok) continue;
-      if (tok === ' ') { if (x > 0) space = r; continue; }
-      const sw = space ? m(' ', space.b) : 0;
-      const w = m(tok, r.b);
-      if (x > 0 && x + sw + w > maxW) flush();
-      if (space && x > 0) put(' ', space.b);
-      space = null;
-      if (w <= maxW) { put(tok, r.b); continue; }
-      for (const ch of tok) { if (x > 0 && x + m(ch, r.b) > maxW) flush(); put(ch, r.b); }
-    }
-  }
-  if (line.length) lines.push(line);
-  // x 다시: 같은 굵기끼리 합쳤으므로 앞 조각 폭으로
-  for (const l of lines) { let ax = 0; for (const seg of l) { seg.x = ax; ax += m(seg.s, seg.b); } }
-  return lines;
-}
+/** 탭 띠: 시트 위 테두리에 붙은 탭들. 지금 탭은 위·옆 선이 굵고 아래가 열려 있다(도면 탭) */
+const TAB = { x: B.inset, y: B.inset, w: 178, h: 46 };
+export const TAB_BOTTOM = TAB.y + TAB.h;
 
-// ---- 그리기 명령 ----
-function grid(ops: Op[]) {
+function grid(k: Kit) {
   const { inset: I, grid: G } = B;
-  const minor: [number, number][][] = [];
-  const major: [number, number][][] = [];
+  const minor: Pt[][] = [];
+  const major: Pt[][] = [];
   for (let x = I; x <= BP_U - I + 0.1; x += G.minor) ((x - I) % G.major === 0 ? major : minor).push([[x, I], [x, BP_H - I]]);
   for (let y = I; y <= BP_H - I + 0.1; y += G.minor) ((y - I) % G.major === 0 ? major : minor).push([[I, y], [BP_U - I, y]]);
-  ops.push({ t: 'rect', x: 0, y: 0, w: BP_U, h: BP_H, cls: 'bg' }, { t: 'path', d: minor, cls: 'grid-minor' }, { t: 'path', d: major, cls: 'grid-major' }, { t: 'rect', x: I, y: I, w: BP_U - 2 * I, h: BP_H - 2 * I, cls: 'frame' });
+  k.path([[[0, 0], [BP_U, 0], [BP_U, BP_H], [0, BP_H]]], undefined, { ink: 'bg' }, { close: true, sheet: true });
+  k.path(minor, { ink: 'grid', w: 1 });
+  k.path(major, { ink: 'gridMajor', w: 1.2 });
+  k.rect(I, I, BP_U - 2 * I, BP_H - 2 * I, { ink: 'line', w: 2 });
 }
 
-/** 표제란: 행 [라벨, 값](첫 행 = 제목, 라벨 없음). 라벨 열 30%, 행 구분선, 값은 칸 안에서 줄바꿈(행 높이를 넘치면 overflow) */
-function titleBlock(ops: Op[], r: ZoneRect, rows: [string, string][], scale: number): number {
-  const rowH = r.h / rows.length;
-  const labelW = r.w * 0.3;
-  let over = -r.h;
-  ops.push({ t: 'rect', ...r, cls: 'box' });
+interface TitleSizes { label: number; value: number; title: number; pad: number; rowH?: number }
+/**
+ * 표제란: 행 [라벨, 값](첫 행 = 제목, 라벨 없음), 오른쪽 아래 모서리(right, bottom)에 붙인다. 라벨 열 30%, 행 구분선, 값은 줄바꿈.
+ * rowH가 있으면 행 높이 고정(기본 청사진: 예전 크기 라벨 10, 값 12, 제목 15, 행 26), 없으면 글 줄 수에 맞춘다
+ */
+function titleBlock(k: Kit, right: number, bottom: number, w: number, rows: [string, string][], z: TitleSizes): ZoneRect {
+  const labelW = w * 0.3;
+  const x = right - w;
+  const probe = new Kit(k.lang);
+  const cell = (i: number) => {
+    const size = i === 0 ? z.title : z.value;
+    const vx = rows[i][0] || i > 0 ? labelW : 10;
+    const maxW = w - vx - 8;
+    const lines = probe.text(0, 0, rows[i][1], { size, font: 'mono', w: i === 0 ? 600 : 400, maxW }).lines;
+    return { size, vx, maxW, lines, lh: size * 1.25 };
+  };
+  const cells = rows.map((_, i) => cell(i));
+  const hs = cells.map((c) => z.rowH ?? c.lines * c.lh + 2 * z.pad);
+  const total = hs.reduce((a, b) => a + b, 0);
+  let y = bottom - total;
+  k.rect(x, y, w, total, { ink: 'line', w: 2 });
   rows.forEach(([label, value], i) => {
-    const y = r.y + i * rowH;
-    if (i > 0) ops.push({ t: 'path', d: [[[r.x, y], [r.x + r.w, y]]], cls: 'rule' });
-    const size = (i === 0 ? 15 : 12) * scale;
-    const ls = 10 * scale;
-    if (label) ops.push({ t: 'text', x: r.x + 10 * scale, y: y + rowH / 2 + ls * 0.35, size: ls, cls: 'label', runs: [{ s: label, b: false, x: 0 }] });
-    const vx = label || i > 0 ? r.x + labelW : r.x + 10 * scale;
-    const lines = wrap([{ s: value, b: i === 0 }], r.x + r.w - 8 * scale - vx, measurer('text', size)); // 제목 행은 굵게(예전 bp-strong)
-    const lh = size * 1.2;
-    const y0 = y + rowH / 2 - ((lines.length - 1) * lh) / 2 + size * 0.35;
-    lines.forEach((l, k) => ops.push({ t: 'text', x: vx, y: y0 + k * lh, size, cls: 'text', runs: l }));
-    over = Math.max(over, lines.length * lh - rowH);
+    const h = hs[i];
+    const c = cells[i];
+    if (i > 0) k.line([[x, y], [x + w, y]], { ink: 'line', w: 1 });
+    if (label) k.text(x + 10, y + h / 2 + z.label * 0.35, label, { size: z.label, font: 'mono', ink: 'ink2' });
+    const y0 = y + h / 2 - ((c.lines - 1) * c.lh) / 2 + c.size * 0.35;
+    k.text(x + c.vx, y0, value, { size: c.size, font: 'mono', w: i === 0 ? 600 : 400, maxW: c.maxW, lh: c.lh });
+    y += h;
   });
-  ops.push({ t: 'path', d: [[[r.x + labelW - 8 * scale, r.y + rowH], [r.x + labelW - 8 * scale, r.y + r.h]]], cls: 'rule' });
-  return over;
+  k.line([[x + labelW - 8, bottom - total + hs[0]], [x + labelW - 8, bottom]], { ink: 'line', w: 1 });
+  return { x, y: bottom - total, w, h: total };
 }
 
-/** 본문 칸: 테두리(표제란과 같은 box) + 머리줄(모노: 번호 + 제목, 아래 rule) + 본문(본문 서체). 넘친 높이(단위)를 돌려준다 */
-function cellOps(ops: Op[], c: BpCell, title: string, tops: Block[][]): number {
-  const pad = c.pad ?? 9;
-  const f = c.font;
-  const hs = f * 1.08; // 머리줄 글자
-  ops.push({ t: 'rect', x: c.x, y: c.y, w: c.w, h: c.h, cls: 'box' });
-  const mm = measurer('text', hs);
-  const numW = mm(`${c.num}  `, false);
-  const head = wrap([{ s: title, b: true }], c.w - 2 * pad - numW, mm);
-  const hlh = hs * 1.3;
-  let y = c.y + pad + hs;
-  ops.push({ t: 'text', x: c.x + pad, y, size: hs, cls: 'label', runs: [{ s: c.num, b: false, x: 0 }] });
-  head.forEach((l, k) => ops.push({ t: 'text', x: c.x + pad + numW, y: y + k * hlh, size: hs, cls: 'text', runs: l }));
-  y += (head.length - 1) * hlh + pad * 0.8;
-  ops.push({ t: 'path', d: [[[c.x, y], [c.x + c.w, y]]], cls: 'rule' });
-  y += pad * 0.6;
-  const m = measurer('body', f);
-  const lh = f * 1.45;
-  const indent = f * 1.1;
-  let first = true;
-  for (const top of tops) {
-    for (const bl of top) {
-      if (!first) y += bl.depth ? f * 0.2 : f * 0.45;
-      first = false;
-      const x0 = c.x + pad + (bl.li ? (bl.depth + 1) * indent : 0);
-      const lines = wrap(bl.runs, c.x + c.w - pad - x0, m);
-      if (bl.li) ops.push({ t: 'text', x: x0 - indent * 0.75, y: y + f * 1.03, size: f, cls: 'body', runs: [{ s: bl.depth ? '◦' : '•', b: false, x: 0 }] });
-      for (const l of lines) { ops.push({ t: 'text', x: x0, y: y + f * 1.03, size: f, cls: 'body', runs: l }); y += lh; }
+/** 탭 띠 그리기(지금 탭 = i). 돌려주는 값: 탭 사각형들 */
+function tabStrip(k: Kit, labels: string[], i: number): ZoneRect[] {
+  const rects = labels.map((_, n): ZoneRect => ({ x: TAB.x + n * TAB.w, y: TAB.y, w: TAB.w, h: TAB.h }));
+  const yb = TAB_BOTTOM;
+  const cur = rects[i];
+  k.line([[B.inset, yb], [cur.x, yb]], { ink: 'line', w: 2 }); // 띠 아래 선: 지금 탭 자리는 열어 둔다
+  k.line([[cur.x + cur.w, yb], [BP_U - B.inset, yb]], { ink: 'line', w: 2 });
+  rects.forEach((r, n) => {
+    const on = n === i;
+    if (on) {
+      k.rect(r.x, r.y, r.w, r.h, undefined, { ink: 'ink', a: 0.08 });
+      k.line([[r.x, yb], [r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, yb]], { ink: 'ink', w: 2.5 });
+    } else if (n !== i - 1) {
+      k.line([[r.x + r.w, r.y + 10], [r.x + r.w, yb - 10]], { ink: 'line', w: 1 });
     }
-  }
-  return y + pad - (c.y + c.h); // 양수 = 넘침, 음수 = 남은 여유
+    k.text(r.x + 14, r.y + r.h / 2 + 6.5, [[`${String(n + 1).padStart(2, '0')}  `, 400], [labels[n], on ? 700 : 600]], { size: 18, font: 'mono', ink: on ? 'ink' : 'ink2' });
+  });
+  return rects;
 }
+
+/** 프로젝트 탭 이름(탭 그림이 있으면). HTML 탭 바가 같은 이름을 쓴다 */
+export const tabsOf = (slug: string, lang: string): string[] | null => BLUEPRINTS[slug]?.tabs.map((t) => t.label[lang === 'ko' ? 'ko' : 'en']) ?? null;
 
 /**
- * 이 페이지(root 안 .desk-paper 챕터)의 청사진: 프로젝트 파일(slug, lang)이 있고 칸 챕터에 본문이 있으면 칸 + 표제란(마지막 칸),
- * 없으면 표제란만(오른쪽 아래 기본 자리). 글꼴이 로드된 뒤에 부른다(줄바꿈이 폭을 재므로)
+ * 이 프로젝트·언어·탭의 청사진. rows: 페이지 표제란 행([라벨, 값], 첫 행 = 제목). 탭 그림이 있는 프로젝트는 표제란 값을 프로젝트가 정한다.
+ * 글꼴이 로드된 뒤에 부른다(줄바꿈과 정렬이 글 폭을 잰다)
  */
-export function buildArt(root: ParentNode, slug: string, lang: string, rows: [string, string][]): BlueprintArt {
-  const ops: Op[] = [];
-  grid(ops);
-  const layout: BpLayout | undefined = BLUEPRINTS[slug]?.[lang === 'ko' ? 'ko' : 'en'];
-  const ch = (num: string) => root.querySelector(`.desk-paper .chapter[data-num="${num}"]:not([data-todo])`);
-  const usable = layout && layout.cells.every((c) => ch(c.num));
-  const stops: Stop[] = [];
-  const overflow: BlueprintArt['overflow'] = [];
-  if (layout && usable) {
-    const parts = new Map<string, number>();
-    for (const c of layout.cells) {
-      const { title, tops } = chapterBlocks(ch(c.num)!);
-      const part = parts.get(c.num) ?? 0;
-      parts.set(c.num, part + 1);
-      const split = layout.split?.[c.num];
-      const mine = split === undefined ? tops : part === 0 ? tops.slice(0, split) : tops.slice(split);
-      const over = cellOps(ops, c, title, mine);
-      overflow.push({ num: c.num, part, over: Math.round(over * 10) / 10 });
-      stops.push({ num: c.num, rect: c, zoom: c.zoom ?? 1 });
-    }
-    const t = layout.title;
-    const over = titleBlock(ops, t, rows, t.scale ?? 1);
-    overflow.push({ num: 'title', part: 0, over: Math.round(over * 10) / 10 });
-    stops.push({ num: null, rect: t, zoom: t.zoom ?? 1 });
-  } else {
-    const w = B.titleBlock.w;
-    const h = B.titleBlock.rowH * rows.length;
-    titleBlock(ops, { x: BP_U - B.inset - w, y: BP_H - B.inset - h, w, h }, rows, 1);
+export function buildArt(slug: string, lang: string, rows: [string, string][], tab = 0): BlueprintArt {
+  const L = lang === 'ko' ? 'ko' : 'en';
+  const k = new Kit(L);
+  grid(k);
+  const p = BLUEPRINTS[slug];
+  if (!p) {
+    const title = titleBlock(k, BP_U - B.inset, BP_H - B.inset, B.titleBlock.w, rows, { label: 10, value: 12, title: 15, pad: 0, rowH: B.titleBlock.rowH });
+    return { ops: k.ops, boxes: k.boxes, warn: [], tabs: [], tab: 0, title };
   }
-  return { ops, stops, overflow };
+  const i = Math.max(0, Math.min(p.tabs.length - 1, tab));
+  const rects = tabStrip(k, p.tabs.map((t) => t.label[L]), i);
+  p.tabs[i].draw(k);
+  const nBody = k.boxes.length;
+  const title = titleBlock(k, BP_U - B.inset, BP_H - B.inset, p.titleW, p.titleRows(L, rows), { label: MIN_TEXT, value: 17, title: 21, pad: 7 });
+  // 탭 그림 글이 표제란을 침범하면 경고(겹침 검사와 같은 경로로 보고된다)
+  for (const b of k.boxes.slice(0, nBody)) if (b.x < title.x + title.w && b.x + b.w > title.x && b.y < title.y + title.h && b.y + b.h > title.y) k.warn.push(`표제란 침범: ${b.s}`);
+  return { ops: k.ops, boxes: k.boxes, warn: k.warn, tabs: rects.map((rect, n) => ({ label: p.tabs[n].label[L], rect })), tab: i, title };
 }
 
-/** 그리기 전에 쓸 글꼴(모노·본문, 굵기 400·600)을 이 글자들로 로드한다(Pretendard는 유니코드 범위로 나뉘어 있어 글자를 넘긴다) */
+/** 그리기 전에 쓸 글꼴(모노·본문, 굵기 400·600·700)을 이 글자들로 로드한다(Pretendard는 유니코드 범위로 나뉘어 있어 글자를 넘긴다) */
 export async function loadArtFonts(text: string) {
   const f = fam();
-  const sample = text.slice(0, 4000) || 'A';
-  await Promise.all(['body', 'text', 'label'].flatMap((cls) => [false, true].map((b) => document.fonts.load(fontOf(cls as TextCls, b, 12, f), sample).catch(() => []))));
+  const sample = text.slice(0, 8000) || 'A';
+  await Promise.all((['mono', 'body'] as const).flatMap((font) => ([400, 600, 700] as const).map((w) => document.fonts.load(fontCss(font, w, 12, f), sample).catch(() => []))));
 }
+/** 그림 안 모든 글(글꼴 로드용) */
+export const artText = (art: BlueprintArt) => art.ops.flatMap((o) => (o.t === 'text' ? o.segs.map((g) => g.s) : [])).join(' ');
 
 // ---- 출력 ----
+const CSS_VAR: Record<Ink, string> = { ink: '--bp-ink', ink2: '--bp-ink-2', line: '--bp-line', grid: '--bp-grid', gridMajor: '--bp-grid-major', bg: '--bp-bg' };
 const el = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>) => {
   const e = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
   return e;
 };
-const pathD = (d: [number, number][][]) => d.map((seg) => seg.map(([x, y], i) => `${i ? 'L' : 'M'}${+x.toFixed(2)} ${+y.toFixed(2)}`).join('')).join('');
+const r2 = (v: number) => +v.toFixed(2);
+const pathD = (d: Pt[][], close?: boolean) => d.map((seg) => seg.map(([x, y], i) => `${i ? 'L' : 'M'}${r2(x)} ${r2(y)}`).join('') + (close ? 'Z' : '')).join('');
 
-/** 읽기 오버레이 SVG(aria-hidden: 같은 글은 페이지 챕터에 있다) */
+/** 읽기 오버레이 SVG(aria-hidden: 같은 사실은 페이지 챕터에 있다). draw 선은 탭을 열 때 그려지는 애니메이션(detail.css .bp-draw) */
 export function artSvg(art: BlueprintArt): SVGSVGElement {
   const svg = el('svg', { viewBox: `0 0 ${BP_U} ${BP_H}`, class: 'bp-svg', 'aria-hidden': 'true' });
   for (const o of art.ops) {
-    if (o.t === 'rect') svg.append(el('rect', { x: o.x, y: o.y, width: o.w, height: o.h, class: `bp-${o.cls}` }));
-    else if (o.t === 'path') svg.append(el('path', { d: pathD(o.d), class: `bp-${o.cls}` }));
-    else {
-      const t = el('text', { x: +o.x.toFixed(2), y: +o.y.toFixed(2), 'font-size': o.size, class: `bp-${o.cls}` });
-      for (const r of o.runs) {
-        const s = el('tspan', { x: +(o.x + r.x).toFixed(2) });
-        if (r.b) s.setAttribute('font-weight', '600');
-        s.textContent = r.s;
+    if (o.t === 'path') {
+      const style = [o.fill ? `fill:var(${CSS_VAR[o.fill.ink]})` : 'fill:none', o.st ? `stroke:var(${CSS_VAR[o.st.ink]})` : 'stroke:none'].join(';');
+      const a: Record<string, string | number> = { d: pathD(o.d, o.close), style };
+      if (o.fill?.a !== undefined) a['fill-opacity'] = o.fill.a;
+      if (o.st) {
+        a['stroke-width'] = o.st.w;
+        if (o.st.a !== undefined) a['stroke-opacity'] = o.st.a;
+        if (o.st.dash) a['stroke-dasharray'] = o.st.dash.join(' ');
+        a['stroke-linecap'] = o.st.cap ?? 'butt';
+        a['stroke-linejoin'] = 'round';
+      }
+      if (o.draw) { a.pathLength = 1; a.class = 'bp-draw'; }
+      svg.append(el('path', a));
+    } else {
+      const t = el('text', { x: r2(o.x), y: r2(o.y), 'font-size': o.size, style: `fill:var(${CSS_VAR[o.ink]});font-family:var(${o.font === 'body' ? '--font-body' : '--font-mono'})` });
+      if (o.a !== undefined) t.setAttribute('fill-opacity', String(o.a));
+      for (const g of o.segs) {
+        const s = el('tspan', { x: r2(o.x + g.x), 'font-weight': g.w });
+        s.textContent = g.s;
         t.append(s);
       }
       svg.append(t);
@@ -242,29 +170,35 @@ export function artSvg(art: BlueprintArt): SVGSVGElement {
   return svg;
 }
 
-/** 책상 위 3D 질감: canvas 2D에 같은 명령을 그린다(scale = canvas px / SVG 단위). 바탕(bg)은 3D 질감의 결을 살리려고 건너뛴다 */
-export function drawArt(x: CanvasRenderingContext2D, art: BlueprintArt, scale: number, colors: Record<'ink' | 'ink2' | 'line' | 'grid' | 'gridMajor', string>) {
-  const stroke: Record<Cls, string> = { 'grid-minor': colors.grid, 'grid-major': colors.gridMajor, frame: colors.line, box: colors.line, rule: colors.line };
+/** 책상 위 3D 질감: canvas 2D에 같은 명령을 그린다(scale = canvas px / SVG 단위). 시트 전체 바탕은 3D 질감의 결을 살리려고 건너뛴다 */
+export function drawArt(x: CanvasRenderingContext2D, art: BlueprintArt, scale: number, colors: Record<Ink, string>) {
   const f = fam();
   x.save();
   x.scale(scale, scale);
   x.textBaseline = 'alphabetic';
+  x.lineJoin = 'round';
   for (const o of art.ops) {
-    if (o.t === 'rect') {
-      if (o.cls === 'bg') continue;
-      x.strokeStyle = stroke[o.cls];
-      x.lineWidth = STROKE[o.cls];
-      x.strokeRect(o.x, o.y, o.w, o.h);
-    } else if (o.t === 'path') {
-      x.strokeStyle = stroke[o.cls];
-      x.lineWidth = STROKE[o.cls];
+    if (o.t === 'path') {
+      if (o.sheet) continue;
       x.beginPath();
-      for (const seg of o.d) seg.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py)));
-      x.stroke();
+      for (const seg of o.d) { seg.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); if (o.close) x.closePath(); }
+      if (o.fill) { x.globalAlpha = o.fill.a ?? 1; x.fillStyle = colors[o.fill.ink]; x.fill(); }
+      if (o.st) {
+        x.globalAlpha = o.st.a ?? 1;
+        x.strokeStyle = colors[o.st.ink];
+        x.lineWidth = o.st.w;
+        x.lineCap = o.st.cap ?? 'butt';
+        x.setLineDash(o.st.dash ?? []);
+        x.stroke();
+      }
+      x.globalAlpha = 1;
     } else {
-      x.fillStyle = o.cls === 'label' ? colors.ink2 : colors.ink;
-      for (const r of o.runs) { x.font = fontOf(o.cls, r.b, o.size, f); x.fillText(r.s, o.x + r.x, o.y); }
+      x.globalAlpha = o.a ?? 1;
+      x.fillStyle = colors[o.ink];
+      for (const g of o.segs) { x.font = fontCss(o.font, g.w, o.size, f); x.fillText(g.s, o.x + g.x, o.y); }
+      x.globalAlpha = 1;
     }
   }
+  x.setLineDash([]);
   x.restore();
 }

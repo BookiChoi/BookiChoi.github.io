@@ -157,10 +157,9 @@ export const DESK = {
     // reduced-motion 페이드, 화면 여백(px: 좌우 marginX, 위아래 marginY — 위에는 "책상으로" 버튼과 헤더가 들어간다), 종이 글자 크기 비율(오버레이 높이 740px에서 14px, 1단계와 같은 비)
     read: { elevDeg: 89, moveMs: 700, appearAt: 0.85, fadeInMs: 250, fadeOutMs: 150, reducedFadeMs: 350, marginX: 48, marginY: 76, fontPerPx: 14 / 740 },
     // 청사진 읽기(scene3d bindPan): 끌어서 이동(마우스·한 손가락, 터치는 놓으면 관성 inertiaMs)·줌(휠·핀치, zoomFollow = 휠 줌 추종 초당 감쇠).
-    // 줌 범위: far = 시트 전체가 버튼이 가리지 않는 띠에 들어오는 거리, near = 본문 글자가 화면 maxFontPx(터치 maxFontPxTouch)가 되는 거리.
-    // 정류장(구역 버튼·← →·더블클릭 목적지) = 그림의 칸(읽는 순서) + 표제란, 칸 + marginU(SVG 단위)를 띠의 fitX/fitY에 맞춘 거리 ÷ 칸 zoom.
-    // 띠: 가로 화면은 왼쪽 구역 버튼 패널 오른쪽(+ navGapPx), 세로 화면은 위 portraitTopPx(닫기 버튼)와 아래 구역 버튼 줄 사이.
-    // 클램프: 띠가 시트 밖(책상)을 보지 않게, 기울기(1°) 여유 edgePx. glide: 정류장 이동 시간 = clamp(minMs, maxMs, 화면 이동 px × msPerPx)
+    // 줌 범위: far = 시트 전체가 버튼이 가리지 않는 띠에 들어오는 거리, near = 가장 작은 글자(blueprintKit MIN_TEXT)가 화면 maxFontPx(터치 maxFontPxTouch)가 되는 거리.
+    // 띠: 가로 화면은 왼쪽 탭 바 오른쪽(+ navGapPx), 세로 화면은 위 portraitTopPx(닫기 버튼)와 아래 탭 바 사이. 열 때·탭을 바꿀 때는 시트 전체(far).
+    // 클램프: 띠가 시트 밖(책상)을 보지 않게, 기울기(1°) 여유 edgePx. glide: 시트 전체로 돌아가는 시간 = clamp(minMs, maxMs, 화면 이동 px × msPerPx)
     // 결과 종이 읽기(scene3d paperGeom): 카메라는 한 포즈에 고정(가로 화면 = 탑뷰 × zoom에서 종이 위 끝이 화면 위, 세로·reduced = 탑뷰, 세로는 가장자리 mobileMarginX px 폭 맞춤).
     // HTML 종이는 그 포즈의 3D 종이 투영 폭·위치에서 시작해 내용만큼 길어지고(최소 A4) 일반 스크롤(스크롤 1 px = 종이 1 px), 끝에 bottomPx 여백.
     // 글자 = 투영 높이 × read.fontPerPx, 최소 minFontPx. 종이 안 요소 포커스 → 화면 위·아래 focusMarginPx 안에 들어오게 부드럽게 스크롤. elevDeg: 기울기(키스톤)가 거의 없게
@@ -168,7 +167,7 @@ export const DESK = {
     // 유도 빛(scene3d, detail.css .desk-glow): 선택 화면에서 종이·청사진 가장자리 맥동. 처음 pulses번(주기 periodMs) → 멈춤(쉬는 밝기 0),
     // 읽기·전환에서 돌아오면 1번, 입력이 idleMs 동안 없으면 약하게 idlePulses번. 판은 투영 사각형 + padPx. 밝기(최고·hover·reduced 정적)는 detail.css
     glow: { pulses: 3, periodMs: 2400, idleMs: 15000, idlePulses: 2, padPx: 24 },
-    tour: { marginU: 4, fitX: 0.96, fitY: 0.86, portraitTopPx: 56, navGapPx: 8, edgePx: 2, maxFontPx: 28, maxFontPxTouch: 22, zoomFollow: 14, inertiaMs: 325, glide: { msPerPx: 0.55, minMs: 450, maxMs: 900 } },
+    tour: { fitX: 0.96, fitY: 0.86, portraitTopPx: 56, navGapPx: 8, edgePx: 2, maxFontPx: 28, maxFontPxTouch: 22, zoomFollow: 14, inertiaMs: 325, glide: { msPerPx: 0.55, minMs: 450, maxMs: 900 } },
     lift: { height: 0.012, ms: 200, ease: 'outCubic' as const, shadowGrow: 0.18, shadowGain: 0.35 }, // 호버 뜸(150~250ms), 뜰수록 그림자가 커지고 진해진다
     // 기웃거림(선택 화면, 마우스만): 포인터 위치 × 진폭만큼 카메라 각도를 옮기고 지수 감쇠로 따라간다. 놓으면 0으로
     peek: { azimDeg: 2.5, elevDeg: 1.6, follow: 5, settle: 0.002 }, // follow: 초당 감쇠 계수, settle: 이 각도(도) 안이면 멈춘 것으로 본다

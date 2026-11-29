@@ -6,8 +6,9 @@ import { buildDesk } from './desk3d';
 import type { Target } from './kit3d';
 import type { OtherProject } from './rack3d';
 import { createSwapper, type OtherRaw } from './swap';
-import { artSvg, BP_H, BP_U, buildArt, drawArt, loadArtFonts, type BlueprintArt, type ZoneRect } from './blueprint';
-import { blueprintToWorld, camPos, clampTarget, EASE, fitRectPose, introAt, introPose, lerpPose, peekTarget, project, selectPose, sheetCorners, sheetLayout, topPose, type Pose, type V3 } from './rig';
+import { artSvg, artText, BP_H, BP_U, buildArt, drawArt, loadArtFonts, tabsOf, type BlueprintArt } from './blueprint';
+import { MIN_TEXT } from './blueprintKit';
+import { camPos, clampTarget, EASE, fitRectPose, introAt, introPose, lerpPose, peekTarget, project, selectPose, sheetCorners, sheetLayout, topPose, type Pose } from './rig';
 import { reducedMotion } from './kit';
 import { drawPaperArt } from './paperArt';
 
@@ -138,44 +139,49 @@ export async function createDesk3d(root: HTMLElement) {
   let closingByUs = false;
   let lastPose: Pose | null = null;
   let bpSvg: SVGSVGElement | null = null;
-  // 청사진: 프로젝트별 그림(blueprints/*.ts 배치 + 페이지 챕터 글). 책상 질감과 읽기 SVG가 같은 그림을 쓴다. 프로젝트 전환 때 다시 만든다
+  // 청사진: 프로젝트별 탭 그림(blueprints/<slug>/, 탭 없는 프로젝트는 표제란만). 책상 질감은 언제나 첫 탭(01), 읽기 SVG는 고른 탭. 프로젝트 전환 때 다시 만든다
   const TT = C.tour;
   const qs = new URLSearchParams(location.search);
-  let bpArt: BlueprintArt | null = null;
+  let bpArt: BlueprintArt | null = null; // 읽기에서 보이는 탭의 그림
+  let bpTab = 0;
   const artInput = () => {
     const title = root.querySelector('.desk-paper h1')?.textContent?.trim() ?? '';
     const rows = [...root.querySelectorAll('.desk-paper .meta dt')].map((dt): [string, string] => [dt.textContent?.trim() ?? '', dt.nextElementSibling?.textContent?.trim() ?? '']);
     const slug = root.querySelector<HTMLElement>('.desk-paper canvas.project-cover')?.dataset.slug ?? location.pathname.split('/')[3] ?? '';
     return { slug, rows: [['', title], ...rows] as [string, string][] };
   };
-  const makeArt = () => { const a = artInput(); return buildArt(root, a.slug, lang, a.rows); };
-  /** 글꼴(이 페이지 글자)을 받은 뒤 그림을 만들고 책상 질감(청사진, 종이 플레이스홀더)에 그린다. 읽기 SVG는 다음에 열 때 이 그림으로 */
+  const makeArt = (tab = 0) => { const a = artInput(); return buildArt(a.slug, lang, a.rows, tab); };
+  const curTabs = () => tabsOf(artInput().slug, lang);
+  /** 글꼴(모든 탭 글자)을 받은 뒤 첫 탭 그림을 책상 질감(청사진)에 그리고, 종이 플레이스홀더도 그린다. 읽기 SVG는 다음에 열 때 */
   const refreshArt = async () => {
     const paper = root.querySelector('.desk-paper');
-    await loadArtFonts(paper?.textContent ?? '');
+    const n = curTabs()?.length ?? 1;
+    const text = Array.from({ length: n }, (_, i) => artText(makeArt(i))).join(' ') + (paper?.textContent ?? ''); // 측정 전 글꼴이어도 글자 목록은 같다
+    await loadArtFonts(text);
     if (dead || paper !== root.querySelector('.desk-paper')) return; // 그사이 다른 프로젝트로 바뀌었다(그쪽 refresh가 그린다)
-    bpArt = makeArt();
+    const art = makeArt(0);
+    bpArt = null;
     bpSvg = null;
     const cs = getComputedStyle(root.querySelector('.detail') ?? root);
-    const v = (n: string) => cs.getPropertyValue(n).trim();
-    desk!.setSheetArt('blueprint', (x, w) => drawArt(x, bpArt!, w / BP_U, { ink: v('--bp-ink'), ink2: v('--bp-ink-2'), line: v('--bp-line'), grid: v('--bp-grid'), gridMajor: v('--bp-grid-major') }));
+    const v = (name: string) => cs.getPropertyValue(name).trim();
+    desk!.setSheetArt('blueprint', (x, w) => drawArt(x, art, w / BP_U, { ink: v('--bp-ink'), ink2: v('--bp-ink-2'), line: v('--bp-line'), grid: v('--bp-grid'), gridMajor: v('--bp-grid-major'), bg: v('--bp-bg') }));
     desk!.setSheetArt('paper', (x, w, h) => drawPaperArt(x, w, h, root));
-    if (debug && bpArt.overflow.some((o) => o.over > 0)) console.warn('blueprint: 칸 넘침', bpArt.overflow.filter((o) => o.over > 0));
+    if (debug && art.warn.length) console.warn('blueprint:', art.warn);
     wake();
   };
-  /** glide: 카메라만 움직이는 tween(구역 버튼·키·더블클릭으로 칸 맞춤 포즈까지). 끝나면 보기 상태가 그 포즈가 된다 */
+  /** glide: 카메라만 움직이는 tween(탭 전환·0 키로 시트 전체까지). 끝나면 보기 상태가 그 포즈가 된다 */
   interface Glide { from: Pose; to: () => Pose; t0: number; ms: number }
   /** 청사진 보기 상태: 카메라 목표점(x, z, 상판 위)과 거리. 입력은 goal만 바꾸고 프레임이 view를 따라가게 한다 */
   interface View { x: number; z: number; dist: number }
   /**
-   * kind: 어느 시트의 읽기인지(청사진 = 끌어서 이동·줌 + 칸 정류장(구역 버튼·키·더블클릭 목적지), 종이 = 카메라 고정 + 종이만 일반 스크롤).
-   * track: 입력 칸(종이 = 스크롤 칸, 청사진 = 조작 면). poses: 정류장 칸 맞춤 포즈. btnStop: 버튼 i → 정류장 번호. at: 종이의 고정 포즈.
+   * kind: 어느 시트의 읽기인지(청사진 = 탭 + 끌어서 이동·줌, 종이 = 카메라 고정 + 종이만 일반 스크롤).
+   * track: 입력 칸(종이 = 스크롤 칸, 청사진 = 조작 면, 탭 패널). poses: [시트 전체 포즈](열 때·탭 바꿀 때·0 키의 목적지). btns: 탭 바 버튼. at: 종이의 고정 포즈.
    * band: 버튼이 가리지 않는 화면 띠(px). zoom: 거리 범위(near = 글자 상한, far = 시트 전체). base: SVG 판을 마지막으로 실제 크기로 맞춘 사각형(움직이는 동안은 transform만).
    * vel: 터치 드래그를 놓은 뒤 관성(px/ms). ro: 종이 내용 높이 감시
    */
   interface Tour {
-    kind: SheetId; poses: Pose[]; ppm: number; track: HTMLElement; spacer: HTMLElement | null; sheet: HTMLElement; nav: HTMLElement; btns: HTMLButtonElement[]; btnStop: number[];
-    at?: () => Pose; total: number; active: number; glide: Glide | null; ro: ResizeObserver | null;
+    kind: SheetId; poses: Pose[]; ppm: number; track: HTMLElement; spacer: HTMLElement | null; sheet: HTMLElement; nav: HTMLElement; btns: HTMLButtonElement[];
+    at?: () => Pose; total: number; glide: Glide | null; ro: ResizeObserver | null;
     view: View; goal: View; band: { x0: number; y0: number; bw: number; bh: number }; zoom: { near: number; far: number };
     base: { l: number; t: number; w: number; h: number } | null; vel: [number, number] | null; hint: HTMLElement | null;
   }
@@ -202,12 +208,6 @@ export async function createDesk3d(root: HTMLElement) {
   };
 
   // ---- 청사진 카메라 여행 ----
-  /** 구역 사각형(SVG 좌표, 둘레 m) 4모서리의 월드 좌표와 그 가운데(상판 높이) */
-  const zoneWorld = (r: ZoneRect, m: number): [V3[], V3] => {
-    const pts = [[r.x - m, r.y - m], [r.x + r.w + m, r.y - m], [r.x + r.w + m, r.y + r.h + m], [r.x - m, r.y + r.h + m]].map(([x, y]) => blueprintToWorld(x, y, BP_U, BP_H));
-    const c = blueprintToWorld(r.x + r.w / 2, r.y + r.h / 2, BP_U, BP_H);
-    return [pts, [c[0], C.table.height, c[2]]];
-  };
   const TAN = Math.tan((C.camera.fov * Math.PI) / 360);
   const BS = sheetLayout().blueprint;
   /** 거리 dist에서 화면 1 px = 월드 몇 m(탑뷰 근사: 고도 89°라 기울기는 무시) */
@@ -234,8 +234,8 @@ export async function createDesk3d(root: HTMLElement) {
   const viewPose = (v: View): Pose => ({ target: [v.x, C.table.height, v.z], elev: (R.elevDeg * Math.PI) / 180, azim: 0, dist: v.dist });
   const toView = (p: Pose): View => ({ x: p.target[0], z: p.target[2], dist: p.dist });
   /**
-   * 화면 크기에 따른 값(dialog가 열린 뒤): 버튼이 가리지 않는 띠(가로 화면 = 왼쪽 구역 버튼 패널 오른쪽, 세로 화면 = 위 portraitTopPx와 아래 구역 버튼 줄 사이),
-   * 줌 범위(far = 시트 전체가 띠에 들어오는 거리, near = 본문 글자가 화면 maxFontPx가 되는 거리), 정류장 칸 맞춤 포즈(칸 + marginU를 띠의 fitX/fitY에, ÷ 칸 zoom).
+   * 화면 크기에 따른 값(dialog가 열린 뒤): 탭 바가 가리지 않는 띠(가로 화면 = 왼쪽 탭 바 오른쪽, 세로 화면 = 위 portraitTopPx와 아래 탭 바 사이),
+   * 줌 범위(far = 시트 전체가 띠에 들어오는 거리, near = 가장 작은 글자 MIN_TEXT가 화면 maxFontPx가 되는 거리), 시트 전체 포즈(poses[0]).
    * 보기 상태는 새 범위로 다시 클램프한다
    */
   const blueprintGeom = (t: Tour) => {
@@ -249,23 +249,20 @@ export async function createDesk3d(root: HTMLElement) {
     const y0 = portrait ? TT.portraitTopPx : 0;
     const y1 = portrait ? Math.min(h, nr.top - vr.top) : h;
     t.band = { x0, y0, bw: w - x0, bh: y1 - y0 };
-    const fx = (TT.fitX * t.band.bw) / w;
-    const fy = (TT.fitY * t.band.bh) / h;
-    const font = Math.max(...bpArt!.stops.map((st) => ('font' in st.rect ? Number(st.rect.font) : 0)), 1);
-    const far = fitRectPose(sheetCorners('blueprint'), [BS.cx, C.table.height, 0], aspect, fx, fy).dist;
-    t.zoom = { far, near: 1e-6 }; // 정류장 계산 동안은 near 제한 없이
-    t.poses = bpArt!.stops.map((st) => {
-      const [pts, c] = zoneWorld(st.rect, TT.marginU);
-      const dist = fitRectPose(pts, c, aspect, fx, fy).dist / st.zoom;
-      return viewPose(clampView(t, { x: c[0] - (x0 + t.band.bw / 2 - w / 2) * wppAt(dist), z: c[2] - (y0 + t.band.bh / 2 - h / 2) * wppAt(dist), dist }));
-    });
+    const far = fitRectPose(sheetCorners('blueprint'), [BS.cx, C.table.height, 0], aspect, (TT.fitX * t.band.bw) / w, (TT.fitY * t.band.bh) / h).dist;
     // near: 글자(단위) × 화면 px/단위 = maxFontPx. 화면 px/단위 = h / (2·dist·tan) × 시트 폭 / U
-    const near = (font * h * BS.w) / (2 * TAN * BP_U * (portrait ? TT.maxFontPxTouch : TT.maxFontPx));
-    t.zoom = { far, near: Math.min(near, ...t.poses.map((p) => p.dist)) };
-    t.ppm = h / (2 * t.poses[0].dist * TAN);
-    if (Number.isNaN(t.view.dist)) t.view = t.goal = toView(t.poses[0]); // 처음 열 때: 첫 칸 맞춤
+    const near = Math.min(far, (MIN_TEXT * h * BS.w) / (2 * TAN * BP_U * (portrait ? TT.maxFontPxTouch : TT.maxFontPx)));
+    t.zoom = { far, near };
+    t.poses = [viewPose(wholeView(t))];
+    t.ppm = h / (2 * far * TAN);
+    if (Number.isNaN(t.view.dist)) t.view = t.goal = wholeView(t); // 처음 열 때: 시트 전체
     t.view = clampView(t, t.view);
     t.goal = clampView(t, t.goal);
+  };
+  /** 시트 전체 보기(띠 가운데에 시트 가운데) */
+  const wholeView = (t: Tour): View => {
+    const wpp = wppAt(t.zoom.far);
+    return clampView(t, { x: BS.cx - (t.band.x0 + t.band.bw / 2 - view.clientWidth / 2) * wpp, z: -(t.band.y0 + t.band.bh / 2 - view.clientHeight / 2) * wpp, dist: t.zoom.far });
   };
   /**
    * 읽기 종이(dialog가 열린 뒤, 데스크톱·모바일·reduced 공통): 카메라는 한 포즈에 고정하고 HTML 종이만 일반 페이지처럼 스크롤한다(3D 종이는 A4 그대로, 렌더 없음).
@@ -303,7 +300,7 @@ export async function createDesk3d(root: HTMLElement) {
     if (t.at) return t.at();
     const g = t.glide;
     if (!g) return viewPose(t.view);
-    return lerpPose(g.from, g.to(), EASE.inOutCubic(Math.min(1, (now - g.t0) / (g.ms * glideSlow))));
+    return lerpPose(g.from, g.to(), EASE.inOutCubic(Math.min(1, Math.max(0, (now - g.t0) / (g.ms * glideSlow))))); // rAF 시각이 t0보다 앞설 수 있어 0 아래로 자른다(reduced 1 ms에서 외삽되지 않게)
   };
   let glideSlow = 1; // ?debug 캡처용: 버튼 이동을 이 배수만큼 느리게
   /** glide를 멈추고 지금 보이는 포즈를 보기 상태로(사용자가 끌거나 확대하기 시작하면) */
@@ -312,7 +309,7 @@ export async function createDesk3d(root: HTMLElement) {
     t.view = t.goal = toView(tourPose(t, performance.now()));
     t.glide = null;
   };
-  /** 지금 보기에서 목표 보기로 카메라만 이동(구역 버튼·← →·더블클릭·0). reduced는 바로 */
+  /** 지금 보기에서 목표 보기로 카메라만 이동(탭 전환·0 키). reduced는 바로 */
   const glideTo = (t: Tour, to: View) => {
     const now = performance.now();
     const from = tourPose(t, now);
@@ -324,12 +321,25 @@ export async function createDesk3d(root: HTMLElement) {
     t.vel = null;
     wake();
   };
-  /** 정류장 i(칸 맞춤 포즈)로 */
-  const goStop = (t: Tour, i: number) => {
-    if (i < 0 || i >= t.poses.length) return;
-    t.active = i;
-    markTour(t, i);
-    glideTo(t, toView(t.poses[i]));
+  /**
+   * 탭 바꾸기: 상태 하나(bpTab)에서 HTML 탭 바(aria-selected, roving tabindex, 탭 패널 이름)와 시트에 그린 탭(그림을 그 탭으로 다시)을 함께 바꾼다.
+   * 보기는 시트 전체로 되돌린다(reduced는 바로). focus면 그 탭 버튼에 포커스(키보드로 바꿀 때)
+   */
+  const setTab = (t: Tour, i: number, focus = false) => {
+    const n = t.btns.length;
+    if (!n) return;
+    i = (i + n) % n;
+    bpTab = i;
+    t.btns.forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
+    t.track.setAttribute('aria-labelledby', t.btns[i].id);
+    if (focus) t.btns[i].focus();
+    if (bpArt?.tab !== i) {
+      bpArt = makeArt(i);
+      const svg = artSvg(bpArt);
+      t.sheet.replaceChildren(svg);
+      bpSvg = svg;
+    }
+    glideTo(t, wholeView(t));
   };
   /**
    * 청사진 판(SVG): 시트 4모서리를 이 포즈로 투영한 사각형(뷰 좌표). 쉬는 프레임(settle)에만 실제 크기로 다시 맞추고(SVG를 그 해상도로 다시 그림),
@@ -350,25 +360,6 @@ export async function createDesk3d(root: HTMLElement) {
     }
     const b = t.base;
     t.sheet.style.transform = `translate(${r.l - b.l}px, ${r.t - b.t}px) scale(${r.w / b.w}, ${r.h / b.h})`;
-  };
-  /** 화면 가운데(띠 가운데)에 가장 가까운 정류장 → 그 정류장 챕터의 버튼에 aria-current. i를 주면 그 정류장으로 */
-  const markTour = (t: Tour, i?: number) => {
-    if (!t.btns.length) return; // 종이: 버튼 없음
-    let a = i ?? -1;
-    if (a < 0) {
-      const p = tourPose(t, performance.now());
-      const w = view.clientWidth;
-      const h = view.clientHeight;
-      const wpp = wppAt(p.dist);
-      const cx = p.target[0] + (t.band.x0 + t.band.bw / 2 - w / 2) * wpp;
-      const cz = p.target[2] + (t.band.y0 + t.band.bh / 2 - h / 2) * wpp;
-      let best = Infinity;
-      bpArt!.stops.forEach((st, k) => { const c = zoneWorld(st.rect, 0)[1]; const d = Math.hypot(c[0] - cx, c[2] - cz); if (d < best) { best = d; a = k; } });
-      t.active = a;
-    }
-    const num = bpArt!.stops[a]?.num;
-    const on = num ? t.btnStop.findIndex((s) => bpArt!.stops[s].num === num) : -1;
-    t.btns.forEach((b, k) => (k === on ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
   };
   /** 화면 점(뷰 px) → 시트 SVG 단위(탑뷰 근사) */
   const toSheetUnits = (t: Tour, sx: number, sy: number): [number, number] => {
@@ -428,21 +419,21 @@ export async function createDesk3d(root: HTMLElement) {
   };
   /**
    * 청사진 조작 면: 드래그(마우스·한 손가락, 터치는 놓으면 관성)·두 손가락 핀치(포인터 2개)·wheel(마우스 휠·ctrl·핀치 = 줌, 트랙패드 = 이동)·
-   * Safari gesture(핀치 줌)·더블클릭/더블탭(그 칸으로)·키(← → 칸, Shift·↑↓ 이동, + − 줌, Home End, 0 전체)
+   * Safari gesture(핀치 줌)·클릭/탭(시트에 그린 탭)·키(방향키 이동, + − 줌, 0 전체). 탭 이동 키는 탭 바(role=tablist)
    */
   const bindPan = (pan: HTMLElement) => {
     const pts = new Map<number, { x: number; y: number }>();
     let pinch: { span: number; dist: number } | null = null;
     let last: { x: number; y: number; t: number; vx: number; vy: number } | null = null;
     let moved = 0;
-    let tap: { x: number; y: number; t: number } | null = null;
     const local = (e: { clientX: number; clientY: number }) => { const r = view.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     const mid = () => { const a = [...pts.values()]; return { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2, span: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; };
-    const goCell = (sx: number, sy: number) => {
-      if (!tour) return;
+    /** 시트에 그린 탭을 누르면 그 탭으로(HTML 탭 바와 같은 setTab) */
+    const hitTab = (sx: number, sy: number) => {
+      if (!tour || !bpArt) return;
       const [u, v] = toSheetUnits(tour, sx, sy);
-      const i = bpArt!.stops.findIndex((st) => u >= st.rect.x && u <= st.rect.x + st.rect.w && v >= st.rect.y && v <= st.rect.y + st.rect.h);
-      if (i >= 0) goStop(tour, i);
+      const i = bpArt.tabs.findIndex(({ rect: r }) => u >= r.x && u <= r.x + r.w && v >= r.y && v <= r.y + r.h);
+      if (i >= 0 && i !== bpTab) setTab(tour, i);
     };
     pan.addEventListener('pointerdown', (e) => {
       if (!tour || state !== 'read' || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -480,17 +471,13 @@ export async function createDesk3d(root: HTMLElement) {
       pan.classList.remove('is-grab');
       if (!tour) return;
       if (e.type === 'pointerup' && e.pointerType !== 'mouse' && last && !reduced && moved > 8 && e.timeStamp - last.t < 80) tour.vel = [last.vx, last.vy]; // 놓기 직전에 움직이고 있었으면 관성
-      if (e.type === 'pointerup' && e.pointerType !== 'mouse' && moved < 8) { // 더블탭: 300ms·30px 안의 두 번째 탭
-        const p = local(e);
-        if (tap && e.timeStamp - tap.t < 300 && Math.hypot(p.x - tap.x, p.y - tap.y) < 30) { tap = null; goCell(p.x, p.y); } else tap = { ...p, t: e.timeStamp };
-      }
+      if (e.type === 'pointerup' && moved < 6) { const p = local(e); hitTab(p.x, p.y); } // 클릭·탭(끌지 않음): 그린 탭
       pinch = null;
       last = null;
       wake();
     };
     pan.addEventListener('pointerup', end);
     pan.addEventListener('pointercancel', end);
-    pan.addEventListener('dblclick', (e) => { const p = local(e); goCell(p.x, p.y); });
     pan.addEventListener('wheel', (e) => {
       if (!tour || state !== 'read') return;
       e.preventDefault();
@@ -521,13 +508,8 @@ export async function createDesk3d(root: HTMLElement) {
       const cy = tour.band.y0 + tour.band.bh / 2;
       const k = e.key;
       let used = true;
-      if (e.shiftKey && k.startsWith('Arrow')) panBy(tour, k === 'ArrowLeft' ? w * step : k === 'ArrowRight' ? -w * step : 0, k === 'ArrowUp' ? h * step : k === 'ArrowDown' ? -h * step : 0);
-      else if (k === 'ArrowUp' || k === 'ArrowDown') panBy(tour, 0, (k === 'ArrowUp' ? 1 : -1) * h * step);
-      else if (k === 'ArrowRight' || k === 'PageDown') goStop(tour, Math.min(tour.poses.length - 1, tour.active + 1));
-      else if (k === 'ArrowLeft' || k === 'PageUp') goStop(tour, Math.max(0, tour.active - 1));
-      else if (k === 'Home') goStop(tour, 0);
-      else if (k === 'End') goStop(tour, tour.poses.length - 1);
-      else if (k === '0') glideTo(tour, { x: BS.cx, z: 0, dist: tour.zoom.far });
+      if (k.startsWith('Arrow')) panBy(tour, k === 'ArrowLeft' ? w * step : k === 'ArrowRight' ? -w * step : 0, k === 'ArrowUp' ? h * step : k === 'ArrowDown' ? -h * step : 0);
+      else if (k === '0') glideTo(tour, wholeView(tour));
       else if (k === '+' || k === '=') zoomAt(tour, 1 / 1.25, cx, cy, true);
       else if (k === '-' || k === '_') zoomAt(tour, 1.25, cx, cy, true);
       else used = false;
@@ -536,10 +518,10 @@ export async function createDesk3d(root: HTMLElement) {
   };
   /**
    * 입력 칸 + 판 + 버튼. 종이: 판을 스크롤 칸(트랙) 안에 절대 위치로 둬서 브라우저 스크롤이 그대로 옮긴다(텍스트 선택·링크·포커스, 종이 위 휠·터치 모두 트랙).
-   * 청사진: 판(그림 SVG, pointer-events 없음) + 조작 면(끌어서 이동·줌, bindPan) + 안내 알약(세션 처음 한 번) + 구역 버튼(챕터마다 하나, btnStop = 그 챕터의 첫 정류장).
-   * 버튼은 챕터 번호 + 기존 h2 제목 그대로(새 글 없음). 정류장·범위는 dialog가 열린 뒤 placeOverlay → tourGeom
+   * 청사진: 판(그림 SVG, pointer-events 없음) + 조작 면(탭 패널, 끌어서 이동·줌, bindPan) + 안내 알약(세션 처음 한 번) + 탭 바(role=tablist, 이름은 프로젝트 탭 이름).
+   * 범위는 dialog가 열린 뒤 placeOverlay → tourGeom
    */
-  const makeTour = (kind: SheetId, content: Element, nums: string[], btnStop: number[] = []): Tour => {
+  const makeTour = (kind: SheetId, content: Element, tabs: string[] = []): Tour => {
     const sheet = document.createElement('div');
     sheet.className = kind === 'blueprint' ? 'bp-sheet' : 'pp-sheet';
     sheet.append(content);
@@ -559,7 +541,9 @@ export async function createDesk3d(root: HTMLElement) {
       sheet.addEventListener('focusin', (e) => { const el = e.target as Element; requestAnimationFrame(() => { if (tour && state === 'read') revealInPaper(tour, el); }); });
     } else {
       track.className = 'bp-pan';
-      track.setAttribute('aria-label', label.dataset.blueprint ?? '');
+      track.id = 'bp-pan';
+      track.setAttribute('role', 'tabpanel');
+      track.setAttribute('aria-labelledby', 'bp-tab-0'); // 지금 탭(setTab이 바꾼다)
       const touch = matchMedia('(pointer: coarse)').matches;
       const desc = document.createElement('span');
       desc.id = 'bp-pan-desc';
@@ -577,27 +561,42 @@ export async function createDesk3d(root: HTMLElement) {
       }
       bindPan(track);
     }
-    const nav = document.createElement('nav');
+    // 탭 바: 화살표·Home·End로 탭 이동(자동 선택), 클릭·탭. 지금 탭만 tabindex 0(roving)
+    const nav = document.createElement('div');
     nav.className = 'bp-nav';
-    nav.setAttribute('aria-label', dialog?.dataset.tourLabel ?? '');
-    const ol = document.createElement('ol');
-    const btns = nums.map((num, i) => {
+    const list = document.createElement('div');
+    list.className = 'bp-tabs';
+    list.setAttribute('role', 'tablist');
+    list.setAttribute('aria-label', dialog?.dataset.tabsLabel ?? '');
+    const btns = tabs.map((name, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'bp-go';
-      // 기존 챕터 제목을 노드째 복제(<span class="num">02</span> 제목). 번호는 CSS로 화면에서만 숨겨 접근성 이름은 "02 제목" 그대로. 없으면 구역 부호
-      const h2 = content.querySelector(`.chapter[data-num="${num}"] h2`) ?? root.querySelector(`.chapter[data-num="${num}"] h2`);
-      if (h2) b.append(...[...h2.childNodes].map((n) => n.cloneNode(true)));
-      else b.textContent = `Z-${num}`;
-      b.addEventListener('click', () => { if (tour && state === 'read') { hintSeen(tour); goStop(tour, tour.btnStop[i]); } }); // click이라 Enter·모바일 탭도 같은 경로
-      const li = document.createElement('li');
-      li.append(b);
-      ol.append(li);
+      b.className = 'bp-tab';
+      b.id = `bp-tab-${i}`;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-controls', 'bp-pan');
+      b.setAttribute('aria-selected', String(i === 0));
+      b.tabIndex = i === 0 ? 0 : -1;
+      const num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = String(i + 1).padStart(2, '0');
+      b.append(num, ` ${name}`);
+      b.addEventListener('click', () => { if (tour && state === 'read') { hintSeen(tour); setTab(tour, i); } }); // click이라 Enter·Space·모바일 탭도 같은 경로
+      list.append(b);
       return b;
     });
-    nav.append(ol);
-    const v0: View = { x: 0, z: 0, dist: NaN }; // NaN = 아직 범위를 모름(blueprintGeom이 첫 칸으로)
-    return { kind, poses: [], ppm: 1, track, spacer, sheet, nav, btns, btnStop, total: 0, active: 0, glide: null, ro, view: v0, goal: { ...v0 }, band: { x0: 0, y0: 0, bw: 1, bh: 1 }, zoom: { near: 0, far: 10 }, base: null, vel: null, hint };
+    list.addEventListener('keydown', (e) => {
+      if (!tour || state !== 'read') return;
+      const k = e.key;
+      const to = k === 'ArrowRight' || k === 'ArrowDown' ? bpTab + 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? bpTab - 1 : k === 'Home' ? 0 : k === 'End' ? btns.length - 1 : null;
+      if (to === null) return;
+      e.preventDefault();
+      hintSeen(tour);
+      setTab(tour, to, true);
+    });
+    nav.append(list);
+    const v0: View = { x: 0, z: 0, dist: NaN }; // NaN = 아직 범위를 모름(blueprintGeom이 시트 전체로)
+    return { kind, poses: [], ppm: 1, track, spacer, sheet, nav, btns, total: 0, glide: null, ro, view: v0, goal: { ...v0 }, band: { x0: 0, y0: 0, bw: 1, bh: 1 }, zoom: { near: 0, far: 10 }, base: null, vel: null, hint };
   };
   /** 종이 안 요소가 화면 [위 focusMarginPx, 아래 − focusMarginPx] 밖이면 그만큼 부드럽게 스크롤(스크롤 1 px = 종이 1 px) */
   const revealInPaper = (t: Tour, el: Element) => {
@@ -658,14 +657,15 @@ export async function createDesk3d(root: HTMLElement) {
       readBody.append(tour.track);
       dialog!.classList.add('is-tour');
     } else {
-      bpArt ??= makeArt(); // 글꼴을 기다리기 전에 열면 지금 글꼴로(질감은 refreshArt가 나중에 맞춘다)
+      // 열 때는 언제나 첫 탭(책상 질감과 같은 그림). 글꼴을 기다리기 전에 열면 지금 글꼴로(질감은 refreshArt가 나중에 맞춘다)
+      bpTab = 0;
+      if (bpArt?.tab !== 0) { bpArt = makeArt(0); bpSvg = null; }
       bpSvg ??= artSvg(bpArt);
       dialog!.setAttribute('aria-label', label.dataset.blueprint ?? '');
-      // 칸이 있으면 카메라 여행(칸 본문이 여기에만 있어 reduced도 여행: 스크롤을 지연 없이 따르고 버튼은 바로 이동), 없으면 단순 읽기(탑뷰 한 장)
-      const stops = bpArt.stops;
-      if (stops.length < 2) { readBody.append(bpSvg); return; }
-      const nums = [...new Set(stops.flatMap((st) => (st.num ? [st.num] : [])))];
-      tour = makeTour('blueprint', bpSvg, nums, nums.map((n) => stops.findIndex((st) => st.num === n)));
+      // 탭 그림이 있으면 탭 + 끌어서 이동·줌, 없으면(표제란만) 단순 읽기(탑뷰 한 장)
+      const tabs = curTabs();
+      if (!tabs) { readBody.append(bpSvg); return; }
+      tour = makeTour('blueprint', bpSvg, tabs);
       readBody.append(tour.sheet, tour.track, tour.nav, ...(tour.hint ? [tour.hint] : []));
       dialog!.classList.add('is-tour');
     }
@@ -714,7 +714,7 @@ export async function createDesk3d(root: HTMLElement) {
       return;
     }
     state = 'toRead';
-    tween = { from: lastPose ?? sel, to: tour ? tour.poses[0] : topP!, t0: now, ms: R.moveMs, done: () => { state = 'read'; } }; // 여행이면 개요 없이 첫 구역으로
+    tween = { from: lastPose ?? sel, to: tour ? tour.poses[0] : topP!, t0: now, ms: R.moveMs, done: () => { state = 'read'; } }; // 청사진: 시트 전체(첫 탭), 종이: 고정 포즈
     peek.cur = [0, 0]; // 돌아올 때 select 포즈에서 기웃거림이 튀지 않게(이동은 lastPose에서 시작)
     wake();
   };
@@ -936,7 +936,6 @@ export async function createDesk3d(root: HTMLElement) {
     if (tour && (state === 'read' || state === 'toSelect')) {
       if (tour.glide && now - tour.glide.t0 >= tour.glide.ms * glideSlow) tour.glide = null; // 끝: 보기 상태 = 목표 포즈라 잔여 움직임 없음
       placeSheet(tour, p, !busy); // 쉬는 프레임에만 SVG를 실제 크기로(움직이는 동안은 transform)
-      if (tour.kind === 'blueprint' && state === 'read' && !tour.glide) markTour(tour);
     }
     if (desk!.room.tick(now)) busy = true; // 창밖 크로스페이드 중
     if (tween && now - tween.t0 >= tween.ms) { const done = tween.done; tween = null; done(); }
@@ -1065,6 +1064,7 @@ export async function createDesk3d(root: HTMLElement) {
         if (!reduced) await swapWait('out', SW.outMs);
         const next = await apply(); // 데이터가 늦으면 여기서 기다린다(타임아웃·폴백은 swap.ts)
         bpSvg = bpArt = null; // 청사진은 새 프로젝트 그림으로(질감은 글꼴을 받은 뒤 refreshArt)
+        bpTab = 0;
         void refreshArt();
         for (const el of sheetLabels.values()) el.classList.remove('is-dim'); // 새 프로젝트: 상시 라벨 흐림 초기화
         setHover(null, performance.now());
@@ -1100,21 +1100,19 @@ export async function createDesk3d(root: HTMLElement) {
         closeRead,
         holdTween(u: number | null) { holdU = u; frame(performance.now()); },
         /** 오버레이 사각형과 실제 3D 시트 4모서리 투영(three 카메라)의 차이(px, 최대) */
-        /** 청사진 여행(?debug): 배치, 트랙 구간, 위치 고정(px, null = 스크롤), 구역 i 머무름 위치 */
+        /** 읽기(?debug): 청사진 탭·보기 상태, 종이 고정 포즈 */
         /** 유도 빛: 보이는지, 각 빛의 클래스·지금 opacity·자리. setIdle(ms): 입력 없음 대기 시간(검증용으로 줄인다) */
         glow: () => ({ on: glowOn, labels: [...sheetLabels].map(([id, el]) => ({ id, text: el.textContent, cls: el.className, ariaHidden: el.getAttribute('aria-hidden'), opacity: +getComputedStyle(el).opacity, rect: [el.getBoundingClientRect().left, el.getBoundingClientRect().top, el.getBoundingClientRect().width, el.getBoundingClientRect().height].map(Math.round) })), items: glows.map((g) => ({ id: g.id, cls: g.el.className, opacity: +getComputedStyle(g.el).opacity, rect: [g.el.getBoundingClientRect().x, g.el.getBoundingClientRect().y, g.el.offsetWidth, g.el.offsetHeight].map(Math.round) })) }),
         setGlowIdle(ms: number) { glowIdleMs = ms; if (glowOn) armIdle(ms); },
         tour: {
-          /** 정류장(칸 순서 + 표제란): 챕터 번호와 칸 사각형(SVG 단위) */
-          stops: () => bpArt?.stops ?? null,
-          /** 구역 버튼과 같은 경로(i = 챕터 순 구역 번호) */
-          go(i: number) { if (tour?.btns[i] && state === 'read') goStop(tour, tour.btnStop[i]); }, // 버튼 i와 같은 경로(청사진)
+          /** 지금 탭(청사진)과 탭 이름 */
+          tab: () => ({ i: bpTab, tabs: curTabs(), drawn: bpArt?.tab ?? null }),
+          setTab(i: number) { if (tour?.kind === 'blueprint' && state === 'read') setTab(tour, i); }, // 탭 바와 같은 경로
           kind: () => tour?.kind ?? null,
-          btnStop: () => tour?.btnStop ?? null,
           setGlideSlow(k: number) { glideSlow = k; },
           /** 지금 화면 포즈(목표점 x·z m, 거리 m): 프레임별 기록용 */
           pose: () => lastPose && { x: lastPose.target[0], z: lastPose.target[2], dist: lastPose.dist },
-          info: () => tour && { glide: !!tour.glide, glideMs: tour.glide?.ms ?? null, ppm: tour.ppm, poses: tour.poses.map((p) => [p.target[0], p.target[2], p.dist]), view: tour.view, goal: tour.goal, zoom: tour.zoom, band: tour.band, active: tour.active, vel: tour.vel, hint: tour.hint ? !tour.hint.classList.contains('is-off') : null, viewH: view.clientHeight },
+          info: () => tour && { glide: !!tour.glide, glideMs: tour.glide?.ms ?? null, ppm: tour.ppm, poses: tour.poses.map((p) => [p.target[0], p.target[2], p.dist]), view: tour.view, goal: tour.goal, zoom: tour.zoom, band: tour.band, vel: tour.vel, hint: tour.hint ? !tour.hint.classList.contains('is-off') : null, viewH: view.clientHeight },
           /** 보기 상태를 바로 이 값으로(범위 안으로 클램프) */
           setView(v: { x: number; z: number; dist: number }) { if (tour?.kind === 'blueprint') { tour.glide = null; tour.view = tour.goal = clampView(tour, v); wake(); } },
         },
@@ -1127,8 +1125,8 @@ export async function createDesk3d(root: HTMLElement) {
           const ys = px.map((q) => q[1]);
           return +Math.max(Math.abs(r.left - Math.min(...xs)), Math.abs(r.right - Math.max(...xs)), Math.abs(r.top - Math.min(...ys)), Math.abs(r.bottom - Math.max(...ys))).toFixed(2);
         },
-        /** 청사진 칸 넘침(SVG 단위, 0이어야 함): 글을 고친 뒤 확인 */
-        bpCheck: () => (bpArt ??= makeArt()).overflow,
+        /** 청사진 탭 i 그림 검사: 경고(작은 글자 등), 글 줄 상자(겹침·잘림), 글 전체(숫자 대조) */
+        bpArt: (i = 0) => { const a = makeArt(i); return { warn: a.warn, boxes: a.boxes, tabs: a.tabs.map((t) => t.label), text: a.ops.flatMap((o) => (o.t === 'text' ? [o.segs.map((g) => g.s).join('')] : [])) }; },
         get hovered() { return hovered?.id ?? null; },
         get lift() { return Object.fromEntries([...lift].map(([k, L]) => [k, +L.v.toFixed(3)])); },
         get targets() { return targets.map((t) => t.id); },
