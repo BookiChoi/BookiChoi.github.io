@@ -3,14 +3,12 @@
 import type { Kit } from '../blueprintKit';
 import { netflix } from './netflix';
 
-/** 탭 하나: 이름(en·ko)과 그리기(탭 띠 아래, 표제란을 피해서) */
+/** 탭 하나: 이름(en·ko)과 그리기(탭 띠 아래, 오른쪽 아래 이름표를 피해서) */
 export interface BpTab { label: { en: string; ko: string }; draw(k: Kit): void }
 export interface BpProject {
   tabs: BpTab[];
-  /** 표제란 폭(오른쪽 아래 모서리에 붙는다) */
-  titleW: number;
-  /** 페이지 표제란 행([라벨, 값], 첫 행 = 제목) → 이 청사진의 표제란 행 */
-  titleRows(lang: 'en' | 'ko', rows: [string, string][]): [string, string][];
+  /** 오른쪽 아래 이름표의 한 단어(표제란 대신) */
+  name: string;
 }
 
 export const BLUEPRINTS: Record<string, BpProject> = { netflix };

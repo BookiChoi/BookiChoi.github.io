@@ -24,6 +24,10 @@ export type Op =
   | { t: 'text'; x: number; y: number; size: number; font: Font; ink: Ink; a?: number; segs: Seg[] };
 /** 글 상자(검사용): 줄마다 */
 export interface Box { x: number; y: number; w: number; h: number; s: string }
+/** 카드·상자 테두리(검사용: 안쪽 글은 테두리에서 PAD_MIN 이상 떨어져야 한다) */
+export interface Frame { x: number; y: number; w: number; h: number; name: string }
+/** 카드·상자 안쪽 여백 최소값(SVG 단위) */
+export const PAD_MIN = 8;
 
 export const fam = () => {
   const cs = getComputedStyle(document.documentElement);
@@ -45,6 +49,7 @@ export interface TextOpt { size: number; font?: Font; w?: Weight; ink?: Ink; a?:
 export class Kit {
   ops: Op[] = [];
   boxes: Box[] = [];
+  frames: Frame[] = [];
   warn: string[] = [];
   constructor(public lang: 'en' | 'ko') {}
   /** 언어별 문자열 고르기 */
@@ -89,6 +94,11 @@ export class Kit {
   /** 대괄호: x 위치에 세로 [ 또는 ] (side 1 = 오른쪽으로 열림) */
   bracket(x: number, y0: number, y1: number, side: 1 | -1, st: Stroke, arm = 12) {
     this.path([[[x + side * arm, y0], [x, y0], [x, y1], [x + side * arm, y1]]], st);
+  }
+  /** 카드(안쪽 여백 검사 대상): 테두리 선 또는 네 귀퉁이 꺾쇠(corner). 이름은 검사 보고용 */
+  card(x: number, y: number, w: number, h: number, st: Stroke, name: string, o: { corner?: boolean; fill?: Fill } = {}) {
+    if (o.corner) this.corners(x, y, w, h, st); else this.rect(x, y, w, h, st, o.fill);
+    this.frames.push({ x, y, w, h, name });
   }
   /** 도면 칸 모서리 표시(네 귀퉁이 꺾쇠) */
   corners(x: number, y: number, w: number, h: number, st: Stroke, k = 14) {

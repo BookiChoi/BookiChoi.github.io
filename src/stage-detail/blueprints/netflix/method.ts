@@ -1,5 +1,6 @@
-// 탭 02 METHOD: 주인공 = 계절 규칙 지그재그(개념 도식, 값 아님) + "at least 2 pp" 치수선.
-// 세 검정이 모두 통과해야 함(괄호), 7 of 8 그룹(Drama 4.88% < 5%, 빗금), 규칙·매핑표를 점유율 계산 전에 확정, 민감도 1.5·3 pp, 5,040 순서 permutation
+// 탭 04 METHOD: 주인공 = 계절 규칙 지그재그(개념 도식, 값 아님) + "at least 2 pp" 치수선.
+// 세 검정이 모두 통과해야 함(괄호), 민감도 1.5·3 pp, 5,040 순서 permutation, 2 pp는 사업적 근거 없이 고정한 값, 규칙·매핑표를 점유율 계산 전에 확정,
+// 어떻게 검증했나 카드 넷(06장: 매칭, 파일럿, 통계, 검증). 검정 대상 8개 중 7개는 03 DATA 탭의 우선순위 막대가 설명한다
 import type { BpTab } from '../index';
 import type { Kit, Pt } from '../../blueprintKit';
 
@@ -32,12 +33,17 @@ export const method: BpTab = {
     k.dim([dx, hi], [dx, lo], { ink: 'ink', w: 1.6 });
     k.text(dx + 14, (hi + lo) / 2 - 2, L('≥ 2 pp', '≥ 2pp'), { size: 24, font: 'mono', w: 700 });
     k.text(dx + 14, (hi + lo) / 2 + 22, L('each time', '매번'), { size: 16.2, font: L('mono', 'body'), ink: 'ink2' });
-    // 개념 도식 도장
-    k.rect(380, 132, 222, 28, { ink: 'ink2', w: 1.2, dash: [5, 4] });
-    k.text(491, 152, L('CONCEPT SKETCH · NOT DATA', '개념 도식 · 실제 값 아님'), { size: 16.2, font: L('mono', 'body'), w: 600, ink: 'ink2', anchor: 'middle' });
-    // 민감도·permutation
-    k.text(52, 428, [[L('SENSITIVITY  ', '민감도  '), 600], ['1.5 pp · 3 pp', 400]], { size: 17, font: 'mono' });
-    k.text(52, 454, [[L('PERMUTATION  ', 'PERMUTATION  '), 600], [L('5,040 orderings of the half-years', '반기 순서 5,040가지'), 400]], { size: 17, font: L('mono', 'body') });
+    // 개념 도식 도장(안쪽 여백 12·8)
+    const stamp = L('CONCEPT SKETCH · NOT DATA', '개념 도식 · 실제 값 아님');
+    const sw = k.text(0, -1000, stamp, { size: 16.2, font: L('mono', 'body'), w: 600 }).w + 24;
+    k.ops.pop();
+    k.boxes.pop();
+    k.card(602 - sw, 128, sw, 34, { ink: 'ink2', w: 1.2, dash: [5, 4] }, 'concept stamp');
+    k.text(602 - sw / 2, 128 + 8 + 16.2 * 0.78, stamp, { size: 16.2, font: L('mono', 'body'), w: 600, ink: 'ink2', anchor: 'middle' });
+    // 민감도·permutation·2 pp 근거
+    k.text(52, 412, [[L('SENSITIVITY  ', '민감도  '), 600], ['1.5 pp · 3 pp', 400]], { size: 17, font: 'mono' });
+    k.text(52, 436, [[L('PERMUTATION  ', 'PERMUTATION  '), 600], [L('5,040 orderings of the half-years', '반기 순서 5,040가지'), 400]], { size: 17, font: L('mono', 'body') });
+    k.text(52, 460, L('The 2 pp: a fixed value with no business basis.', '2pp: 사업상 근거 없이 고정한 값입니다.'), { size: 16.2, ink: 'ink2' });
 
     // ---- 오른쪽: 세 검정 ----
     const rx = 640;
@@ -58,24 +64,30 @@ export const method: BpTab = {
     k.arrow([rx + 284, 138 + 84 + 31], [rx + 304, 138 + 84 + 31], { ink: 'ink', w: 2 });
     k.text(rx + 135, 412, L('one direction, the opposite, at least 2 pp: in all three', '한 방향, 반대 방향, 매번 2pp 이상: 세 검정 모두'), { size: 16.2, ink: 'ink2', anchor: 'middle', maxW: 300 });
 
-    // ---- 아래 왼쪽: 검정 대상 7 of 8 ----
-    const gy = 512;
-    k.label(52, gy, L('TESTED: 7 OF 8 GROUPS', '검정 대상: 8개 중 7개'));
-    for (let i = 0; i < 8; i++) {
-      const x = 52 + i * 34;
-      k.rect(x, gy + 18, 28, 28, { ink: i < 7 ? 'ink' : 'ink2', w: 1.4 }, i < 7 ? { ink: 'ink', a: 0.18 } : undefined);
-      if (i === 7) k.hatch(x, gy + 18, 28, 28, 6, { ink: 'ink2', w: 1 });
-    }
-    k.text(52 + 7 * 34 + 14, gy + 72, L('Drama 4.88% < 5%', 'Drama 4.88% < 5%'), { size: 16.2, font: 'mono', w: 600, anchor: 'end' });
-    k.text(52, gy + 100, L('Genre groups averaging at least a 5% share.', '평균 점유율 5% 이상인 장르 그룹.'), { size: 16.2, ink: 'ink2', maxW: 270 });
+    // ---- 순서: 규칙·매핑표 → 점유율 계산(한 줄) ----
+    const oy = 486;
+    let ox = 52 + k.label(52, oy, L('BEFORE ANY SHARE', '점유율 계산 전에')).w + 18;
+    k.circle(ox + 6, oy - 6, 6, undefined, { ink: 'ink' });
+    ox += 20 + k.text(ox + 20, oy, L('analysis plan approved, mapping table committed', '분석 계획 승인, 매핑표 커밋'), { size: 16.2 }).w;
+    k.arrow([ox + 10, oy - 6], [ox + 58, oy - 6], { ink: 'ink', w: 2 });
+    k.text(ox + 68, oy, L('then genre shares computed', '그다음 장르 점유율 계산'), { size: 16.2, ink: 'ink2' });
 
-    // ---- 아래 가운데: 순서(규칙·매핑표 → 점유율 계산) ----
-    const tx = 352;
-    k.label(tx, gy, L('BEFORE ANY SHARE', '점유율 계산 전에'));
-    k.line([[tx, gy + 40], [tx + 240, gy + 40]], { ink: 'line', w: 1.5 });
-    k.circle(tx + 8, gy + 40, 7, { ink: 'ink', w: 2 }, { ink: 'ink' });
-    k.arrow([tx + 150, gy + 40], [tx + 232, gy + 40], { ink: 'ink', w: 2 });
-    k.text(tx, gy + 70, L('Analysis plan approved, mapping table committed', '분석 계획 승인, 매핑표 커밋'), { size: 16.2, maxW: 150, lh: 20 });
-    k.text(tx + 240, gy + 70, L('then genre shares computed', '그다음 장르 점유율 계산'), { size: 16.2, ink: 'ink2', maxW: 96, lh: 20, anchor: 'end' });
+    // ---- 아래: 어떻게 검증했나(06장) ----
+    const cy = 516;
+    const cards: [string, string][] = L(
+      [['MATCHING', 'IMDb main titles first, akas only when none matched; 668 of 725 ambiguous keys: the most votes won.'], ['PILOT', '30 of 30 were correct (the bar was 27), checked by an AI.'], ['STATISTICS', 'Bootstrap intervals that resample titles, not years.'], ['VALIDATION', 'An AI validator recomputed the numbers: 30 rows PASS, 0 FAIL.']],
+      [['매칭', 'IMDb 기본 제목 먼저, 맞는 게 없을 때만 대체 제목(akas). 모호한 키 725개 중 668개는 투표 수 최다.'], ['파일럿', '30건 중 30건이 맞았습니다(통과 기준 27건). AI가 확인했습니다.'], ['통계', '연도가 아니라 타이틀을 다시 뽑는 bootstrap 구간.'], ['검증', 'AI validator가 숫자를 다시 계산했습니다: 30행 PASS, FAIL 0.']],
+    );
+    k.label(52, cy - 6, L('HOW I CHECKED IT', '어떻게 검증했나'), { ink: 'ink' });
+    const widths = [296, 184, 176, 204]; // 글 길이에 맞춘 폭(합 + 간격 = 시트 안쪽 폭): 카드가 이름표 위에서 끝나게
+    let x = 52;
+    cards.forEach(([h, t], i) => {
+      const cw = widths[i];
+      const top = cy + 6;
+      k.label(x + 14, top + 26, h, { ink: 'ink' });
+      const end = k.text(x + 14, top + 52, t, { size: 16.2, ink: 'ink2', maxW: cw - 28, lh: 18 }).y;
+      k.card(x, top, cw, end - top - 18 + 16, { ink: 'line', w: 1.3 }, h);
+      x += cw + 12;
+    });
   },
 };

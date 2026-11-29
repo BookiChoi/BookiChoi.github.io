@@ -1,5 +1,6 @@
-// 탭 04 LIMITS: 주인공 = "Not proof that there is no seasonality. This rule, on this data, found none."
-// 숫자 카드(7 half-years, 57.0%, 725, 0 / 5,040), 독립적이지 않음, 하지 않은 것(빈 네모), 큰 타이틀(Sci-Fi & Fantasy 점프 한 번, CSV 꺾은선)
+// 탭 06 LIMITS: 주인공 = "Not proof that there is no seasonality. This rule, on this data, found none."
+// 숫자 카드(7 half-years, 57.0%, 725, 0 / 5,040), 독립적이지 않음, 하지 않은 것(빈 네모), 커버리지(라벨 없는 시간, 점유율이 반영하는 것),
+// 점프 하나(Sci-Fi & Fantasy 점프 한 번, CSV 꺾은선, 평균 정렬 이동 1.85 pp와 구간)
 import type { BpTab } from '../index';
 import type { Kit, Pt } from '../../blueprintKit';
 import { HALVES, SCIFI, SHARE } from './data';
@@ -19,15 +20,17 @@ export const limits: BpTab = {
       [['7', 'half-years only'], ['57.0%', "of labelled hours land in a group different from the title's first IMDb genre"], ['725', 'ambiguous keys, none checked by hand'], ['0 / 5,040', 'orderings pass at 2 pp: hard to pass even by chance']],
       [['7', '반기 7개뿐입니다'], ['57.0%', '라벨 시간이 그 타이틀의 첫 IMDb 장르와 다른 그룹에 들어갑니다'], ['725', '모호한 키를 손으로 확인하지 않았습니다'], ['0 / 5,040', '2pp 통과: 우연으로도 통과하기 어렵습니다']],
     );
-    cards.forEach(([n, c], i) => {
+    // 카드 높이 = 가장 긴 글 아래 + 여백(꺾쇠와 글 사이 PAD_MIN 이상)
+    const ends = cards.map(([n, c], i) => {
       const x = 52 + i * 228;
-      k.corners(x, 272, 212, 160, { ink: 'ink', w: 1.6 });
       k.text(x + 16, 326, n, { size: n.length > 5 ? 34 : 42, font: 'mono', w: 700 });
-      k.text(x + 16, 358, c, { size: 16.2, ink: 'ink2', maxW: 184, lh: 20 });
+      return k.text(x + 16, 358, c, { size: 16.2, ink: 'ink2', maxW: 184, lh: 20 }).y;
     });
+    const cardBottom = Math.max(...ends) - 20 + 18;
+    cards.forEach(([n], i) => k.card(52 + i * 228, 272, 212, cardBottom - 272, { ink: 'ink', w: 1.6 }, `card ${n}`, { corner: true }));
 
-    // ---- 아래: 독립 아님 · 하지 않은 것 · 큰 타이틀 ----
-    const gy = 476;
+    // ---- 아래: 독립 아님 · 하지 않은 것 · 커버리지 · 점프 하나 ----
+    const gy = cardBottom + 36;
     k.label(52, gy, L('NOT INDEPENDENT', '독립적이지 않음'));
     k.text(52, gy + 30, L("The validator reused the analyst's cleaning and matching code. No human reproduced the key numbers.", 'validator가 analyst의 정제·매칭 코드를 재사용했습니다. 핵심 숫자를 사람이 다시 재현하지 않았습니다.'), { size: 16.2, maxW: 190, lh: 21 });
 
@@ -38,17 +41,23 @@ export const limits: BpTab = {
       ['심어 둔 패턴 시험', '대체 장르 매핑', '반기별 범위', '모호한 매칭의 손 확인'],
     ), { size: 16.2, maxW: 170, lh: 20, mark: 'box', gap: 7 });
 
-    const sx = 456;
-    k.label(sx, gy, L('BIG TITLES', '큰 타이틀'));
+    const vx = 456;
+    k.label(vx, gy, L('COVERAGE', '커버리지'));
+    const cy = k.text(vx, gy + 30, L('Unlabelled hours grow from 3.08% to 4.49% of in-scope hours.', '범위 안 시간 중 라벨 없는 시간이 3.08%에서 4.49%로 늘어납니다.'), { size: 16.2, maxW: 170, lh: 20 }).y;
+    k.text(vx, cy + 8, L('Shares reflect what Netflix released and licensed, not only what viewers wanted.', '점유율은 시청자가 원한 것만이 아니라 Netflix가 공개하고 라이선스한 것을 반영합니다.'), { size: 16.2, ink: 'ink2', maxW: 170, lh: 20 });
+
+    const sx = 660;
+    k.label(sx, gy, L('ONE JUMP', '점프 하나'));
     // Sci-Fi & Fantasy 점유율 꺾은선(축·값 없이 모양만): 한 번의 점프만 굵게
     const v = SHARE[SCIFI];
     const lo = Math.min(...v);
     const hi = Math.max(...v);
-    const P = v.map((s, i): Pt => [sx + 4 + i * 22, gy + 92 - ((s - lo) / (hi - lo)) * 56]);
+    const P = v.map((s, i): Pt => [sx + 104 + i * 30, gy + 40 - ((s - lo) / (hi - lo)) * 48]); // 라벨 오른쪽 옆(글이 이름표 위에서 끝나게)
     k.line(P, { ink: 'ink2', w: 1.6, cap: 'round' }, true);
     const a = HALVES.indexOf('H1 2025');
     k.line([P[a], P[a + 1]], { ink: 'ink', w: 4, cap: 'round' }, true);
     k.circle(P[a + 1][0], P[a + 1][1], 4.5, { ink: 'ink', w: 2 }, { ink: 'bg' });
-    k.text(sx, gy + 124, L('The Sci-Fi & Fantasy rise is one observation.', 'Sci-Fi & Fantasy의 상승은 한 번의 관찰입니다.'), { size: 16.2, maxW: 150, lh: 20 });
+    const oy = k.text(sx, gy + 70, L('The Sci-Fi & Fantasy rise is one observation.', 'Sci-Fi & Fantasy의 상승은 한 번의 관찰입니다.'), { size: 16.2, w: 600, maxW: 280, lh: 20 }).y;
+    k.text(sx, oy + 6, L('Average aligned shift 1.85 pp (95% interval 0.33 to 3.46), resampling titles, not years.', '평균 정렬 이동 1.85pp(95% 구간 0.33~3.46), 연도가 아니라 타이틀을 다시 뽑은 구간입니다.'), { size: 16.2, ink: 'ink2', maxW: 280, lh: 20 });
   },
 };

@@ -3,7 +3,7 @@
 // 탭 그림이 있는 프로젝트(blueprints/<slug>/)는 위쪽에 탭 띠를 그리고 고른 탭의 그림을, 없는 프로젝트는 예전 그대로 표제란만(오른쪽 아래).
 // 색·선 굵기는 detail.css의 청사진 변수(--bp-*)
 import { BLUEPRINTS } from './blueprints';
-import { BP_H, BP_U, fam, fontCss, Kit, MIN_TEXT, type Box, type Ink, type Op, type Pt } from './blueprintKit';
+import { BP_H, BP_U, fam, fontCss, Kit, MIN_TEXT, type Box, type Frame, type Ink, type Op, type Pt } from './blueprintKit';
 import { DESK } from './desk.config';
 
 export { BP_H, BP_U };
@@ -20,12 +20,14 @@ export interface BlueprintArt {
   /** 시트에 그린 탭 띠(탭 있는 프로젝트만): 탭마다 이름·사각형(SVG 단위). tab = 지금 탭 */
   tabs: { label: string; rect: ZoneRect }[];
   tab: number;
-  /** 표제란 사각형(검사용: 탭 그림이 이 안에 들어오면 안 된다) */
+  /** 표제란(기본 청사진) 또는 이름표(탭 청사진) 사각형(검사용: 탭 그림이 이 안에 들어오면 안 된다) */
   title: ZoneRect;
+  /** 카드·상자 테두리(검사용: 안쪽 글 여백) */
+  frames: Frame[];
 }
 
-/** 탭 띠: 시트 위 테두리에 붙은 탭들. 지금 탭은 위·옆 선이 굵고 아래가 열려 있다(도면 탭) */
-const TAB = { x: B.inset, y: B.inset, w: 178, h: 46 };
+/** 탭 띠: 시트 위 테두리에 붙은 탭들(시트 안쪽 폭을 탭 수로 나눈다, 최대 178). 지금 탭은 위·옆 선이 굵고 아래가 열려 있다(도면 탭) */
+const TAB = { x: B.inset, y: B.inset, w: 178, h: 46, size: MIN_TEXT };
 export const TAB_BOTTOM = TAB.y + TAB.h;
 
 function grid(k: Kit) {
@@ -76,7 +78,8 @@ function titleBlock(k: Kit, right: number, bottom: number, w: number, rows: [str
 
 /** 탭 띠 그리기(지금 탭 = i). 돌려주는 값: 탭 사각형들 */
 function tabStrip(k: Kit, labels: string[], i: number): ZoneRect[] {
-  const rects = labels.map((_, n): ZoneRect => ({ x: TAB.x + n * TAB.w, y: TAB.y, w: TAB.w, h: TAB.h }));
+  const tw = Math.min(TAB.w, (BP_U - 2 * B.inset) / labels.length);
+  const rects = labels.map((_, n): ZoneRect => ({ x: TAB.x + n * tw, y: TAB.y, w: tw, h: TAB.h }));
   const yb = TAB_BOTTOM;
   const cur = rects[i];
   k.line([[B.inset, yb], [cur.x, yb]], { ink: 'line', w: 2 }); // 띠 아래 선: 지금 탭 자리는 열어 둔다
@@ -89,7 +92,8 @@ function tabStrip(k: Kit, labels: string[], i: number): ZoneRect[] {
     } else if (n !== i - 1) {
       k.line([[r.x + r.w, r.y + 10], [r.x + r.w, yb - 10]], { ink: 'line', w: 1 });
     }
-    k.text(r.x + 14, r.y + r.h / 2 + 6.5, [[`${String(n + 1).padStart(2, '0')}  `, 400], [labels[n], on ? 700 : 600]], { size: 18, font: 'mono', ink: on ? 'ink' : 'ink2' });
+    const t = k.text(r.x + 12, r.y + r.h / 2 + 6, [[`${String(n + 1).padStart(2, '0')} `, 400], [labels[n], on ? 700 : 600]], { size: TAB.size, font: 'mono', ink: on ? 'ink' : 'ink2' });
+    if (t.w > r.w - 20) k.warn.push(`탭 이름이 탭보다 넓다: ${labels[n]}`);
   });
   return rects;
 }
@@ -97,8 +101,22 @@ function tabStrip(k: Kit, labels: string[], i: number): ZoneRect[] {
 /** 프로젝트 탭 이름(탭 그림이 있으면). HTML 탭 바가 같은 이름을 쓴다 */
 export const tabsOf = (slug: string, lang: string): string[] | null => BLUEPRINTS[slug]?.tabs.map((t) => t.label[lang === 'ko' ? 'ko' : 'en']) ?? null;
 
+/** 이름표: 오른쪽 아래 모서리의 작은 상자에 한 단어(탭 청사진). 크기 상한은 시트 폭 10%, 높이 4% */
+function nameTag(k: Kit, name: string): ZoneRect {
+  const pad = 8;
+  const h = 26;
+  const w = k.text(0, -1000, name, { size: MIN_TEXT, font: 'mono', w: 700 }).w + 2 * pad; // 폭만 재고 지운다
+  k.ops.pop();
+  k.boxes.pop();
+  const r = { x: BP_U - B.inset - w, y: BP_H - B.inset - h, w, h };
+  k.rect(r.x, r.y, r.w, r.h, { ink: 'line', w: 2 }, { ink: 'bg' });
+  k.text(r.x + pad, r.y + h / 2 + MIN_TEXT * 0.35, name, { size: MIN_TEXT, font: 'mono', w: 700 });
+  if (r.w > BP_U * 0.1 || r.h > BP_H * 0.04) k.warn.push(`이름표가 상한보다 크다: ${Math.round(r.w)}×${r.h}`);
+  return r;
+}
+
 /**
- * 이 프로젝트·언어·탭의 청사진. rows: 페이지 표제란 행([라벨, 값], 첫 행 = 제목). 탭 그림이 있는 프로젝트는 표제란 값을 프로젝트가 정한다.
+ * 이 프로젝트·언어·탭의 청사진. rows: 페이지 표제란 행([라벨, 값], 첫 행 = 제목, 기본 청사진만 쓴다). 탭 청사진은 오른쪽 아래에 이름표 하나.
  * 글꼴이 로드된 뒤에 부른다(줄바꿈과 정렬이 글 폭을 잰다)
  */
 export function buildArt(slug: string, lang: string, rows: [string, string][], tab = 0): BlueprintArt {
@@ -108,16 +126,16 @@ export function buildArt(slug: string, lang: string, rows: [string, string][], t
   const p = BLUEPRINTS[slug];
   if (!p) {
     const title = titleBlock(k, BP_U - B.inset, BP_H - B.inset, B.titleBlock.w, rows, { label: 10, value: 12, title: 15, pad: 0, rowH: B.titleBlock.rowH });
-    return { ops: k.ops, boxes: k.boxes, warn: [], tabs: [], tab: 0, title };
+    return { ops: k.ops, boxes: k.boxes, warn: [], tabs: [], tab: 0, title, frames: [] };
   }
   const i = Math.max(0, Math.min(p.tabs.length - 1, tab));
   const rects = tabStrip(k, p.tabs.map((t) => t.label[L]), i);
   p.tabs[i].draw(k);
   const nBody = k.boxes.length;
-  const title = titleBlock(k, BP_U - B.inset, BP_H - B.inset, p.titleW, p.titleRows(L, rows), { label: MIN_TEXT, value: 17, title: 21, pad: 7 });
-  // 탭 그림 글이 표제란을 침범하면 경고(겹침 검사와 같은 경로로 보고된다)
-  for (const b of k.boxes.slice(0, nBody)) if (b.x < title.x + title.w && b.x + b.w > title.x && b.y < title.y + title.h && b.y + b.h > title.y) k.warn.push(`표제란 침범: ${b.s}`);
-  return { ops: k.ops, boxes: k.boxes, warn: k.warn, tabs: rects.map((rect, n) => ({ label: p.tabs[n].label[L], rect })), tab: i, title };
+  const title = nameTag(k, p.name);
+  // 탭 그림 글이 이름표를 침범하면 경고(겹침 검사와 같은 경로로 보고된다)
+  for (const b of k.boxes.slice(0, nBody)) if (b.x < title.x + title.w && b.x + b.w > title.x && b.y < title.y + title.h && b.y + b.h > title.y) k.warn.push(`이름표 침범: ${b.s}`);
+  return { ops: k.ops, boxes: k.boxes, warn: k.warn, tabs: rects.map((rect, n) => ({ label: p.tabs[n].label[L], rect })), tab: i, title, frames: k.frames };
 }
 
 /** 그리기 전에 쓸 글꼴(모노·본문, 굵기 400·600·700)을 이 글자들로 로드한다(Pretendard는 유니코드 범위로 나뉘어 있어 글자를 넘긴다) */

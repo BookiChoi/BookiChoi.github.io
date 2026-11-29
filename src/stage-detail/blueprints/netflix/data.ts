@@ -19,6 +19,11 @@ export const SCIFI = 'Sci-Fi & Fantasy';
 /** 그룹 → 반기별 점유율(%) */
 export const SHARE: Record<string, number[]> = Object.fromEntries(GROUPS.map((g) => [g, HALVES.map((h) => Number(shares.find((r) => r.genre === g && r.half === h)!.share_pct))]));
 
+/** 장르 그룹 8개, 본문(05장)의 우선순위 순서 */
+export const PRIORITY = ['Documentary & Reality', 'Kids & Family', 'Animation', SCIFI, 'Crime & Thriller', 'Action & Adventure', 'Comedy & Romance', 'Drama'];
+/** 그룹별 반기 평균 점유율(%), Drama 포함 56행 전부 */
+export const MEAN: Record<string, number> = Object.fromEntries(PRIORITY.map((g) => { const v = shares.filter((r) => r.genre === g).map((r) => Number(r.share_pct)); return [g, v.reduce((a, b) => a + b, 0) / v.length]; }));
+
 const checks = rows(checkCsv);
 /** Sci-Fi & Fantasy, H1 2025 → H2 2025 점유율 변화(pp) */
 export const JUMP = SHARE[SCIFI][HALVES.indexOf('H2 2025')] - SHARE[SCIFI][HALVES.indexOf('H1 2025')];
@@ -34,5 +39,6 @@ if (import.meta.env.DEV) {
   console.assert(HALVES.length === 7 && GROUPS.length === 7 && shares.length === 56 && checks.length === 28, 'netflix data: 행 수');
   const shift = Number(rows(shiftCsv).find((r) => r.genre === SCIFI && r.transition === 'H1 2025 -> H2 2025')!.shift_pp);
   console.assert(Math.abs(shift - JUMP) < 1e-9, 'netflix data: 점유율 차이 ≠ shift_bars', shift, JUMP);
+  console.assert(MEAN['Crime & Thriller'].toFixed(2) === '30.94' && MEAN.Drama.toFixed(2) === '4.88', 'netflix data: 평균 점유율이 본문 반올림과 다름', MEAN);
   console.assert(pp(JUMP, true) === '+4.86' && pp(CLOSEST.pp) === '0.49' && CLOSEST.group === SCIFI && pp(CLOSEST_C2) === '−0.54', 'netflix data: 본문 반올림과 다름', JUMP, CLOSEST, CLOSEST_C2);
 }

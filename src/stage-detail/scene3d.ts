@@ -448,7 +448,16 @@ export async function createDesk3d(root: HTMLElement) {
       if (pts.size === 2) { const m = mid(); pinch = { span: m.span, dist: tour.goal.dist }; last = { x: m.x, y: m.y, t: e.timeStamp, vx: 0, vy: 0 }; }
       pan.classList.add('is-grab');
     });
+    /** 커서 표시만: 시트 위 = grab, 시트에 그린 탭 위 = pointer, 시트 밖 = 기본(detail.css). 마우스 pointermove에서 클래스만 바꾼다(렌더 없음) */
+    const hover = (sx: number, sy: number) => {
+      if (!tour) return;
+      const [u, v] = toSheetUnits(tour, sx, sy);
+      const inR = (r: { x: number; y: number; w: number; h: number }) => u >= r.x && u <= r.x + r.w && v >= r.y && v <= r.y + r.h;
+      pan.classList.toggle('on-sheet', inR({ x: 0, y: 0, w: BP_U, h: BP_H }));
+      pan.classList.toggle('on-tab', !!bpArt?.tabs.some((t) => inR(t.rect)));
+    };
     pan.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') { const p = local(e); hover(p.x, p.y); }
       if (!tour || !pts.has(e.pointerId)) return;
       pts.set(e.pointerId, local(e));
       const m = pts.size >= 2 ? mid() : { ...pts.values().next().value!, span: 0 };
@@ -1126,7 +1135,7 @@ export async function createDesk3d(root: HTMLElement) {
           return +Math.max(Math.abs(r.left - Math.min(...xs)), Math.abs(r.right - Math.max(...xs)), Math.abs(r.top - Math.min(...ys)), Math.abs(r.bottom - Math.max(...ys))).toFixed(2);
         },
         /** 청사진 탭 i 그림 검사: 경고(작은 글자 등), 글 줄 상자(겹침·잘림), 글 전체(숫자 대조) */
-        bpArt: (i = 0) => { const a = makeArt(i); return { warn: a.warn, boxes: a.boxes, tabs: a.tabs.map((t) => t.label), text: a.ops.flatMap((o) => (o.t === 'text' ? [o.segs.map((g) => g.s).join('')] : [])) }; },
+        bpArt: (i = 0) => { const a = makeArt(i); return { warn: a.warn, boxes: a.boxes, frames: a.frames, title: a.title, tabRects: a.tabs.map((t) => t.rect), tabs: a.tabs.map((t) => t.label), text: a.ops.flatMap((o) => (o.t === 'text' ? [o.segs.map((g) => g.s).join('')] : [])) }; },
         get hovered() { return hovered?.id ?? null; },
         get lift() { return Object.fromEntries([...lift].map(([k, L]) => [k, +L.v.toFixed(3)])); },
         get targets() { return targets.map((t) => t.id); },

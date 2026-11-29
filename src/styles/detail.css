@@ -395,7 +395,10 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .pp-track::-webkit-scrollbar { display: none; }
 .pp-spacer { width: 1px; }
 /* 청사진 조작 면(bindPan): 끌어서 이동·핀치 줌. 브라우저 확대·스크롤을 막는다(touch-action: none). 버튼 줄·닫기는 이 면 위에 있어 그대로 눌린다 */
-.bp-pan { position: absolute; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+/* 커서: 시트 밖 책상 = 기본, 시트 위 = grab, 시트에 그린 탭 위 = pointer(scene3d bindPan hover가 클래스만 바꾼다), 끄는 중 = grabbing */
+.bp-pan { position: absolute; inset: 0; touch-action: none; cursor: default; user-select: none; -webkit-user-select: none; }
+.bp-pan.on-sheet { cursor: grab; }
+.bp-pan.on-tab { cursor: pointer; }
 .bp-pan.is-grab { cursor: grabbing; }
 :is(.pp-track, .bp-pan):focus-visible { outline: none; }
 .desk-read[data-kb] :is(.pp-track, .bp-pan):focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
@@ -441,11 +444,14 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .bp-tab:hover { color: var(--text); }
 .bp-tab[aria-selected='true'] { border-left-color: var(--accent); color: var(--text); font-weight: 600; }
 .bp-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-/* 세로 화면: 아래쪽 한 줄(탭 4개를 나눠 가진다) */
+/* 세로 화면: 아래쪽 한 줄(탭들이 나눠 가진다) */
 @media (max-aspect-ratio: 1/1) {
   .bp-nav { top: auto; bottom: 0.5rem; left: 0.5rem; right: 0.5rem; transform: none; }
   .bp-tabs { flex-direction: row; }
-  .bp-tab { flex: 1; min-height: 44px; padding-inline: 0.3rem; border-left: 0; border-bottom: 2px solid transparent; text-align: center; }
+  .bp-nav { padding-inline: 0.25rem; }
+  /* 탭 6개가 390px 폭에 들어가게: 번호를 이름 위로 올리고, 폭은 이름 길이대로 나눈다 */
+  .bp-tab { flex: 1 1 auto; min-width: 0; min-height: 44px; padding-inline: 0.1rem; border-left: 0; border-bottom: 2px solid transparent; font-size: 11px; letter-spacing: 0; text-align: center; }
+  .bp-tab .num { display: block; margin-right: 0; }
   .bp-tab[aria-selected='true'] { border-bottom-color: var(--accent); }
 }
 /* 탭을 열 때 그래프·도식 선이 그려진다(blueprint.ts draw 선, pathLength 1). 한 번만, WebGL과 무관. reduced-motion이면 없음 */

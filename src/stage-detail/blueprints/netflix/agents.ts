@@ -1,4 +1,4 @@
-// 탭 03 AGENTS: 주인공 = 내가 결정할 때까지 두 번 멈추는 파이프라인(G1 Data plan, G2 Analysis plan).
+// 탭 05 AGENTS: 주인공 = 내가 결정할 때까지 두 번 멈추는 파이프라인(G1 Data plan, G2 Analysis plan).
 // 에이전트 순서는 본문에 없으므로 화살표로 잇지 않고 "agents work" 덩어리로만 그린다. 에이전트 5명과 역할, 내가 한 것, 과정이 잡은 것, critic
 import type { BpTab } from '../index';
 import type { Kit } from '../../blueprintKit';
@@ -52,7 +52,7 @@ export const agents: BpTab = {
     k.line([[rx, y + 2], [rx + 296, y + 2]], { ink: 'line', w: 1, dash: [3, 4] });
     k.text(rx, y + 24, L('The main Claude session ran them and made the commits.', '메인 Claude 세션이 이들을 실행하고 커밋했습니다.'), { size: 16.2, ink: 'ink2', maxW: 296, lh: 20 });
 
-    // ---- 아래: 내가 한 것 · 과정이 잡은 것 · critic (표제란은 오른쪽 아래) ----
+    // ---- 아래: 내가 한 것 · 과정이 잡은 것 · critic(오른쪽 아래, 이름표 위) ----
     const gy = 476;
     k.label(52, gy, L('WHAT I DID', '제가 한 것'));
     k.list(52, gy + 28, L(
@@ -65,7 +65,9 @@ export const agents: BpTab = {
     k.text(cx, gy + 52, '2', { size: 50, font: 'mono', w: 700 });
     k.text(cx + 42, gy + 26, L('claims the cited pages did not support (one link returned 404)', '인용된 페이지가 뒷받침하지 않는 주장 2건(링크 하나는 404)'), { size: 16.2, maxW: 230, lh: 20 });
     k.text(cx, gy + 116, L('The analyst stopped twice, as the plan required.', 'analyst는 계획대로 두 번 멈췄습니다.'), { size: 16.2, ink: 'ink2', maxW: 270, lh: 20 });
-    k.label(cx, gy + 166, L('CRITIC', 'CRITIC'));
-    k.text(cx, gy + 192, L('None was rejected outright.', '통째로 거부한 지적은 없습니다.'), { size: 18, w: 700, maxW: 270 });
+    const kx = 652;
+    k.label(kx, gy, L('CRITIC', 'CRITIC'));
+    const ky = k.text(kx, gy + 30, L('None was rejected outright.', '통째로 거부한 지적은 없습니다.'), { size: 22, w: 700, maxW: 296, lh: 27 }).y;
+    k.text(kx, ky + 4, L('Most points were accepted, some as limits.', '지적 대부분은 받아들이거나 한계로 적었습니다.'), { size: 16.2, ink: 'ink2', maxW: 296, lh: 20 });
   },
 };
