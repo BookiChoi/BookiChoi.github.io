@@ -17,8 +17,8 @@ export const limits: BpTab = {
 
     // ---- 숫자 카드 ----
     const cards: [string, string][] = L(
-      [['7', 'half-years only'], ['57.0%', "of labelled hours land in a group different from the title's first IMDb genre"], ['725', 'ambiguous keys, none checked by hand'], ['0 / 5,040', 'orderings pass at 2 pp: hard to pass even by chance']],
-      [['7', '반기 7개뿐입니다'], ['57.0%', '라벨 시간이 그 타이틀의 첫 IMDb 장르와 다른 그룹에 들어갑니다'], ['725', '모호한 키를 손으로 확인하지 않았습니다'], ['0 / 5,040', '2pp 통과: 우연으로도 통과하기 어렵습니다']],
+      [['7', 'half-years only'], ['57.0%', "of labelled hours land in a group different from the group of the title's first IMDb genre"], ['725', 'ambiguous keys, none checked by hand'], ['0 / 5,040', 'orderings pass at 2 pp: hard to pass even by chance']],
+      [['7', '반기 7개뿐입니다'], ['57.0%', '라벨 시간이 그 타이틀의 첫 IMDb 장르가 속한 그룹과 다른 그룹에 들어갑니다'], ['725', '모호한 키를 손으로 확인하지 않았습니다'], ['0 / 5,040', '2pp 통과: 우연으로도 통과하기 어렵습니다']],
     );
     // 카드 높이 = 가장 긴 글 아래 + 여백(꺾쇠와 글 사이 PAD_MIN 이상)
     const ends = cards.map(([n, c], i) => {
@@ -43,8 +43,8 @@ export const limits: BpTab = {
 
     const vx = 456;
     k.label(vx, gy, L('COVERAGE', '커버리지'));
-    const cy = k.text(vx, gy + 30, L('Unlabelled hours grow from 3.08% to 4.49% of in-scope hours.', '범위 안 시간 중 라벨 없는 시간이 3.08%에서 4.49%로 늘어납니다.'), { size: 16.2, maxW: 170, lh: 20 }).y;
-    k.text(vx, cy + 8, L('Shares reflect what Netflix released and licensed, not only what viewers wanted.', '점유율은 시청자가 원한 것만이 아니라 Netflix가 공개하고 라이선스한 것을 반영합니다.'), { size: 16.2, ink: 'ink2', maxW: 170, lh: 20 });
+    const cy = k.text(vx, gy + 30, L('Unlabelled hours are 3.08% of in-scope hours in the first half-year and 4.49% in the last, not rising steadily.', '범위 안 시간 중 라벨 없는 시간이 첫 반기 3.08%에서 마지막 반기 4.49%로 올랐지만, 꾸준히 오른 것은 아닙니다.'), { size: 16.2, maxW: 190, lh: 20 }).y;
+    k.text(vx, cy + 8, L('Shares reflect what Netflix released and licensed, not only what viewers wanted.', '점유율은 시청자가 원한 것만이 아니라 Netflix가 공개하고 라이선스한 것을 반영합니다.'), { size: 16.2, ink: 'ink2', maxW: 190, lh: 20 });
 
     const sx = 660;
     k.label(sx, gy, L('ONE JUMP', '점프 하나'));

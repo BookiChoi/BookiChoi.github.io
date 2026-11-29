@@ -62,7 +62,7 @@ The analysis plan was approved, and the mapping table committed, before any genr
 
 - **No pass.** Of the seven genre groups tested, none passes at 2 pp, and none at 1.5 pp or 3 pp.
 - **The closest:** Sci-Fi & Fantasy. In the first check its weakest step moved 0.49 pp, the best of any group. Without each half-year's top 10 titles, its margin falls to −0.54 pp.
-- **Chance:** across all 5,040 orderings of the half-years, none passes at 2 pp and 24 pass at 1.5 pp (0.48%).
+- **Chance:** in the first check, across all 5,040 orderings of the half-years, none passes at 2 pp and 24 pass at 1.5 pp (0.48%).
 - **A weak lead, not a finding:** Sci-Fi & Fantasy's average aligned shift is 1.85 pp (95% interval 0.33 to 3.46). The interval resamples titles, not years, and rests on one jump, +4.86 pp from the first to the second half of 2025, which coincides with Stranger Things and Wednesday.
 - **What it means:** by the decision rule, the second-half genre mix is not planned on seasonal shifts. The baseline is the latest half-year's mix, and it is provisional.
 - **A dated prediction (12 November 2026):** each tested group's second-half 2026 share will be within 2 pp of its first-half 2026 share. It will be scored when Netflix's first annual report is out (expected Q1 2027), and it is not scorable if second-half 2026 cannot be derived from it. It can fail simply because the 2026 slate differs.
@@ -71,11 +71,11 @@ The analysis plan was approved, and the mapping table committed, before any genr
 
 This is not proof that there is no seasonality; it means this rule, on this data, found none.
 
-- **A strict rule:** it is hard to pass even by chance (none of 5,040 orderings at 2 pp). I never tested it on a planted seasonal pattern.
+- **A strict rule:** it is hard to pass even by chance (none of 5,040 orderings at 2 pp in the first check). I never tested it on a planted seasonal pattern.
 - **Seven half-years** only.
-- **Coarse groups:** 57.0% of labelled hours land in a group different from the title's first IMDb genre. Crime & Thriller averages 30.94%, so a large group can hide opposite moves. No alternative mapping was run.
+- **Coarse groups:** 57.0% of labelled hours land in a group different from the group of the title's first IMDb genre. Crime & Thriller averages 30.94%, so a large group can hide opposite moves. No alternative mapping was run.
 - **Matching:** 725 ambiguous keys, none checked by hand. The pilot check was done by an AI.
-- **Coverage:** unlabelled hours grow from 3.08% to 4.49% of in-scope hours. Titles below Netflix's listing threshold are missing. Shares reflect what Netflix released and licensed, not only what viewers wanted.
+- **Coverage:** unlabelled hours are 3.08% of in-scope hours in the first half-year and 4.49% in the last, not rising steadily. Titles below Netflix's listing threshold are missing. Shares reflect what Netflix released and licensed, not only what viewers wanted.
 - **Big titles:** the Sci-Fi & Fantasy rise is one observation. Removing each half-year's top 10 titles cannot tell "big titles add noise" from "big titles are scheduled in the same half every year".
 - **Not independent:** the validator reused the analyst's cleaning and matching code. No human reproduced the key numbers.
 - **Not done:** a planted-pattern test, an alternative genre mapping, a per-half scope, hand checks of ambiguous matches.
