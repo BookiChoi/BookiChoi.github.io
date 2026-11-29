@@ -19,6 +19,8 @@ export interface PaperFigure {
   at: 'top' | 'chart' | 'end' | number | `${number}.${number}`;
   /** 바로 앞 글 블록과 같은 쪽에 둔다(그림만 다음 쪽으로 넘어가 혼자 남지 않게) */
   withPrev?: boolean;
+  /** 바로 다음 글 블록 전체와 같은 쪽에 둔다(큰 결론과 그 주의 문장이 한 화면에 있게) */
+  withNext?: boolean;
   height(w: number, em: number, lang: Lang): number;
   /** 사각형(x, y, w, height) 안에 그리고, 만질 수 있는 영역을 돌려준다 */
   draw(c: FigCtx): Region[];

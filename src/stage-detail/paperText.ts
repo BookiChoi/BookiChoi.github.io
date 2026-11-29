@@ -32,7 +32,7 @@ export interface FigBox extends Rect { fig: PaperFigure }
 /** 줄: 자기 위 끝을 y = 0으로 그린 명령(x는 쪽 좌표), 높이, 영역, 대조용 글(k = 어느 요소의 줄인지) */
 interface Row { h: number; ops: Op[]; regions: Region[]; k?: string; s?: string; fig?: PaperFigure }
 /** 블록: 위·아래 여백(이웃과는 큰 쪽 하나로 겹친다), split = 줄 사이에서 쪽을 넘어도 되는지, keepWithNext = 다음 블록(의 첫 줄)과 같은 쪽에 */
-export interface Block { kind: 'title' | 'heading' | 'text' | 'item' | 'figure' | 'attr' | 'todo'; mt: number; mb: number; split?: boolean; keepWithNext?: boolean; rows: Row[] }
+export interface Block { kind: 'title' | 'heading' | 'text' | 'item' | 'figure' | 'attr' | 'todo'; mt: number; mb: number; split?: boolean; keepWithNext?: boolean; /** keepWithNext일 때 다음 블록의 첫 줄이 아니라 전체와 같은 쪽에 */ nextWhole?: boolean; rows: Row[] }
 /** 한 쪽: 명령, 영역, 표지 그림 자리(첫 쪽만), 속한 장(0부터)과 그 장의 첫 쪽인지, 줄 목록(대조·검사용), 채움 비율, 쪽 밖으로 넘친 높이(쪼갤 수 없는 블록이 쪽보다 클 때만 > 0) */
 export interface PaperPage { ops: Op[]; regions: Region[]; figs: FigBox[]; cover: Rect | null; chapter: number; first: boolean; lines: { k: string; s: string }[]; fill: number; over: number }
 /** 쪽 묶음과 쪽 ↔ 장 대응표(chapterStart[c] = c장의 첫 쪽, chapterOf[p] = p쪽의 장) */
@@ -202,7 +202,7 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: Lang, ui: PaperUi, 
     const out: Block[] = [];
     const figs = figures.filter((f) => f.chapter === ch.num);
     /** 그림 블록(쪼개지 않는다): 자리만 잡는 줄 하나 */
-    const fig = (at: PaperFigure['at']) => { for (const f of figs) if (f.at === at) { if (f.withPrev && out.length) out[out.length - 1].keepWithNext = true; out.push({ kind: 'figure', mt: em(0.6), mb: em(0.6), rows: [{ h: f.height(cw, pf, lang), ops: [], regions: [], fig: f }] }); } };
+    const fig = (at: PaperFigure['at']) => { for (const f of figs) if (f.at === at) { if (f.withPrev && out.length) out[out.length - 1].keepWithNext = true; out.push({ kind: 'figure', mt: em(0.6), mb: em(0.6), keepWithNext: f.withNext, nextWhole: f.withNext, rows: [{ h: f.height(cw, pf, lang), ops: [], regions: [], fig: f }] }); } };
     const head = box((k, rows) => { rule(k, 0); return put(para('h2', x0, ch.title, { size: 1.15, lh: 1.3, w: 700, maxW: cw }), rows, 1 + em(0.8)); });
     out.push({ kind: 'heading', mt: 0, mb: em(0.45 * 1.15), keepWithNext: true, rows: [{ ...head, k: 'h2', s: ch.title }] });
     fig('top');
@@ -269,12 +269,16 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: Lang, ui: PaperUi, 
     const blocks = c === 0 ? [hero(), ...blocksOf(c)] : blocksOf(c);
     let mb = 0;
     let fresh = true; // 쪽 맨 위(위 여백을 버린다)
-    blocks.forEach((b, i) => {
+    /** 블록 i를 놓는 데 필요한 높이: 쪼갤 수 있으면 첫 줄, 아니면(또는 whole이면) 전체. 다음과 붙는 블록은 다음 블록이 필요한 높이까지(사슬로 이어진다) */
+    const needOf = (i: number, whole = false): number => {
+      const b = blocks[i];
       const next = blocks[i + 1];
+      if (b.keepWithNext && next) return height(b) + Math.max(b.mb, next.mt) + needOf(i + 1, !!b.nextWhole);
+      return b.split && !whole ? b.rows[0]?.h ?? 0 : height(b);
+    };
+    blocks.forEach((b, i) => {
       let gap = fresh ? 0 : Math.max(mb, b.mt);
-      // 이 블록을 놓는 데 필요한 높이: 쪼갤 수 있으면 첫 줄, 아니면 전체. 다음과 붙는 블록은 다음 블록의 첫 줄(또는 전체)까지
-      let need = b.split ? b.rows[0]?.h ?? 0 : height(b);
-      if (b.keepWithNext && next) need = height(b) + Math.max(b.mb, next.mt) + (next.split ? next.rows[0]?.h ?? 0 : height(next));
+      const need = needOf(i);
       if (!fresh && y + gap + need > limit + 0.5) { open(c, false); gap = 0; fresh = true; }
       y += gap;
       for (const r of b.rows) {

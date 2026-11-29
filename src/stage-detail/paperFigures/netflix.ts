@@ -7,7 +7,7 @@ import checkCsv from '../../data/netflix/check_matrix.csv?raw';
 import permCsv from '../../data/netflix/perm_null_c1.csv?raw';
 import c2Csv from '../../data/netflix/shares_c2.csv?raw';
 import type { Kit, Pt } from '../blueprintKit';
-import { CLOSEST, CLOSEST_C2, GROUPS, HALVES, JUMP, SCIFI, SHARE, pp } from '../blueprints/netflix/data';
+import { CLOSEST, CLOSEST_C2, GROUPS, HALVES, JUMP, MEAN, SCIFI, SHARE, pp } from '../blueprints/netflix/data';
 import type { Region } from '../paperText';
 import type { Lang, PaperFigure } from './index';
 
@@ -33,6 +33,9 @@ const aligned = (s: number[]) => s.slice(1).map((v, i) => (v - s[i]) * (i % 2 ? 
 /** 평균 정렬 이동(pp, 첫 번째 검정) */
 const MEAN_ALIGNED = aligned(SHARE[SCIFI]).reduce((a, b) => a + b, 0) / 6;
 const num = (n: number) => n.toLocaleString('en-US');
+/** 본문에만 있는 숫자(CSV 없음). 본문을 고치면 여기도 같이: 08장 "57.0%", "725", "3.08% … 4.49%", 05장 "668 of 725" */
+const BODY = { relabelPct: 57.0, keys: 725, byVotes: 668, unlabelled: [3.08, 4.49] };
+const CRIME = 'Crime & Thriller';
 
 if (import.meta.env.DEV) {
   console.assert(GROUPS.every((g) => g in C1) && pp(C1[SCIFI]) === '0.49' && PASSED === 0, 'netflix figures: c1 값·통과 수가 본문과 다름', C1, PASSED);
@@ -43,13 +46,26 @@ if (import.meta.env.DEV) {
 
 // ---- 문구(새 라벨, 영·한) ----
 const T = {
-  weakest: { en: 'weakest step, first check', ko: '가장 약한 전환, 첫 번째 검정' },
-  weakestTop10: { en: 'weakest step, top 10 removed', ko: '가장 약한 전환, 상위 10개 제외' },
+  weakest: { en: 'Weakest step toward the pattern, first check', ko: '패턴 방향으로 가장 약한 전환, 첫 번째 검정' },
+  weakestTop10: { en: 'Weakest step toward the pattern, top 10 removed', ko: '패턴 방향으로 가장 약한 전환, 상위 10개 제외' },
+  no: { en: 'NO', ko: '없음' }, // 청사진 RESULT 탭과 같은 말
+  noSub: { en: `${PASSED} of ${GROUPS.length} groups pass`, ko: `${GROUPS.length}개 그룹 중 통과 ${PASSED}` },
+  c7: { en: 'SEVEN HALF-YEARS ONLY', ko: '반기 7개뿐' },
+  cCoarse: { en: 'COARSE GROUPS', ko: '거친 그룹' },
+  coarseNote: { en: "of labelled hours land in a group different from the group of the title's first IMDb genre", ko: '라벨 시간이 그 타이틀의 첫 IMDb 장르가 속한 그룹과 다른 그룹에 들어갑니다' },
+  cLarge: { en: 'A LARGE GROUP CAN HIDE OPPOSITE MOVES · AVERAGE SHARE', ko: '큰 그룹 안의 반대 움직임이 가려질 수 있음 · 평균 점유율' },
+  cMatch: { en: 'MATCHING · AMBIGUOUS KEYS', ko: '매칭 · 모호한 키' },
+  byVotes: { en: 'settled by most votes', ko: '투표 수가 가장 많은 작품으로 정함' },
+  noHand: { en: 'none checked by hand', ko: '손으로 확인하지 않음' },
+  cCover: { en: 'COVERAGE · UNLABELLED HOURS, % OF IN-SCOPE HOURS', ko: '커버리지 · 범위 안 시간 중 라벨 없는 시간, %' },
+  notSteady: { en: 'not rising steadily', ko: '꾸준히 오른 것은 아님' },
+  cNotDone: { en: 'NOT DONE', ko: '하지 않은 것' },
+  notDone: { en: ['a planted-pattern test', 'an alternative genre mapping', 'a per-half scope', 'hand checks of ambiguous matches'], ko: ['심어 둔 패턴 시험', '대체 장르 매핑', '반기별 범위', '모호한 매칭의 손 확인'] },
   stripPass: { en: 'groups pass at 2 pp', ko: '2pp를 통과한 그룹' },
   stripClosest: { en: 'the closest, first check', ko: '가장 가까웠던 값, 첫 번째 검정' },
   stripChance: { en: 'orderings pass at 1.5 pp, first check', ko: '1.5pp를 통과한 순서, 첫 번째 검정' },
   histTitle: { en: `${num(TOTAL)} ORDERINGS OF THE HALF-YEARS · FIRST CHECK`, ko: `반기 순서 ${num(TOTAL)}가지 · 첫 번째 검정` },
-  histAxis: { en: "best group's weakest step, pp", ko: '가장 나은 그룹의 가장 약한 전환, pp' },
+  histAxis: { en: "best group's weakest step toward the pattern, pp", ko: '가장 나은 그룹의 패턴 방향으로 가장 약한 전환, pp' },
   observed: { en: 'observed', ko: '관측' },
   threshold: { en: 'Pass threshold', ko: '통과 기준' },
   linesTitle: { en: 'SHARE OF VIEWING HOURS, % · SCI-FI & FANTASY IN BOLD', ko: '시청시간 점유율, % · 굵은 선이 SCI-FI & FANTASY' },
@@ -72,19 +88,38 @@ const tag = (k: Kit, x: number, y: number, s: string, em: number) => {
   return w + em;
 };
 const line = (g: string, lang: Lang) => `${g}: ${T.weakest[lang]} ${ppU(pp(C1[g]), lang)}`;
+const short = (g: string) => g.split(' ')[0]; // 좁은 칸의 그룹 이름(첫 단어)
 
-/** 그룹 타일 7개(하나 선택): 선택한 그룹의 첫 번째 검정 값을 아래 한 줄로. 1단계 시연 배치(01장 전체 디자인은 3단계) */
+/** 01장의 큰 결론("NO" + 통과한 그룹 수). 바로 다음 문단(본문의 "증거를 찾지 못했다는 뜻이지 없다는 증명이 아니다")과 항상 같은 쪽에 놓인다(withNext) */
+const no: PaperFigure = {
+  id: 'no',
+  chapter: '01',
+  at: 0,
+  withNext: true,
+  height: (_w, em) => 5.3 * em,
+  draw({ k, x, y, em, lang }) {
+    k.text(x - 0.05 * em, y + 3.5 * em, T.no[lang], { size: (lang === 'ko' ? 3.6 : 4.4) * em, font: 'body', w: 700 });
+    k.text(x, y + 5.0 * em, T.noSub[lang], { size: 0.95 * em, font: 'mono', w: 700 });
+    return [];
+  },
+  alt: (_s, lang) => `${T.no[lang]}. ${T.noSub[lang]}.`,
+};
+
+/** 그룹 타일 7개(하나 선택): 선택한 그룹의 첫 번째 검정 값을 아래 한 줄로. 넓은 종이는 한 줄, 좁은 종이(모바일)는 4 + 3 두 줄. 결론 문단과 같은 쪽에(withPrev) */
+const tileCols = (w: number, em: number) => (w / 7 >= 3.9 * em ? 7 : 4);
+const tileH = (w: number, em: number) => (tileCols(w, em) === 7 ? 2.3 : 3.4) * em; // 두 줄일 때(좁은 종이)는 줄끼리 누르는 칸(44px)이 겹치지 않게 높인다
 const tiles: PaperFigure = {
   id: 'tiles',
   chapter: '01',
   at: 'end',
+  withPrev: true,
   init: { group: SCIFI },
-  height: (_w, em) => 2 * 3.4 * em + 2.2 * em,
+  height: (w, em) => Math.ceil(7 / tileCols(w, em)) * (tileH(w, em) + 0.3 * em) + 2.3 * em,
   draw({ k, x, y, w, em, lang, state }) {
-    const cols = 4; // 두 줄(4 + 3)
+    const cols = tileCols(w, em);
     const gap = 0.3 * em;
     const tw = (w - gap * (cols - 1)) / cols;
-    const h = 3.1 * em;
+    const h = tileH(w, em);
     const sel = String(state.group ?? SCIFI);
     const regions: Region[] = [];
     GROUPS.forEach((g, i) => {
@@ -92,11 +127,11 @@ const tiles: PaperFigure = {
       const ty = y + Math.floor(i / cols) * (h + gap);
       const on = g === sel;
       k.rect(tx, ty, tw, h, { ink: 'line', w: on ? 1.5 : 1, c: on ? MARK : undefined }, on ? { ink: 'ink', c: MARK, a: 0.22 } : { ink: 'ink', a: 0.03 });
-      k.text(tx + 0.4 * em, ty + 1.05 * em, g, { size: 0.62 * em, lh: 0.62 * em * 1.25, w: on ? 700 : 400, maxW: tw - 0.6 * em, soft: true });
+      k.text(tx + tw / 2, ty + h / 2 + 0.2 * em, short(g), { size: 0.6 * em, font: 'body', w: on ? 700 : 400, anchor: 'middle' });
       regions.push({ kind: 'press', key: 'group', value: g, on, label: g, x: tx, y: ty, w: tw, h });
     });
     const n = Math.ceil(GROUPS.length / cols);
-    k.text(x, y + n * (h + gap) + 1.2 * em, [[`${sel}  `, 700], [`${T.weakest[lang]}  `, 400], [ppU(pp(C1[sel]), lang), 700]], { size: 0.8 * em, font: 'mono', ink: 'ink2', maxW: w });
+    k.text(x, y + n * (h + gap) + 1.0 * em, [[`${sel}  `, 700], [`${T.weakest[lang]}  `, 400], [ppU(pp(C1[sel]), lang), 700]], { size: 0.68 * em, lh: 0.68 * em * 1.3, font: 'mono', ink: 'ink2', maxW: w, soft: true });
     return regions;
   },
   alt: (state, lang) => line(String(state.group ?? SCIFI), lang),
@@ -184,8 +219,8 @@ const linesAlt = (on: boolean, lang: Lang) => {
   const m = ppU(pp(on ? CLOSEST_C2 : CLOSEST.pp), lang);
   const j = ppU(pp(JUMP, true), lang);
   return lang === 'ko'
-    ? `Sci-Fi & Fantasy 점유율: ${half('H1 2025')}에서 ${half('H2 2025')}로 ${j}. ${on ? `${T.top10.ko}: ` : '첫 번째 검정: '}${T.weakest.ko.split(',')[0]} ${m}.`
-    : `Sci-Fi & Fantasy share: ${j} from ${half('H1 2025')} to ${half('H2 2025')}. ${on ? `${T.top10.en}: ` : 'First check: '}${T.weakest.en.split(',')[0].toLowerCase()} ${m}.`;
+    ? `Sci-Fi & Fantasy 점유율: ${half('H1 2025')}에서 ${half('H2 2025')}로 ${j}. ${(on ? T.weakestTop10 : T.weakest).ko} ${m}.`
+    : `Sci-Fi & Fantasy share: ${j} from ${half('H1 2025')} to ${half('H2 2025')}. ${(on ? T.weakestTop10 : T.weakest).en} ${m}.`;
 };
 const lines: PaperFigure = {
   id: 'lines',
@@ -207,7 +242,7 @@ const lines: PaperFigure = {
     // 그래프
     const left = x + 1.8 * em;
     const top = y + 3.7 * em;
-    const base = y + 8.9 * em;
+    const base = y + 8.4 * em;
     const X = (i: number) => left + (i / (HALVES.length - 1)) * (x + w - left - 1.3 * em);
     const Y = (s: number) => base - (s / 36) * (base - top);
     for (const s of [0, 10, 20, 30]) { k.rect(left, Y(s), x + w - left, 1, undefined, { ink: 'ink', a: s ? 0.08 : 0.3 }); cap(k, left - 0.4 * em, Y(s) + 0.22 * em, String(s), em, { anchor: 'end' }); }
@@ -221,14 +256,14 @@ const lines: PaperFigure = {
     s1.forEach((s, i) => k.circle(X(i), Y(s), 0.2 * em, { ink: 'ink', w: 1.5 }, { ink: 'bg' }));
     k.text(X(a + 1), Y(s1[a + 1]) - 0.7 * em, ppU(pp(JUMP, true), lang), { size: 0.8 * em, font: 'mono', w: 700, anchor: 'middle' });
     // 아래: 지금 보는 검정의 가장 약한 전환 + 평균 정렬 이동(첫 번째 검정)
-    const by = y + 10.5 * em;
+    const by = y + 10.0 * em; // 아래 숫자 칸: 라벨이 두 줄까지(그림 높이 안에서)
     k.rect(x, by, w, 1, undefined, { ink: 'line' });
     const cw = w / 2;
-    k.text(x, by + 1.7 * em, ppU(pp(on ? CLOSEST_C2 : CLOSEST.pp, true), lang), { size: 1.25 * em, font: 'mono', w: 700 });
-    cap(k, x, by + 2.6 * em, on ? T.weakestTop10[lang] : T.weakest[lang], em, { maxW: cw - 0.8 * em });
-    k.rect(x + cw, by + 1, 1, 3 * em - 1, undefined, { ink: 'line' });
-    k.text(x + cw + 0.6 * em, by + 1.7 * em, ppU(MEAN_ALIGNED.toFixed(2), lang), { size: 1.25 * em, font: 'mono', w: 700 });
-    cap(k, x + cw + 0.6 * em, by + 2.6 * em, T.meanAligned[lang], em, { maxW: cw - 0.8 * em });
+    k.text(x, by + 1.6 * em, ppU(pp(on ? CLOSEST_C2 : CLOSEST.pp, true), lang), { size: 1.25 * em, font: 'mono', w: 700 });
+    cap(k, x, by + 2.45 * em, on ? T.weakestTop10[lang] : T.weakest[lang], em, { maxW: cw - 0.8 * em });
+    k.rect(x + cw, by + 1, 1, 3.3 * em - 1, undefined, { ink: 'line' });
+    k.text(x + cw + 0.6 * em, by + 1.6 * em, ppU(MEAN_ALIGNED.toFixed(2), lang), { size: 1.25 * em, font: 'mono', w: 700 });
+    cap(k, x + cw + 0.6 * em, by + 2.45 * em, T.meanAligned[lang], em, { maxW: cw - 0.8 * em });
     return [{ kind: 'toggle', key: 'top10', on, label: T.top10[lang], x, y: ty - 0.2 * em, w: sw + 0.5 * em + lw + tagW + 0.7 * em, h: sh + 0.4 * em }];
   },
   alt: (state, lang) => linesAlt(!!state.top10, lang),
@@ -260,4 +295,117 @@ const predict: PaperFigure = {
   alt: (_s, lang) => `${T.predTitle[lang]}: ${GROUPS.map((g) => `${g} ${SHARE[g][HALVES.indexOf('H1 2026')].toFixed(1)}`).join(', ')}.`,
 };
 
-export const netflix: PaperFigure[] = [tiles, strip, hist, lines, predict];
+// ---- 08장: 한계를 칸 그림으로(두 칸씩 세 줄, 줄마다 그림 하나라 쪽 사이에서 나뉠 수 있다). 값은 본문 08장 문장과 CSV에서만 ----
+const ROW_H = 7.6;
+/** 두 칸 줄: 칸마다 위 선 + 작은 제목, 내용은 draw(칸 x, 칸 폭, 제목 아래 y) */
+const row2 = (id: string, cells: { title: (l: Lang) => string; alt: (l: Lang) => string; draw(k: Kit, x: number, y: number, w: number, em: number, lang: Lang): void }[]): PaperFigure => ({
+  id,
+  chapter: '08',
+  at: 0,
+  height: (_w, em) => ROW_H * em,
+  draw({ k, x, y, w, em, lang }) {
+    const gap = 1.2 * em;
+    const cw = (w - gap) / 2;
+    cells.forEach((c, i) => {
+      const cx = x + i * (cw + gap);
+      k.rect(cx, y, cw, 1, undefined, { ink: 'line' });
+      const t = cap(k, cx, y + 1.0 * em, c.title(lang), em, { maxW: cw });
+      c.draw(k, cx, y + 1.0 * em + (t.lines - 1) * 0.62 * em * 1.3, cw, em, lang);
+    });
+    return [];
+  },
+  alt: (_s, lang) => cells.map((c) => c.alt(lang)).join(' '),
+});
+const body = (k: Kit, x: number, y: number, s: string, em: number, maxW: number, size = 0.7) => k.text(x, y, s, { size: size * em, lh: size * em * 1.35, font: 'body', ink: 'ink2', maxW, soft: true });
+const big = (k: Kit, x: number, y: number, s: string, em: number, size = 1.9) => k.text(x, y, s, { size: size * em, font: 'mono', w: 700 });
+
+const limitsA = row2('limitsA', [
+  { // 반기 7개: 점 7개
+    title: (l) => T.c7[l],
+    alt: (l) => `${T.c7[l]}: ${half(HALVES[0])} – ${half(HALVES[HALVES.length - 1])}.`,
+    draw(k, x, y, w, em) {
+      big(k, x, y + 2.3 * em, String(HALVES.length), em);
+      const step = Math.min(1.25 * em, (w - 0.8 * em) / (HALVES.length - 1));
+      HALVES.forEach((_h, i) => k.circle(x + 0.4 * em + i * step, y + 3.7 * em, 0.34 * em, undefined, { ink: 'ink' }));
+      cap(k, x, y + 5.1 * em, half(HALVES[0]), em);
+      cap(k, x + 0.8 * em + (HALVES.length - 1) * step, y + 5.1 * em, half(HALVES[HALVES.length - 1]), em, { anchor: 'end' });
+    },
+  },
+  { // 57.0%: 100칸 와플
+    title: (l) => T.cCoarse[l],
+    alt: (l) => `${BODY.relabelPct.toFixed(1)}% ${T.coarseNote[l]}.`,
+    draw(k, x, y, w, em, lang) {
+      const c = 0.5 * em;
+      const filled = Math.round(BODY.relabelPct);
+      for (let i = 0; i < 100; i++) {
+        const cx = x + (i % 10) * c;
+        const cy = y + 0.7 * em + Math.floor(i / 10) * c;
+        k.rect(cx + 0.5, cy + 0.5, c - 1.5, c - 1.5, i < filled ? undefined : { ink: 'line', w: 1 }, i < filled ? { ink: 'ink' } : undefined);
+      }
+      const tx = x + 10 * c + 0.7 * em;
+      big(k, tx, y + 2.0 * em, `${BODY.relabelPct.toFixed(1)}%`, em, 1.45);
+      body(k, tx, y + 3.1 * em, T.coarseNote[lang], em, x + w - tx, 0.62);
+    },
+  },
+]);
+const limitsB = row2('limitsB', [
+  { // 그룹별 평균 점유율: 큰 그룹(Crime & Thriller) 강조
+    title: (l) => T.cLarge[l],
+    alt: (l) => `${T.cLarge[l]}: ${CRIME} ${MEAN[CRIME].toFixed(2)}%.`,
+    draw(k, x, y, w, em) {
+      const lw = 5.4 * em;
+      const max = Math.max(...GROUPS.map((g) => MEAN[g]));
+      const rh = (ROW_H - 2.6) * em / GROUPS.length;
+      GROUPS.forEach((g, i) => {
+        const ry = y + 0.6 * em + i * rh;
+        const on = g === CRIME;
+        cap(k, x + lw - 0.4 * em, ry + rh * 0.72, short(g), em, { anchor: 'end', ink: on ? 'ink' : 'ink2', w: on ? 700 : 400 });
+        const bw = (MEAN[g] / max) * (w - lw - 3.6 * em);
+        k.rect(x + lw, ry + rh * 0.18, bw, rh * 0.64, undefined, { ink: 'ink', a: on ? 1 : 0.28 });
+        if (on) cap(k, x + lw + bw + 0.3 * em, ry + rh * 0.72, `${MEAN[g].toFixed(2)}%`, em, { ink: 'ink', w: 700 });
+      });
+    },
+  },
+  { // 모호한 키 725개 중 668개는 투표 수로
+    title: (l) => T.cMatch[l],
+    alt: (l) => `${T.cMatch[l]}: ${BODY.keys}. ${BODY.byVotes} ${T.byVotes[l]}. ${T.noHand[l]}.`,
+    draw(k, x, y, w, em, lang) {
+      big(k, x, y + 2.3 * em, String(BODY.keys), em);
+      const a = (BODY.byVotes / BODY.keys) * w;
+      k.rect(x, y + 3.0 * em, a - 1, 0.9 * em, undefined, { ink: 'ink' });
+      k.rect(x + a + 1, y + 3.0 * em, w - a - 1, 0.9 * em, undefined, { ink: 'ink', c: MARK });
+      const t = cap(k, x, y + 4.8 * em, `${BODY.byVotes} ${T.byVotes[lang]}`, em, { maxW: w, ink: 'ink' });
+      body(k, x, y + 4.8 * em + t.lines * 0.62 * em * 1.3 + 0.2 * em, T.noHand[lang], em, w);
+    },
+  },
+]);
+const limitsC = row2('limitsC', [
+  { // 라벨 없는 시간: 첫 반기와 마지막 반기 값만(본문이 "꾸준히 오른 것은 아님"이라 했으므로 둘을 선으로 잇지 않는다)
+    title: (l) => T.cCover[l],
+    alt: (l) => `${T.cCover[l]}: ${half(HALVES[0])} ${BODY.unlabelled[0]}%, ${half(HALVES[HALVES.length - 1])} ${BODY.unlabelled[1]}%. ${T.notSteady[l]}.`,
+    draw(k, x, y, w, em, lang) {
+      const [a, b] = BODY.unlabelled;
+      const Y = (v: number) => y + 4.3 * em - ((v - a) / (b - a)) * 1.3 * em;
+      const xs = [x + 1.2 * em, x + w - 1.6 * em];
+      [a, b].forEach((v, i) => {
+        k.circle(xs[i], Y(v), 0.26 * em, undefined, { ink: 'ink' });
+        cap(k, xs[i], Y(v) - 0.6 * em, `${v.toFixed(2)}%`, em, { anchor: 'middle', ink: 'ink', w: 700 });
+        cap(k, xs[i], y + 5.4 * em, half(HALVES[i ? HALVES.length - 1 : 0]), em, { anchor: 'middle' });
+      });
+      cap(k, (xs[0] + xs[1]) / 2, y + 3.9 * em, T.notSteady[lang], em, { anchor: 'middle', maxW: xs[1] - xs[0] - 3 * em });
+    },
+  },
+  { // 하지 않은 것: 빈 네모 넷
+    title: (l) => T.cNotDone[l],
+    alt: (l) => `${T.cNotDone[l]}: ${T.notDone[l].join(', ')}.`,
+    draw(k, x, y, w, em, lang) {
+      let ty = y + 1.5 * em;
+      for (const s of T.notDone[lang]) {
+        k.rect(x + 0.5, ty - 0.62 * em, 0.7 * em, 0.7 * em, { ink: 'ink', w: 1 });
+        ty += body(k, x + 1.1 * em, ty, s, em, w - 1.1 * em, 0.72).lines * 0.72 * em * 1.35 + 0.25 * em;
+      }
+    },
+  },
+]);
+
+export const netflix: PaperFigure[] = [no, tiles, strip, hist, lines, predict, limitsA, limitsB, limitsC];
