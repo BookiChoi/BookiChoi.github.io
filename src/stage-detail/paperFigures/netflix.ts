@@ -65,7 +65,7 @@ const T = {
   stripClosest: { en: 'the closest, first check', ko: '가장 가까웠던 값, 첫 번째 검정' },
   stripChance: { en: 'orderings pass at 1.5 pp, first check', ko: '1.5pp를 통과한 순서, 첫 번째 검정' },
   histTitle: { en: `${num(TOTAL)} ORDERINGS OF THE HALF-YEARS · FIRST CHECK`, ko: `반기 순서 ${num(TOTAL)}가지 · 첫 번째 검정` },
-  histAxis: { en: "best group's weakest step toward the pattern, pp", ko: '가장 나은 그룹의 패턴 방향으로 가장 약한 전환, pp' },
+  histAxis: { en: "best group's weakest step toward the pattern, pp", ko: '그룹 중 가장 높은 값(패턴 방향 최소 전환), pp' },
   observed: { en: 'observed', ko: '관측' },
   threshold: { en: 'Pass threshold', ko: '통과 기준' },
   linesTitle: { en: 'SHARE OF VIEWING HOURS, % · SCI-FI & FANTASY IN BOLD', ko: '시청시간 점유율, % · 굵은 선이 SCI-FI & FANTASY' },
@@ -75,7 +75,8 @@ const T = {
 };
 const ppU = (v: string, lang: Lang) => (lang === 'ko' ? `${v}pp` : `${v} pp`); // 본문 표기: en "2 pp", ko "2pp"
 const th = (v: number) => String(+v.toFixed(2));
-const half = (h: string) => { const [a, y] = h.split(' '); return `${a} ’${y.slice(2)}`; }; // "H1 2025" → "H1 ’25"
+/** 반기 표기: en "H1 ’25", ko "2025 상반기"(본문과 같은 말) */
+const half = (h: string, lang: Lang) => { const [a, y] = h.split(' '); return lang === 'ko' ? `${y} ${a === 'H1' ? '상반기' : '하반기'}` : `${a} ’${y.slice(2)}`; };
 
 // ---- 그리기 도우미 ----
 const cap = (k: Kit, x: number, y: number, s: string, em: number, o: { anchor?: 'start' | 'middle' | 'end'; maxW?: number; w?: 400 | 700; ink?: 'ink' | 'ink2' } = {}) =>
@@ -127,7 +128,8 @@ const tiles: PaperFigure = {
       const ty = y + Math.floor(i / cols) * (h + gap);
       const on = g === sel;
       k.rect(tx, ty, tw, h, { ink: 'line', w: on ? 1.5 : 1, c: on ? MARK : undefined }, on ? { ink: 'ink', c: MARK, a: 0.22 } : { ink: 'ink', a: 0.03 });
-      k.text(tx + tw / 2, ty + h / 2 + 0.2 * em, short(g), { size: 0.6 * em, font: 'body', w: on ? 700 : 400, anchor: 'middle' });
+      k.text(tx + tw / 2, ty + h / 2 + 0.2 * em, short(g), { size: (cols === 7 ? 0.52 : 0.6) * em, // 한 줄 7칸에서는 "Documentary"가 칸 가장자리에 닿지 않게
+        font: 'body', w: on ? 700 : 400, anchor: 'middle' });
       regions.push({ kind: 'press', key: 'group', value: g, on, label: g, x: tx, y: ty, w: tw, h });
     });
     const n = Math.ceil(GROUPS.length / cols);
@@ -217,10 +219,10 @@ const hist: PaperFigure = {
 /** 7개 그룹 점유율 선 그래프(Sci-Fi & Fantasy 강조, +4.86pp 구간 표시) + "상위 10개 제외" 토글(켜면 제외 점유율이 점선으로 겹친다) + 평균 정렬 이동 */
 const linesAlt = (on: boolean, lang: Lang) => {
   const m = ppU(pp(on ? CLOSEST_C2 : CLOSEST.pp), lang);
-  const j = ppU(pp(JUMP, true), lang);
+  const year = 'H1 2025'.split(' ')[1];
   return lang === 'ko'
-    ? `Sci-Fi & Fantasy 점유율: ${half('H1 2025')}에서 ${half('H2 2025')}로 ${j}. ${(on ? T.weakestTop10 : T.weakest).ko} ${m}.`
-    : `Sci-Fi & Fantasy share: ${j} from ${half('H1 2025')} to ${half('H2 2025')}. ${(on ? T.weakestTop10 : T.weakest).en} ${m}.`;
+    ? `Sci-Fi & Fantasy 점유율은 ${year}년 상반기에서 하반기로 ${ppU(pp(JUMP), lang)} 올랐습니다. ${on ? '반기마다 상위 10개 타이틀을 빼면' : '첫 번째 검정에서'} 패턴 방향으로 가장 약한 전환은 ${m}입니다.`
+    : `Sci-Fi & Fantasy share: ${ppU(pp(JUMP, true), lang)} from ${half('H1 2025', lang)} to ${half('H2 2025', lang)}. ${(on ? T.weakestTop10 : T.weakest).en} ${m}.`;
 };
 const lines: PaperFigure = {
   id: 'lines',
@@ -242,11 +244,11 @@ const lines: PaperFigure = {
     // 그래프
     const left = x + 1.8 * em;
     const top = y + 3.7 * em;
-    const base = y + 8.4 * em;
+    const base = y + (lang === 'ko' ? 7.8 : 8.4) * em; // ko 눈금은 두 줄("2025" / "상반기")
     const X = (i: number) => left + (i / (HALVES.length - 1)) * (x + w - left - 1.3 * em);
     const Y = (s: number) => base - (s / 36) * (base - top);
     for (const s of [0, 10, 20, 30]) { k.rect(left, Y(s), x + w - left, 1, undefined, { ink: 'ink', a: s ? 0.08 : 0.3 }); cap(k, left - 0.4 * em, Y(s) + 0.22 * em, String(s), em, { anchor: 'end' }); }
-    HALVES.forEach((h, i) => cap(k, X(i), base + 1.1 * em, half(h), em, { anchor: 'middle' }));
+    HALVES.forEach((h, i) => half(h, lang).split(lang === 'ko' ? ' ' : '\n').forEach((t, n) => cap(k, X(i), base + (1.05 + n * 0.8) * em, t, em, { anchor: 'middle' })));
     for (const g of GROUPS) if (g !== SCIFI) k.line(SHARE[g].map((s, i): Pt => [X(i), Y(s)]), { ink: 'ink', w: 1, a: 0.28 });
     const s1 = SHARE[SCIFI];
     if (on) k.line(SCIFI_C2.map((s, i): Pt => [X(i), Y(s)]), { ink: 'ink', w: 1.5, dash: [4, 3] });
@@ -322,13 +324,13 @@ const big = (k: Kit, x: number, y: number, s: string, em: number, size = 1.9) =>
 const limitsA = row2('limitsA', [
   { // 반기 7개: 점 7개
     title: (l) => T.c7[l],
-    alt: (l) => `${T.c7[l]}: ${half(HALVES[0])} – ${half(HALVES[HALVES.length - 1])}.`,
-    draw(k, x, y, w, em) {
+    alt: (l) => `${T.c7[l]}: ${half(HALVES[0], l)} – ${half(HALVES[HALVES.length - 1], l)}.`,
+    draw(k, x, y, w, em, l) {
       big(k, x, y + 2.3 * em, String(HALVES.length), em);
       const step = Math.min(1.25 * em, (w - 0.8 * em) / (HALVES.length - 1));
       HALVES.forEach((_h, i) => k.circle(x + 0.4 * em + i * step, y + 3.7 * em, 0.34 * em, undefined, { ink: 'ink' }));
-      cap(k, x, y + 5.1 * em, half(HALVES[0]), em);
-      cap(k, x + 0.8 * em + (HALVES.length - 1) * step, y + 5.1 * em, half(HALVES[HALVES.length - 1]), em, { anchor: 'end' });
+      cap(k, x, y + 5.1 * em, half(HALVES[0], l), em);
+      cap(k, x + 0.8 * em + (HALVES.length - 1) * step, y + 5.1 * em, half(HALVES[HALVES.length - 1], l), em, { anchor: 'end' });
     },
   },
   { // 57.0%: 100칸 와플
@@ -382,7 +384,7 @@ const limitsB = row2('limitsB', [
 const limitsC = row2('limitsC', [
   { // 라벨 없는 시간: 첫 반기와 마지막 반기 값만(본문이 "꾸준히 오른 것은 아님"이라 했으므로 둘을 선으로 잇지 않는다)
     title: (l) => T.cCover[l],
-    alt: (l) => `${T.cCover[l]}: ${half(HALVES[0])} ${BODY.unlabelled[0]}%, ${half(HALVES[HALVES.length - 1])} ${BODY.unlabelled[1]}%. ${T.notSteady[l]}.`,
+    alt: (l) => `${T.cCover[l]}: ${half(HALVES[0], l)} ${BODY.unlabelled[0]}%, ${half(HALVES[HALVES.length - 1], l)} ${BODY.unlabelled[1]}%. ${T.notSteady[l]}.`,
     draw(k, x, y, w, em, lang) {
       const [a, b] = BODY.unlabelled;
       const Y = (v: number) => y + 4.3 * em - ((v - a) / (b - a)) * 1.3 * em;
@@ -390,7 +392,7 @@ const limitsC = row2('limitsC', [
       [a, b].forEach((v, i) => {
         k.circle(xs[i], Y(v), 0.26 * em, undefined, { ink: 'ink' });
         cap(k, xs[i], Y(v) - 0.6 * em, `${v.toFixed(2)}%`, em, { anchor: 'middle', ink: 'ink', w: 700 });
-        cap(k, xs[i], y + 5.4 * em, half(HALVES[i ? HALVES.length - 1 : 0]), em, { anchor: 'middle' });
+        cap(k, xs[i], y + 5.4 * em, half(HALVES[i ? HALVES.length - 1 : 0], lang), em, { anchor: 'middle' });
       });
       cap(k, (xs[0] + xs[1]) / 2, y + 3.9 * em, T.notSteady[lang], em, { anchor: 'middle', maxW: xs[1] - xs[0] - 3 * em });
     },
