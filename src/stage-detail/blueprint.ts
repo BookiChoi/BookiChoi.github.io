@@ -189,7 +189,7 @@ export function artSvg(art: BlueprintArt): SVGSVGElement {
 }
 
 /** 책상 위 3D 질감: canvas 2D에 같은 명령을 그린다(scale = canvas px / SVG 단위). 시트 전체 바탕은 3D 질감의 결을 살리려고 건너뛴다 */
-export function drawArt(x: CanvasRenderingContext2D, art: BlueprintArt, scale: number, colors: Record<Ink, string>) {
+export function drawArt(x: CanvasRenderingContext2D, art: Pick<BlueprintArt, 'ops'>, scale: number, colors: Record<Ink, string>) {
   const f = fam();
   x.save();
   x.scale(scale, scale);
@@ -213,7 +213,13 @@ export function drawArt(x: CanvasRenderingContext2D, art: BlueprintArt, scale: n
     } else {
       x.globalAlpha = o.a ?? 1;
       x.fillStyle = colors[o.ink];
-      for (const g of o.segs) { x.font = fontCss(o.font, g.w, o.size, f); x.fillText(g.s, o.x + g.x, o.y); }
+      for (const g of o.segs) {
+        x.font = fontCss(o.font, g.w, o.size, f);
+        if (g.c) x.fillStyle = g.c; // 조각별 색·밑줄(종이 글의 링크). 없으면 줄의 잉크 그대로
+        x.fillText(g.s, o.x + g.x, o.y);
+        if (g.u) x.fillRect(o.x + g.x, o.y + o.size * 0.1, x.measureText(g.s).width, Math.max(1 / scale, o.size * 0.06));
+        if (g.c) x.fillStyle = colors[o.ink];
+      }
       x.globalAlpha = 1;
     }
   }

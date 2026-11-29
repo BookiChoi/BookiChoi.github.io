@@ -76,6 +76,8 @@ export const DESK = {
       stack: { step: 0.0008, off: [[0, 0, 0], [0.006, 0.004, 2.4], [-0.005, 0.007, -1.8], [0.007, -0.003, 1.3]] as [number, number, number][] },
       // 묶음의 장 = 본문 챕터 번호(1장 01, 2장 07, 3장 08, 4장 10). 슬롯 수와 같아야 한다
       pages: ['01', '07', '08', '10'],
+      // 종이 질감 긴 변 px(장마다 한 장, 진짜 글을 그린다): 데스크톱은 넘김 중 읽기 포즈에서 흐리지 않게 크게, 모바일은 메모리 때문에 작게
+      paperTex: { desktop: 2048, mobile: 1024 },
       paper: { w: 0.21, d: 0.297, color: '#efe9dc', grain: 0.05 }, // A4 세로
       blueprint: { w: 0.42, d: 0.297, color: '#0a1c36', grain: 0.06 }, // A3 가로
     },
@@ -160,7 +162,9 @@ export const DESK = {
     // 읽기(종이·설계도를 고르면): 탑뷰 고도, 카메라 이동 시간, 오버레이 등장(이동 진행 appearAt부터 fadeInMs), 닫기(fadeOutMs 뒤 카메라 복귀),
     // reduced-motion 페이드, 화면 여백(px: 좌우 marginX, 위아래 marginY — 위에는 "책상으로" 버튼과 헤더가 들어간다), 종이 글자 크기 비율(오버레이 높이 740px에서 14px, 1단계와 같은 비)
     // 장 넘김(scene3d pageAnim): HTML 종이 페이드 아웃 outMs → 맨 위 종이가 들리며(카메라 높이 × liftFrac, 최대 liftMax m) 화면 위로 나감 slideMs → 다음 장 HTML 페이드 인 inMs
-    page: { outMs: 150, slideMs: 500, inMs: 250, liftFrac: 0.12, liftMax: 0.26, navMinPx: 60 }, // navMinPx: 종이 왼쪽 여백이 이보다 좁으면 장 이동 알약을 아래 한 줄로
+    page: { outMs: 150, slideMs: 500, inMs: 250, liftFrac: 0.12, liftMax: 0.26, navMinPx: 60,
+      // 끝 스크롤 넘김(휠): 마지막 wheel 뒤 gestureGapMs 넘게 조용하면 새 제스처. 새 제스처가 이미 끝(맨 아래·맨 위)에서 시작했을 때만 같은 방향 deltaY를 모아 wheelThreshold를 넘으면 넘김, 넘긴 뒤 연출 + lockMs 동안 잠금
+      gestureGapMs: 160, wheelThreshold: 120, lockMs: 600 }, // navMinPx: 종이 왼쪽 여백이 이보다 좁으면 장 이동 알약을 아래 한 줄로
     read: { elevDeg: 89, moveMs: 700, appearAt: 0.85, fadeInMs: 250, fadeOutMs: 150, reducedFadeMs: 350, marginX: 48, marginY: 76, fontPerPx: 14 / 740 },
     // 청사진 읽기(scene3d bindPan): 끌어서 이동(마우스·한 손가락, 터치는 놓으면 관성 inertiaMs)·줌(휠·핀치, zoomFollow = 휠 줌 추종 초당 감쇠).
     // 줌 범위: far = 시트 전체가 버튼이 가리지 않는 띠에 들어오는 거리, near = 가장 작은 글자(blueprintKit MIN_TEXT)가 화면 maxFontPx(터치 maxFontPxTouch)가 되는 거리.

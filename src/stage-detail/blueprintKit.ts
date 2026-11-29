@@ -16,7 +16,9 @@ export interface Stroke { ink: Ink; w: number; dash?: number[]; a?: number; cap?
 export interface Fill { ink: Ink; a?: number }
 export type Font = 'mono' | 'body';
 export type Weight = 400 | 600 | 700;
-export interface Seg { s: string; w: Weight; x: number }
+/** 조각별 꾸밈(종이 글의 링크용, 없으면 줄의 잉크 그대로): c = CSS 색, u = 밑줄 */
+export interface SegStyle { c?: string; u?: boolean }
+export interface Seg extends SegStyle { s: string; w: Weight; x: number }
 export type Op =
   /** 선·도형: d = 부분 경로들(각각 점 목록). close면 닫는다. draw면 탭을 열 때 선이 그려지는 애니메이션(SVG만, reduced-motion이면 없음) */
   | { t: 'path'; d: Pt[][]; st?: Stroke; fill?: Fill; close?: boolean; draw?: boolean; sheet?: boolean }
@@ -36,22 +38,24 @@ export const fam = () => {
 export const fontCss = (font: Font, w: Weight, size: number, f = fam()) => `${w} ${size}px ${font === 'body' ? f.body : f.mono}`;
 let mctx: CanvasRenderingContext2D | null = null;
 /** 글 폭(SVG 단위). 작은 크기의 반올림을 피하려고 10배로 재서 나눈다 */
-export function measure(s: string, font: Font, w: Weight, size: number) {
+/** k: 재는 배율(기본 10배로 재서 나눈다. 종이 글은 1 = 실제 크기: 브라우저 줄바꿈과 같은 폭이 나오게) */
+export function measure(s: string, font: Font, w: Weight, size: number, k = 10) {
   mctx ??= document.createElement('canvas').getContext('2d');
-  mctx!.font = fontCss(font, w, size * 10);
-  return mctx!.measureText(s).width / 10;
+  mctx!.font = fontCss(font, w, size * k);
+  return mctx!.measureText(s).width / k;
 }
 
 /** 글 조각: 문자열이거나 [문자열, 굵기] 목록(굵게 섞기) */
-export type Rich = string | [string, Weight][];
-export interface TextOpt { size: number; font?: Font; w?: Weight; ink?: Ink; a?: number; anchor?: 'start' | 'middle' | 'end'; maxW?: number; lh?: number }
+export type Rich = string | [string, Weight, SegStyle?][];
+export interface TextOpt { size: number; font?: Font; w?: Weight; ink?: Ink; a?: number; anchor?: 'start' | 'middle' | 'end'; maxW?: number; lh?: number; /** 줄바꿈: 하이픈·슬래시·en dash 뒤에서도 끊는다(브라우저 줄바꿈과 맞추기, 종이 글) */ soft?: boolean }
 
 export class Kit {
   ops: Op[] = [];
   boxes: Box[] = [];
   frames: Frame[] = [];
   warn: string[] = [];
-  constructor(public lang: 'en' | 'ko') {}
+  /** minText: 이보다 작은 글은 warn에 남긴다(청사진 기준 MIN_TEXT, 종이 글은 0으로 끈다). measureK: 글 폭을 재는 배율(measure) */
+  constructor(public lang: 'en' | 'ko', private minText = MIN_TEXT, private measureK = 10) {}
   /** 언어별 문자열 고르기 */
   L<T>(v: { en: T; ko: T }): T { return v[this.lang]; }
 
@@ -112,10 +116,10 @@ export class Kit {
   text(x: number, y: number, rich: Rich, o: TextOpt): { y: number; w: number; lines: number } {
     const font = o.font ?? 'body';
     const base = o.w ?? 400;
-    if (o.size < MIN_TEXT - 1e-6) this.warn.push(`text < MIN_TEXT (${o.size}): ${typeof rich === 'string' ? rich : rich.map((r) => r[0]).join('')}`);
-    const parts: [string, Weight][] = typeof rich === 'string' ? [[rich, base]] : rich;
-    const m = (s: string, w: Weight) => measure(s, font, w, o.size);
-    const lines = o.maxW ? wrap(parts, o.maxW, m) : [joinSegs(parts, m)];
+    if (o.size < this.minText - 1e-6) this.warn.push(`text < MIN_TEXT (${o.size}): ${typeof rich === 'string' ? rich : rich.map((r) => r[0]).join('')}`);
+    const parts: [string, Weight, SegStyle?][] = typeof rich === 'string' ? [[rich, base]] : rich;
+    const m = (s: string, w: Weight) => measure(s, font, w, o.size, this.measureK);
+    const lines = o.maxW ? (o.soft ? wrapSoft : wrap)(parts, o.maxW, m) : [joinSegs(parts, m)];
     const lh = o.lh ?? o.size * 1.3;
     let maxw = 0;
     lines.forEach((segs, i) => {
@@ -145,23 +149,23 @@ export class Kit {
   }
 }
 
-function joinSegs(parts: [string, Weight][], m: (s: string, w: Weight) => number): Seg[] {
+function joinSegs(parts: [string, Weight, SegStyle?][], m: (s: string, w: Weight) => number): Seg[] {
   let x = 0;
-  return parts.map(([s, w]) => { const g = { s, w, x }; x += m(s, w); return g; });
+  return parts.map(([s, w, st]) => { const g = { s, w, x, ...st }; x += m(s, w); return g; });
 }
-/** 공백에서만 끊고, 한 단어가 폭보다 길면 글자 단위로. 같은 굵기 조각은 합친다 */
-function wrap(parts: [string, Weight][], maxW: number, m: (s: string, w: Weight) => number): Seg[][] {
+/** 공백에서만 끊고, 한 단어가 폭보다 길면 글자 단위로. 같은 굵기·꾸밈 조각은 합친다 */
+function wrap(parts: [string, Weight, SegStyle?][], maxW: number, m: (s: string, w: Weight) => number): Seg[][] {
   const lines: Seg[][] = [];
   let line: Seg[] = [];
   let x = 0;
   let space: Weight | null = null;
-  const put = (s: string, w: Weight) => {
+  const put = (s: string, w: Weight, st?: SegStyle) => {
     const last = line[line.length - 1];
-    if (last && last.w === w) last.s += s; else line.push({ s, w, x });
+    if (last && last.w === w && last.c === st?.c && last.u === st?.u) last.s += s; else line.push({ s, w, x, ...st });
     x += m(s, w);
   };
   const flush = () => { lines.push(line); line = []; x = 0; space = null; };
-  for (const [s, w] of parts) {
+  for (const [s, w, st] of parts) {
     for (const tok of s.split(/( |\n)/)) {
       if (!tok) continue;
       if (tok === '\n') { flush(); continue; }
@@ -171,11 +175,103 @@ function wrap(parts: [string, Weight][], maxW: number, m: (s: string, w: Weight)
       if (x > 0 && x + sw + tw > maxW) flush();
       if (space !== null && x > 0) put(' ', space);
       space = null;
-      if (tw <= maxW) { put(tok, w); continue; }
-      for (const ch of tok) { if (x > 0 && x + m(ch, w) > maxW) flush(); put(ch, w); }
+      if (tw <= maxW) { put(tok, w, st); continue; }
+      for (const ch of tok) { if (x > 0 && x + m(ch, w) > maxW) flush(); put(ch, w, st); }
     }
   }
   if (line.length) lines.push(line);
   for (const l of lines) { let ax = 0; for (const g of l) { g.x = ax; ax += m(g.s, g.w); } }
   return lines;
+}
+
+/**
+ * 낱말 안에서도 끊을 수 있는 자리(브라우저 줄바꿈 근사, 읽기 화면 HTML과 대조해 맞춘 규칙): 하이픈·슬래시·en dash 뒤에 글자가 올 때("non-|commercial", "https://|www"),
+ * 한글·한자 뒤의 여는 괄호 앞("24개|(0.48%)"), 닫는 괄호·퍼센트 뒤의 한글 앞("3.46)|입니다", "3.08%|에서"), 한글과 화살표·물결표 사이("상반기→|하반기", "상반기|~2026년")
+ */
+const SOFT = /(?<=[-/–])(?=\p{L})|(?<=[\p{sc=Hangul}\p{sc=Han}])(?=[([→~])|(?<=[)\]→~%])(?=[\p{sc=Hangul}\p{sc=Han}])/u;
+/**
+ * 종이 글 줄바꿈(TextOpt.soft): 브라우저처럼 낱말 단위(공백 사이의 글은 굵기·링크 조각이 바뀌어도 한 낱말: "<a>H2 2023</a>," 의 쉼표가 줄 머리로 떨어지지 않는다),
+ * 낱말 안은 SOFT 자리에서만 더 끊고, 그래도 폭보다 긴 덩이는 글자 단위로
+ */
+/** 브라우저는 글 폭을 1/64 px 단위로 잘라 더해서 canvas 측정보다 줄이 0.1 px 안쪽으로 좁게 나온다(꽉 찬 줄에서만 차이): 그만큼은 넘쳐도 같은 줄로 본다 */
+const SOFT_EPS = 0.04;
+function wrapSoft(parts: [string, Weight, SegStyle?][], maxW: number, m: (s: string, w: Weight) => number): Seg[][] {
+  type Frag = { s: string; w: Weight; st?: SegStyle };
+  // 1) 낱말 = 공백 사이의 조각들. sp = 낱말 앞 공백(그 공백이 든 조각의 굵기·꾸밈), br = 낱말 앞 강제 줄 끝
+  const words: { frags: Frag[]; sp: Frag | null; br: boolean }[] = [];
+  let cur: Frag[] | null = null;
+  let sp: Frag | null = null;
+  let br = false;
+  for (const [s, w, st] of parts) {
+    for (const tok of s.split(/( |\n)/)) {
+      if (!tok) continue;
+      if (tok === '\n') { cur = null; sp = null; br = true; continue; }
+      if (tok === ' ') { cur = null; sp = { s: ' ', w, st }; continue; }
+      if (!cur) { cur = []; words.push({ frags: cur, sp, br }); sp = null; br = false; }
+      cur.push({ s: tok, w, st });
+    }
+  }
+  const lines: Seg[][] = [];
+  let line: Seg[] = [];
+  let x = 0;
+  const put = (f: Frag) => {
+    const last = line[line.length - 1];
+    if (last && last.w === f.w && last.c === f.st?.c && last.u === f.st?.u) last.s += f.s; else line.push({ s: f.s, w: f.w, x, ...f.st });
+    x += m(f.s, f.w);
+  };
+  const flush = () => { lines.push(line); line = []; x = 0; };
+  for (const word of words) {
+    if (word.br) flush();
+    // 2) 낱말을 SOFT 자리에서 덩이로: 낱말 전체 글에서 자리를 찾아 조각을 나눈다
+    const whole = word.frags.map((f) => f.s).join('');
+    const cuts = new Set<number>();
+    let at = 0;
+    for (const piece of whole.split(SOFT)) { at += piece.length; cuts.add(at); }
+    const units: Frag[][] = [[]];
+    let pos = 0;
+    for (const f of word.frags) {
+      let from = 0;
+      for (let i = 1; i <= f.s.length; i++) {
+        if (i < f.s.length && !cuts.has(pos + i)) continue;
+        units[units.length - 1].push({ s: f.s.slice(from, i), w: f.w, st: f.st });
+        from = i;
+        if (cuts.has(pos + i) && pos + i < whole.length) units.push([]);
+      }
+      pos += f.s.length;
+    }
+    // 3) 배치
+    units.forEach((unit, ui) => {
+      const sw = ui === 0 && word.sp && x > 0 ? m(' ', word.sp.w) : 0;
+      const uw = runsWidth(unit, m);
+      if (x > 0 && x + sw + uw > maxW + SOFT_EPS) flush();
+      else if (sw) put(word.sp!);
+      if (uw <= maxW) { unit.forEach(put); return; }
+      for (const f of unit) for (const ch of f.s) { if (x > 0 && x + m(ch, f.w) > maxW) flush(); put({ s: ch, w: f.w, st: f.st }); }
+    });
+  }
+  if (line.length) lines.push(line);
+  // 조각 x: 같은 굵기로 이어진 조각들(글과 링크)은 브라우저가 한 덩이로 shaping하므로(경계의 커닝 포함) 앞 글 전체의 폭으로 자리를 잡는다
+  for (const l of lines) {
+    let ax = 0;
+    for (let i = 0; i < l.length; ) {
+      let j = i;
+      let run = '';
+      while (j < l.length && l[j].w === l[i].w) { l[j].x = ax + (run ? m(run, l[i].w) : 0); run += l[j].s; j++; }
+      ax += m(run, l[i].w);
+      i = j;
+    }
+  }
+  return lines;
+}
+/** 조각들의 폭: 같은 굵기로 이어진 조각은 이어 붙여 한 번에 잰다(경계의 커닝 포함) */
+function runsWidth(frags: { s: string; w: Weight }[], m: (s: string, w: Weight) => number) {
+  let total = 0;
+  for (let i = 0; i < frags.length; ) {
+    let j = i;
+    let run = '';
+    while (j < frags.length && frags[j].w === frags[i].w) run += frags[j++].s;
+    total += m(run, frags[i].w);
+    i = j;
+  }
+  return total;
 }

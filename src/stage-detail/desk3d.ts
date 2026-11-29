@@ -35,8 +35,18 @@ function woodCanvas(color: string, grain: number): HTMLCanvasElement {
   return c;
 }
 
-/** 시트 질감: 균일한 바탕 + 약한 섬유(점, 짧은 선) + 가장자리 하이라이트 */
-function sheetCanvas(id: SheetId): HTMLCanvasElement {
+/** 시트 결 바탕은 시트 종류마다 한 번만 만든다(고정 seed라 매번 같은 그림: 점 9,000 + 선 700이 질감 다시 그리기 시간의 대부분이었다) */
+const sheetBase: Partial<Record<SheetId, HTMLCanvasElement>> = {};
+/** 시트 질감용 새 canvas: 결 바탕을 복사해 온다(그 위에 프로젝트 그림을 그리고, GPU에 올린 뒤 비운다). long: 긴 변 px(바탕보다 크면 늘려 복사) */
+function sheetCanvas(id: SheetId, long = 1024): HTMLCanvasElement {
+  const base = (sheetBase[id] ??= makeSheetBase(id));
+  const k = long / Math.max(base.width, base.height);
+  const [c, x] = canvas2(Math.round(base.width * k), Math.round(base.height * k));
+  x.drawImage(base, 0, 0, c.width, c.height);
+  return c;
+}
+/** 시트 결 바탕: 균일한 바탕 + 약한 섬유(점, 짧은 선) + 가장자리 하이라이트 */
+function makeSheetBase(id: SheetId): HTMLCanvasElement {
   const s = C.sheets[id];
   const long = 1024;
   const [c, x] = s.w >= s.d ? canvas2(long, (long * s.d) / s.w) : canvas2((long * s.w) / s.d, long);
@@ -91,6 +101,9 @@ function curledSheet(w: number, d: number): BoxGeometry {
   g.computeVertexNormals();
   return g;
 }
+
+/** 질감 다시 그리기 시간 누적(?debug 측정용): base = 결 바탕 준비, draw = 그 위 그림 */
+export const ART_MS = { base: 0, draw: 0 };
 
 export async function buildDesk(opts: { mobile: boolean; others: OtherProject[]; onChange?: () => void }) {
   const T = C.table;
@@ -159,6 +172,7 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[];
   const edgeMat = new MeshStandardMaterial({ color: '#ece6da', roughness: 0.9 });
   const targets: Target[] = [];
   const sheetTex = {} as Record<SheetId, Texture[]>;
+  const texLong: Record<SheetId, number> = { paper: opts.mobile ? C.sheets.paperTex.mobile : C.sheets.paperTex.desktop, blueprint: 1024 }; // 질감 크기는 처음부터 고정(그림만 바꿔 올린다)
   // 결과 종이는 묶음(슬롯 0 = 맨 위, 슬롯은 자리가 고정): 장 순서는 윗면 재질만 돌려 끼워 바꾼다(지오메트리 하나를 함께 쓴다)
   const ST = C.sheets.stack;
   const stackFaces: MeshStandardMaterial[] = [];
@@ -178,7 +192,7 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[];
     const baseY = topY + C.sheets.thick / 2 + 0.0004;
     sheetTex[id] = [];
     const meshes = offs.map(([dx, dz, deg], i) => {
-      const map = tex(sheetCanvas(id));
+      const map = tex(sheetCanvas(id, texLong[id]));
       sheetTex[id].push(map);
       const face = new MeshStandardMaterial({ map, roughness: id === 'paper' ? 0.9 : 0.8 });
       const m = new Mesh(geo, [edgeMat, edgeMat, face, edgeMat, edgeMat, edgeMat]);
@@ -319,8 +333,12 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[];
      * 텍스처 객체는 그대로 두고 그림만 바꿔 올린다(크기가 같아 GPU 텍스처도 재사용, 전환을 거듭해도 늘지 않는다). 올린 뒤 canvas는 비운다
      */
     setSheetArt(id: SheetId, draw: (x: CanvasRenderingContext2D, w: number, h: number) => void, page = 0) {
-      const c = sheetCanvas(id);
+      const t0 = performance.now();
+      const c = sheetCanvas(id, texLong[id]);
+      const t1 = performance.now();
       draw(c.getContext('2d')!, c.width, c.height);
+      ART_MS.base += t1 - t0;
+      ART_MS.draw += performance.now() - t1;
       const t = sheetTex[id][page];
       t.image = c;
       t.onUpdate = () => { t.onUpdate = null; c.width = c.height = 0; };
