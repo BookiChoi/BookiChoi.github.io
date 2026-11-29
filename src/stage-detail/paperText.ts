@@ -1,9 +1,10 @@
-// 결과 종이 글 배치 엔진(three 없음): 페이지의 .desk-paper DOM을 읽어(readPaper) 장마다 그리기 명령 목록으로 배치한다(layoutPage).
-// 같은 명령을 blueprint.ts drawArt가 canvas에 그려 책상 위 묶음·넘어가는 종이의 질감이 된다(읽는 화면은 HTML 그대로).
-// 단위는 "읽기 화면의 CSS px"(종이 폭 geo.w, A4 높이 geo.h, 글자 크기 geo.pf = --pf): 간격·크기는 detail.css의 종이 규칙(.desk-js .desk-paper …)을
-// 그대로 옮긴 값이라 읽기 화면 HTML과 줄바꿈·자리가 같아야 한다. CSS를 바꾸면 여기 값도 같이 바꾼다.
-// 장: 1장 = 표제부(h1, 메타 2쌍, 표지 자리) + 01장, 2~4장 = 러닝 헤더 + 07·08·10장(10장은 본문 + 출처 표기). 각 장의 첫 A4 높이만 남긴다
-import { fam, fontCss, Kit, type Font, type Op, type Rich, type SegStyle, type Weight } from './blueprintKit';
+// 결과 종이 글 배치 엔진(three 없음): 페이지의 .desk-paper DOM을 읽어(readPaper) 블록으로 만들고, 쪽에 나눠 담아(paginate) 쪽마다 그리기 명령 목록을 낸다.
+// 같은 명령을 paperArt.ts가 canvas에 그려 책상 위 묶음·넘어가는 종이의 질감이 된다.
+// 단위는 "읽기 화면의 CSS px"(종이 폭 geo.w, A4 높이 geo.h, 글자 크기 geo.pf): 간격·크기는 detail.css의 종이 규칙(.desk-js .desk-paper …)을
+// 그대로 옮긴 값이라 같은 글·같은 폭이면 브라우저와 줄바꿈이 같다. CSS를 바꾸면 여기 값도 같이 바꾼다.
+// 모델: 블록(Block) = 줄(Row)들의 묶음(글 문단은 줄 단위로 쪽을 넘고, 불릿 항목·그림·제목부는 쪼개지 않는다), 쪽(PaperPage) = 놓인 줄의 명령 + 영역(Region) 목록.
+// 영역은 지금 링크뿐이고, 만질 수 있는 요소(슬라이더·토글 등)가 같은 형식으로 들어올 자리다. 장(챕터)은 새 종이에서 시작하고 첫 장은 표제부와 같은 쪽을 쓴다
+import { fam, fontCss, Kit, measure, type Font, type Op, type Rich, type SegStyle, type Weight } from './blueprintKit';
 import { DESK } from './desk.config';
 
 const PAGES = DESK.desk3d.sheets.pages;
@@ -11,17 +12,22 @@ const TODO = 'TODO: 내 확인 필요';
 
 /** 읽기 화면 기하(CSS px): 종이 폭, A4 높이, 글자 크기(--pf) */
 export interface PaperGeo { w: number; h: number; pf: number }
-type Inline = [string, 'n' | 'b' | 'a'];
-type Block =
-  | { t: 'p'; inl: Inline[] }
-  | { t: 'todo' }
-  | { t: 'ul'; items: Inline[][] }
-  | { t: 'chart' }
-  | { t: 'attr'; label: string; ps: string[] };
-export interface PaperDoc { title: string; meta: [string, string][]; chapters: { title: string; blocks: Block[] }[]; chartAr: number }
-/** 한 장의 그림: 명령 목록, 표지 그림 자리(1장만), 줄 목록(읽기 화면 HTML과의 줄바꿈 대조용: 어느 요소의 몇 번째 줄인지와 그 줄의 글) */
-export interface PaperPage { ops: Op[]; cover: { x: number; y: number; w: number; h: number } | null; lines: { k: string; s: string }[] }
-export interface PaperUi { count: string; hint: string; link: string }
+type Inline = [text: string, kind: 'n' | 'b' | 'a', href?: string];
+type Para = { t: 'p'; inl: Inline[] } | { t: 'todo' } | { t: 'ul'; items: Inline[][] } | { t: 'chart' } | { t: 'attr'; label: string; ps: string[] };
+export interface PaperDoc { title: string; meta: [string, string][]; chapters: { title: string; blocks: Para[] }[]; chartAr: number }
+export interface Rect { x: number; y: number; w: number; h: number }
+/** 쪽 위의 만질 수 있는 자리(쪽 좌표). 지금은 링크뿐 */
+export interface Region extends Rect { kind: 'link'; href: string; label: string }
+/** 줄: 자기 위 끝을 y = 0으로 그린 명령(x는 쪽 좌표), 높이, 영역, 대조용 글(k = 어느 요소의 줄인지) */
+interface Row { h: number; ops: Op[]; regions: Region[]; k?: string; s?: string }
+/** 블록: 위·아래 여백(이웃과는 큰 쪽 하나로 겹친다), split = 줄 사이에서 쪽을 넘어도 되는지, keepWithNext = 다음 블록(의 첫 줄)과 같은 쪽에 */
+export interface Block { kind: 'title' | 'heading' | 'text' | 'item' | 'figure' | 'attr' | 'todo'; mt: number; mb: number; split?: boolean; keepWithNext?: boolean; rows: Row[] }
+/** 한 쪽: 명령, 영역, 표지 그림 자리(첫 쪽만), 속한 장(0부터)과 그 장의 첫 쪽인지, 줄 목록(대조·검사용), 채움 비율, 쪽 밖으로 넘친 높이(쪼갤 수 없는 블록이 쪽보다 클 때만 > 0) */
+export interface PaperPage { ops: Op[]; regions: Region[]; cover: Rect | null; chapter: number; first: boolean; lines: { k: string; s: string }[]; fill: number; over: number }
+/** 쪽 묶음과 쪽 ↔ 장 대응표(chapterStart[c] = c장의 첫 쪽, chapterOf[p] = p쪽의 장) */
+export interface PaperBook { pages: PaperPage[]; chapterStart: number[]; chapterOf: number[] }
+/** count(p, n, c): 러닝 헤더의 쪽 번호 글(p쪽 / 전체 n, 장 c). hint(c): 장 끝 안내 글(한 쪽짜리 장에만 그린다, 없으면 안 그림). link: 링크 색 */
+export interface PaperUi { count(page: number, total: number, chapter: number): string; hint?(chapter: number): string; link: string }
 
 const warn = (what: string, el: Element) => { if (import.meta.env.DEV) console.warn(`paperText: ${what}`, el.tagName, el.className); };
 const flat = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ');
@@ -31,21 +37,21 @@ const isUi = (el: Element) => el.hasAttribute('data-pp-ui');
 /** 인라인 내용: 글·strong·a만. 그 밖의 태그는 개발 모드에서 경고하고 글자만 살린다. 공백은 HTML처럼 하나로 접고 양끝은 자른다 */
 function inline(el: Element): Inline[] {
   const out: Inline[] = [];
-  const walk = (n: Node, kind: Inline[1]) => {
-    if (n.nodeType === Node.TEXT_NODE) { out.push([flat(n.textContent), kind]); return; }
+  const walk = (n: Node, kind: Inline[1], href?: string) => {
+    if (n.nodeType === Node.TEXT_NODE) { out.push([flat(n.textContent), kind, href]); return; }
     if (!(n instanceof Element) || isUi(n)) return;
     const tag = n.tagName;
     const k = tag === 'STRONG' || tag === 'B' ? 'b' : tag === 'A' ? 'a' : kind;
     if (k === kind && tag !== 'SPAN') warn('모르는 인라인 태그', n);
-    for (const c of n.childNodes) walk(c, k);
+    for (const c of n.childNodes) walk(c, k, tag === 'A' ? (n as HTMLAnchorElement).href : href);
   };
   for (const c of el.childNodes) walk(c, 'n');
   // 조각 경계의 겹친 공백을 접는다("a </strong> b" → "a b")
   const res: Inline[] = [];
-  for (const [s, k] of out) {
+  for (const [s, k, href] of out) {
     const prev = res[res.length - 1];
     const t = prev ? (prev[0].endsWith(' ') ? s.replace(/^ /, '') : s) : s.replace(/^ /, '');
-    if (t) res.push([t, k]);
+    if (t) res.push([t, k, href]);
   }
   const last = res[res.length - 1];
   if (last) last[0] = last[0].replace(/ $/, '');
@@ -61,7 +67,7 @@ export function readPaper(paper: Element): PaperDoc {
   const meta = dts.map((dt): [string, string] => [flat(dt.textContent).trim(), flat(dt.nextElementSibling?.textContent).trim()]);
   const chapters = PAGES.map((num) => {
     const ch = paper.querySelector(`.chapter[data-num="${num}"]`);
-    const blocks: Block[] = [];
+    const blocks: Para[] = [];
     for (const el of ch?.children ?? []) {
       if (isUi(el) || el.tagName === 'H2') continue;
       if (el.tagName === 'P') blocks.push(flat(el.textContent).trim() === TODO ? { t: 'todo' } : { t: 'p', inl: inline(el) });
@@ -97,125 +103,203 @@ function fontBox(font: Font, w: Weight): [number, number] {
 export const resetPaperMetrics = () => metrics.clear();
 
 interface TextSpec { size: number; lh: number; font?: Font; w?: Weight; ink?: 'ink' | 'ink2'; maxW?: number }
+const shift = (ops: Op[], dy: number): Op[] => ops.map((o) => (o.t === 'text' ? { ...o, y: o.y + dy } : { ...o, d: o.d.map((seg) => seg.map(([x, y]): [number, number] => [x, y + dy])) }));
 
-/** page(0부터)의 그림. ui: 러닝 헤더의 장 번호 글, 장 끝 안내 글, 링크 색 */
-export function layoutPage(doc: PaperDoc, page: number, geo: PaperGeo, lang: 'en' | 'ko', ui: PaperUi): PaperPage {
+/** 종이 글 전체를 쪽에 나눠 담는다. 프로젝트와 무관하다(doc의 장 수만큼) */
+export function paginate(doc: PaperDoc, geo: PaperGeo, lang: 'en' | 'ko', ui: PaperUi): PaperBook {
   const { w: W, h: H, pf } = geo;
   const em = (v: number) => v * pf;
-  const k = new Kit(lang, 0, 1); // 최소 글자 검사 끔, 글 폭은 실제 크기로 잰다(브라우저 줄바꿈과 같게)
-  const lines: PaperPage['lines'] = [];
   const x0 = em(2.2);
   const cw = W - 2 * x0;
-  const rich = (inl: Inline[]): Rich => inl.map(([s, kind]): [string, Weight, SegStyle?] => (kind === 'b' ? [s, 700] : kind === 'a' ? [s, 400, { c: ui.link, u: true }] : [s, 400]));
-  /** 글 한 덩이를 위 끝 top에서(줄 상자 기준). 돌려주는 값: 아래 끝 y */
-  const text = (key: string, x: number, top: number, r: Rich, o: TextSpec) => {
+  const kit = () => new Kit(lang, 0, 1); // 최소 글자 검사 끔, 글 폭은 실제 크기로 잰다(브라우저 줄바꿈과 같게)
+  const rich = (inl: Inline[]): Rich => inl.map(([s, kind, href]): [string, Weight, SegStyle?] => (kind === 'b' ? [s, 700] : kind === 'a' ? [s, 400, { c: ui.link, u: true, r: href }] : [s, 400]));
+  const probe = (r: Rich, o: TextSpec) => kit().text(0, 0, r, { size: em(o.size), font: o.font, w: o.w, maxW: o.maxW, soft: true });
+  /** 글 한 덩이를 줄(Row)들로: 줄마다 자기 위 끝이 y = 0. 링크 조각은 영역이 된다 */
+  const para = (key: string, x: number, r: Rich, o: TextSpec): Row[] => {
     const size = em(o.size);
     const lh = size * o.lh;
-    const [asc, desc] = fontBox(o.font ?? 'body', o.w ?? 400);
-    const n0 = k.ops.length;
-    const res = k.text(x, top + (lh - (asc + desc) * size) / 2 + asc * size, r, { size, lh, font: o.font, w: o.w, ink: o.ink, maxW: o.maxW, soft: true });
-    for (const op of k.ops.slice(n0)) if (op.t === 'text') lines.push({ k: key, s: op.segs.map((g) => g.s).join('') });
-    return top + res.lines * lh;
+    const font = o.font ?? 'body';
+    const [asc, desc] = fontBox(font, o.w ?? 400);
+    const k = kit();
+    k.text(x, (lh - (asc + desc) * size) / 2 + asc * size, r, { size, lh, font, w: o.w, ink: o.ink, maxW: o.maxW, soft: true });
+    return k.ops.map((op, i): Row => {
+      if (op.t !== 'text') return { h: 0, ops: [], regions: [] };
+      const regions: Region[] = [];
+      for (const g of op.segs) {
+        if (!g.r) continue;
+        const last = regions[regions.length - 1];
+        const gx = op.x + g.x;
+        const gw = measure(g.s, font, g.w, size, 1);
+        if (last && last.href === g.r && Math.abs(last.x + last.w - gx) < 0.5) { last.w += gw; last.label += g.s; } // 같은 링크의 이어진 조각
+        else regions.push({ kind: 'link', x: gx, y: 0, w: gw, h: lh, href: g.r, label: g.s });
+      }
+      return { h: lh, ops: shift([op], -i * lh), regions, k: key, s: op.segs.map((g) => g.s).join('') };
+    });
   };
-  const probe = (r: Rich, o: TextSpec) => new Kit(lang, 0, 1).text(0, 0, r, { size: em(o.size), font: o.font, w: o.w, maxW: o.maxW, soft: true });
-  const rule = (y: number, x = x0, w = cw) => k.rect(x, y, w, 1, undefined, { ink: 'line' });
+  /** 그림으로 된 한 줄(쪼개지 않는 덩이): draw가 위 끝 0에서 그리고 높이를 돌려준다 */
+  const box = (draw: (k: Kit, rows: Row[]) => number): Row => {
+    const k = kit();
+    const inner: Row[] = [];
+    const h = draw(k, inner);
+    return { h, ops: [...k.ops, ...inner.flatMap((r) => r.ops)], regions: inner.flatMap((r) => r.regions) };
+  };
+  /** box 안에 글을 놓는다(top에서). 돌려주는 값: 아래 끝. 글 줄은 대조용으로 rows에 남긴다 */
+  const put = (rows: Row[], out: Row[], top: number) => { let y = top; for (const r of rows) { out.push({ ...r, ops: shift(r.ops, y), regions: r.regions.map((g) => ({ ...g, y: g.y + y })) }); y += r.h; } return y; };
+  const rule = (k: Kit, y: number, x = x0, w = cw) => k.rect(x, y, w, 1, undefined, { ink: 'line' });
   /** 확인 안 된 글 자리: 글자 대신 회색 막대 */
-  const bar = (x: number, top: number, w: number, lh: number) => k.rect(x, top + lh * 0.3, w, lh * 0.4, undefined, { ink: 'ink', a: 0.16 });
+  const bar = (k: Kit, x: number, top: number, w: number, lh: number) => k.rect(x, top + lh * 0.3, w, lh * 0.4, undefined, { ink: 'ink', a: 0.16 });
+  const textLines = (rows: Row[]) => rows.filter((r) => r.s !== undefined);
 
-  let y = em(2.2);
-  let cover: PaperPage['cover'] = null;
-  if (page === 0) {
-    // 표제부: 글은 왼쪽 70%(오른쪽 30%는 표지 자리), 높이는 최소 종이의 24%
-    const top = y;
-    const hw = cw * 0.7;
-    const h1: TextSpec = { size: 2, lh: 1.1, w: 700, maxW: hw };
-    // text-wrap: balance 근사: 줄 수가 늘지 않는 가장 좁은 폭
-    const n = probe(doc.title, h1).lines;
-    let lo = hw / (n + 1);
-    let hi = hw;
-    for (let i = 0; i < 14 && n > 1; i++) { const mid = (lo + hi) / 2; if (probe(doc.title, { ...h1, maxW: mid }).lines <= n) hi = mid; else lo = mid; }
-    y = text('h1', x0, y, doc.title, { ...h1, maxW: hi }) + em(1);
-    if (doc.meta.length) {
-      rule(y, x0, hw);
-      y += 1 + em(0.5);
-      const dt: TextSpec = { size: 0.8, lh: 1.45, font: 'mono', ink: 'ink2' };
-      const dtW = Math.max(...doc.meta.map(([label]) => probe(label, dt).w));
-      const ddX = x0 + dtW + em(1) + 40; // 열 간격 1em + dd의 브라우저 기본 들여쓰기 40px
-      const ddW = x0 + hw - ddX;
-      doc.meta.forEach(([label, value], i) => {
-        if (i) y += em(0.2);
-        text('dt', x0, y, label, dt);
-        const end = value.startsWith('TODO') ? (bar(ddX, y, ddW * 0.5, em(1.45)), y + em(1.45)) : text('dd', ddX, y, value, { size: 1, lh: 1.45, maxW: ddW });
-        y = Math.max(end, y + em(0.8 * 1.45));
-      });
-      y += em(0.5);
-      rule(y, x0, hw);
-      y += 1;
-    }
-    y = Math.max(y, top + H * 0.24) + em(1.2);
-    cover = { x: W * 0.72, y: H * 0.04, w: W * 0.22, h: W * 0.22 * 1.5 };
-  } else {
-    // 러닝 헤더: 장 번호 + 프로젝트 제목(넘치면 말줄임), 오른쪽 20%는 비운다
-    const rh: TextSpec = { size: 0.72, lh: 1.3, font: 'mono', ink: 'ink2' };
-    const cnt = probe(ui.count, rh).w;
-    const tx = x0 + cnt + em(0.72 * 1.2);
-    const avail = x0 + cw * 0.8 - tx;
-    let title = doc.title;
-    if (probe(title, rh).w > avail) { while (title.length > 1 && probe(`${title}…`, rh).w > avail) title = title.slice(0, -1); title += '…'; }
-    text('run', x0, y, ui.count, rh);
-    y = text('run', tx, y, title, rh) + em(0.72 * 0.9);
-  }
-
-  // 챕터: 위 선 + 제목 + 블록들(위아래 여백은 CSS처럼 겹친다: 큰 쪽 하나)
-  const ch = doc.chapters[page];
-  rule(y);
-  y += 1 + em(0.8);
-  y = text('h2', x0, y, ch.title, { size: 1.15, lh: 1.3, w: 700, maxW: cw });
-  let mb = em(0.45 * 1.15);
-  const gap = (mt: number) => { y += Math.max(mb, mt); };
-  for (const b of ch.blocks) {
-    if (b.t === 'p') { gap(0); y = text('p', x0, y, rich(b.inl), { size: 1, lh: 1.5, maxW: cw }); mb = em(0.4); }
-    else if (b.t === 'todo') { gap(0); bar(x0, y, cw * 0.4, em(1.5)); y += em(1.5); mb = em(0.4); }
-    else if (b.t === 'ul') {
-      gap(em(1));
-      for (const item of b.items) {
-        { // 글머리 점: 크롬의 바깥 disc 규칙(글꼴 위 높이 A px 기준: 지름 = (⌊2A/3⌋ + 1) / 2, 글 시작에서 왼쪽으로 ⌊2A/3⌋ + 7, 글꼴 상자 위에서 3(A − ⌊2A/3⌋) / 2)
-          const [asc, desc] = fontBox('body', 400);
-          const A = Math.round(asc * pf);
-          const off = Math.floor((A * 2) / 3);
-          const d = Math.floor((off + 1) / 2);
-          const fontTop = y + (em(1.45) - (asc + desc) * pf) / 2;
-          k.circle(x0 + 40 - off - 7 + d / 2, fontTop + Math.floor((3 * (A - off)) / 2) + d / 2, d / 2, undefined, { ink: 'ink' });
-        }
-        y = text('li', x0 + 40, y, rich(item), { size: 1, lh: 1.45, maxW: cw - 40 }); // 목록 들여쓰기는 브라우저 기본 40px
+  // ---- 블록 만들기 ----
+  /** 표제부(첫 쪽): 글은 왼쪽 70%(오른쪽 30%는 표지 자리), 높이는 최소 종이의 24% */
+  const hero = (): Block => {
+    const inner: Row[] = [];
+    const row = box((k, rows) => {
+      const hw = cw * 0.7;
+      const h1: TextSpec = { size: 2, lh: 1.1, w: 700, maxW: hw };
+      // text-wrap: balance 근사: 줄 수가 늘지 않는 가장 좁은 폭
+      const n = probe(doc.title, h1).lines;
+      let lo = hw / (n + 1);
+      let hi = hw;
+      for (let i = 0; i < 14 && n > 1; i++) { const mid = (lo + hi) / 2; if (probe(doc.title, { ...h1, maxW: mid }).lines <= n) hi = mid; else lo = mid; }
+      let y = put(para('h1', x0, doc.title, { ...h1, maxW: hi }), rows, 0) + em(1);
+      if (doc.meta.length) {
+        rule(k, y, x0, hw);
+        y += 1 + em(0.5);
+        const dt: TextSpec = { size: 0.8, lh: 1.45, font: 'mono', ink: 'ink2' };
+        const dtW = Math.max(...doc.meta.map(([label]) => probe(label, dt).w));
+        const ddX = x0 + dtW + em(1) + 40; // 열 간격 1em + dd의 브라우저 기본 들여쓰기 40px
+        const ddW = x0 + hw - ddX;
+        doc.meta.forEach(([label, value], i) => {
+          if (i) y += em(0.2);
+          put(para('dt', x0, label, dt), rows, y);
+          const end = value.startsWith('TODO') ? (bar(k, ddX, y, ddW * 0.5, em(1.45)), y + em(1.45)) : put(para('dd', ddX, value, { size: 1, lh: 1.45, maxW: ddW }), rows, y);
+          y = Math.max(end, y + em(0.8 * 1.45));
+        });
+        y += em(0.5);
+        rule(k, y, x0, hw);
+        y += 1;
       }
-      mb = em(1);
-    } else if (b.t === 'chart') {
-      gap(em(0.4));
-      const h = cw / doc.chartAr;
-      k.rect(x0, y, cw, h, { ink: 'line', w: 1, dash: [4, 3] }, { ink: 'ink', a: 0.03 });
-      y += h;
-      mb = em(0.6);
-    } else {
-      // 출처 표기(0.72em): 라벨(모노 굵게) + 문단들
-      const s = 0.72;
-      gap(em(1.2 * s));
-      y += em(0.2 * s) + 1; // 위 안쪽 여백(+ 읽기 화면에서 잰 1px)
-      y = text('attr', x0, y, b.label, { size: s, lh: 1.45, font: 'mono', w: 700, ink: 'ink2', maxW: cw }) + em(0.3 * s);
-      for (const p of b.ps) {
-        if (p.startsWith('TODO')) { bar(x0, y, cw * 0.4, em(1.5 * s)); y += em(1.5 * s); }
-        else y = text('attr', x0, y, p, { size: s, lh: 1.5, ink: 'ink2', maxW: cw });
-        y += em(0.3 * s);
+      inner.push(...textLines(rows));
+      return Math.max(y, H * 0.24);
+    });
+    return { kind: 'title', mt: 0, mb: em(1.2), rows: [{ ...row, k: undefined }, ...inner.map((r): Row => ({ h: 0, ops: [], regions: [], k: r.k, s: r.s }))] };
+  };
+  /** 한 장의 블록들: 위 선 + 제목, 문단·불릿·차트 자리·출처 표기 */
+  const blocksOf = (c: number): Block[] => {
+    const ch = doc.chapters[c];
+    const out: Block[] = [];
+    const head = box((k, rows) => { rule(k, 0); return put(para('h2', x0, ch.title, { size: 1.15, lh: 1.3, w: 700, maxW: cw }), rows, 1 + em(0.8)); });
+    out.push({ kind: 'heading', mt: 0, mb: em(0.45 * 1.15), keepWithNext: true, rows: [{ ...head, k: 'h2', s: ch.title }] });
+    for (const b of ch.blocks) {
+      if (b.t === 'p') out.push({ kind: 'text', mt: 0, mb: em(0.4), split: true, rows: para('p', x0, rich(b.inl), { size: 1, lh: 1.5, maxW: cw }) });
+      else if (b.t === 'todo') out.push({ kind: 'todo', mt: 0, mb: em(0.4), rows: [box((k) => { bar(k, x0, 0, cw * 0.4, em(1.5)); return em(1.5); })] });
+      else if (b.t === 'ul') {
+        b.items.forEach((item, i) => {
+          const rows = para('li', x0 + 40, rich(item), { size: 1, lh: 1.45, maxW: cw - 40 }); // 목록 들여쓰기는 브라우저 기본 40px
+          if (rows.length) { // 글머리 점: 크롬의 바깥 disc 규칙(글꼴 위 높이 A px 기준: 지름 = (⌊2A/3⌋ + 1) / 2, 글 시작에서 왼쪽으로 ⌊2A/3⌋ + 7, 글꼴 상자 위에서 3(A − ⌊2A/3⌋) / 2)
+            const [asc, desc] = fontBox('body', 400);
+            const A = Math.round(asc * pf);
+            const off = Math.floor((A * 2) / 3);
+            const d = Math.floor((off + 1) / 2);
+            const k = kit();
+            k.circle(x0 + 40 - off - 7 + d / 2, (em(1.45) - (asc + desc) * pf) / 2 + Math.floor((3 * (A - off)) / 2) + d / 2, d / 2, undefined, { ink: 'ink' });
+            rows[0] = { ...rows[0], ops: [...k.ops, ...rows[0].ops] };
+          }
+          out.push({ kind: 'item', mt: i ? 0 : em(1), mb: i === b.items.length - 1 ? em(1) : 0, rows });
+        });
+      } else if (b.t === 'chart') {
+        const h = cw / doc.chartAr;
+        out.push({ kind: 'figure', mt: em(0.4), mb: em(0.6), rows: [box((k) => { k.rect(x0, 0, cw, h, { ink: 'line', w: 1, dash: [4, 3] }, { ink: 'ink', a: 0.03 }); return h; })] });
+      } else {
+        // 출처 표기(0.72em): 라벨(모노 굵게, 다음 문단과 같은 쪽에) + 문단들
+        const s = 0.72;
+        const label = box((_k, rows) => put(para('attr', x0, b.label, { size: s, lh: 1.45, font: 'mono', w: 700, ink: 'ink2', maxW: cw }), rows, em(0.2 * s) + 1)); // 위 안쪽 여백(+ 읽기 화면에서 잰 1px)
+        out.push({ kind: 'attr', mt: em(1.2 * s), mb: em(0.3 * s), keepWithNext: true, rows: [{ ...label, k: 'attr', s: b.label }] });
+        b.ps.forEach((p, i) => {
+          const mb = i === b.ps.length - 1 ? 0 : em(0.3 * s);
+          if (p.startsWith('TODO')) out.push({ kind: 'todo', mt: 0, mb, rows: [box((k) => { bar(k, x0, 0, cw * 0.4, em(1.5 * s)); return em(1.5 * s); })] });
+          else out.push({ kind: 'attr', mt: 0, mb, split: true, rows: para('attr', x0, p, { size: s, lh: 1.5, ink: 'ink2', maxW: cw }) });
+        });
       }
-      mb = 0;
     }
-  }
-  // 장 끝 안내(버튼 높이 44px, 종이 아래 여백 1.8em 위에 붙거나 내용 끝 아래): 글은 버튼 세로 가운데
-  const ht: TextSpec = { size: 0.8, lh: 1.3, font: 'mono', ink: 'ink2' };
-  const hintTop = Math.max(y + mb + em(1.4 * 0.8), H - em(1.8) - 44);
-  text('hint', x0, hintTop + (44 - em(0.8 * 1.3)) / 2, ui.hint, ht);
+    return out;
+  };
 
-  // 종이(A4) 아래로 넘는 것은 버린다(질감은 첫 A4만)
-  const ops = k.ops.filter((op) => (op.t === 'text' ? op.y < H - em(0.3) : op.d.every((seg) => seg.every(([, py]) => py <= H))));
-  return { ops, cover, lines };
+  // ---- 쪽에 담기 ----
+  const top = em(2.2);
+  const limit = H - em(1.8);
+  const rh: TextSpec = { size: 0.72, lh: 1.3, font: 'mono', ink: 'ink2' };
+  const contTop = top + em(0.72 * 1.3) + em(0.72 * 0.9); // 러닝 헤더 아래(첫 쪽을 뺀 모든 쪽)
+  interface Draft { chapter: number; first: boolean; start: number; end: number; ops: Op[]; regions: Region[]; lines: PaperPage['lines'] }
+  const drafts: Draft[] = [];
+  let cur!: Draft;
+  let y = 0;
+  const open = (chapter: number, first: boolean) => { y = drafts.length ? contTop : top; cur = { chapter, first, start: y, end: y, ops: [], regions: [], lines: [] }; drafts.push(cur); };
+  const place = (r: Row) => {
+    cur.ops.push(...shift(r.ops, y));
+    cur.regions.push(...r.regions.map((g) => ({ ...g, y: g.y + y })));
+    if (r.s !== undefined && r.k) cur.lines.push({ k: r.k, s: r.s });
+    y += r.h;
+    cur.end = y;
+  };
+  const height = (b: Block) => b.rows.reduce((a, r) => a + r.h, 0);
+  doc.chapters.forEach((_, c) => {
+    open(c, true);
+    const blocks = c === 0 ? [hero(), ...blocksOf(c)] : blocksOf(c);
+    let mb = 0;
+    let fresh = true; // 쪽 맨 위(위 여백을 버린다)
+    blocks.forEach((b, i) => {
+      const next = blocks[i + 1];
+      let gap = fresh ? 0 : Math.max(mb, b.mt);
+      // 이 블록을 놓는 데 필요한 높이: 쪼갤 수 있으면 첫 줄, 아니면 전체. 다음과 붙는 블록은 다음 블록의 첫 줄(또는 전체)까지
+      let need = b.split ? b.rows[0]?.h ?? 0 : height(b);
+      if (b.keepWithNext && next) need = height(b) + Math.max(b.mb, next.mt) + (next.split ? next.rows[0]?.h ?? 0 : height(next));
+      if (!fresh && y + gap + need > limit + 0.5) { open(c, false); gap = 0; fresh = true; }
+      y += gap;
+      for (const r of b.rows) {
+        if (b.split && !fresh && y + r.h > limit + 0.5) { open(c, false); fresh = true; }
+        place(r);
+        if (r.h > 0) fresh = false;
+      }
+      mb = b.mb;
+    });
+  });
+
+  // ---- 쪽 번호가 정해진 뒤: 러닝 헤더, 장 끝 안내(한 쪽짜리 장, ui.hint가 있을 때만) ----
+  const n = drafts.length;
+  const chapterStart = doc.chapters.map((_, c) => drafts.findIndex((d) => d.chapter === c));
+  const pages = drafts.map((d, p): PaperPage => {
+    const k = kit();
+    const lines = [...d.lines];
+    if (p > 0) { // 러닝 헤더: 쪽 번호 + 프로젝트 제목(넘치면 말줄임), 오른쪽 20%는 비운다
+      const count = ui.count(p, n, d.chapter);
+      const tx = x0 + probe(count, rh).w + em(0.72 * 1.2);
+      const avail = x0 + cw * 0.8 - tx;
+      let title = doc.title;
+      if (probe(title, rh).w > avail) { while (title.length > 1 && probe(`${title}…`, rh).w > avail) title = title.slice(0, -1); title += '…'; }
+      const rows: Row[] = [];
+      put(para('run', x0, count, rh), rows, top);
+      put(para('run', tx, title, rh), rows, top);
+      k.ops.push(...rows.flatMap((r) => r.ops));
+      lines.unshift(...rows.map((r) => ({ k: 'run', s: r.s ?? '' })));
+    }
+    const single = d.first && (drafts[p + 1]?.chapter ?? -1) !== d.chapter;
+    const hint = single ? ui.hint?.(d.chapter) : undefined;
+    if (hint) { // 장 끝 안내(버튼 높이 44px, 종이 아래 여백 1.8em 위에 붙거나 내용 끝 아래): 글은 버튼 세로 가운데
+      const hintTop = Math.max(d.end + em(1.4 * 0.8), H - em(1.8) - 44);
+      if (hintTop + 44 <= H) {
+        const rows: Row[] = [];
+        put(para('hint', x0, hint, { size: 0.8, lh: 1.3, font: 'mono', ink: 'ink2' }), rows, hintTop + (44 - em(0.8 * 1.3)) / 2);
+        k.ops.push(...rows.flatMap((r) => r.ops));
+        lines.push(...rows.map((r) => ({ k: 'hint', s: r.s ?? '' })));
+      }
+    }
+    return {
+      ops: [...k.ops, ...d.ops], regions: d.regions, chapter: d.chapter, first: d.first, lines,
+      cover: p === 0 ? { x: W * 0.72, y: H * 0.04, w: W * 0.22, h: W * 0.22 * 1.5 } : null,
+      fill: (d.end - d.start) / (limit - d.start), over: Math.max(0, d.end - limit),
+    };
+  });
+  return { pages, chapterStart, chapterOf: drafts.map((d) => d.chapter) };
 }

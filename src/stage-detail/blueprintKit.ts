@@ -12,12 +12,13 @@ export const MIN_TEXT = 16.2;
 /** 잉크 = detail.css 변수(ink --bp-ink, ink2 --bp-ink-2, line --bp-line, grid --bp-grid, gridMajor --bp-grid-major, bg --bp-bg) */
 export type Ink = 'ink' | 'ink2' | 'line' | 'grid' | 'gridMajor' | 'bg';
 export type Pt = [number, number];
-export interface Stroke { ink: Ink; w: number; dash?: number[]; a?: number; cap?: 'butt' | 'round' }
-export interface Fill { ink: Ink; a?: number }
+/** c: CSS 색으로 직접 칠한다(없으면 ink 이름의 색). 종이 그림의 강조색용(paperArt.ts가 읽는다, 청사진 그리기는 쓰지 않는다) */
+export interface Stroke { ink: Ink; w: number; dash?: number[]; a?: number; cap?: 'butt' | 'round'; c?: string }
+export interface Fill { ink: Ink; a?: number; c?: string }
 export type Font = 'mono' | 'body';
 export type Weight = 400 | 600 | 700;
 /** 조각별 꾸밈(종이 글의 링크용, 없으면 줄의 잉크 그대로): c = CSS 색, u = 밑줄 */
-export interface SegStyle { c?: string; u?: boolean }
+export interface SegStyle { c?: string; u?: boolean; /** 영역 참조(링크 주소): 배치 뒤 이 조각의 사각형을 쪽의 영역으로 모은다 */ r?: string }
 export interface Seg extends SegStyle { s: string; w: Weight; x: number }
 export type Op =
   /** 선·도형: d = 부분 경로들(각각 점 목록). close면 닫는다. draw면 탭을 열 때 선이 그려지는 애니메이션(SVG만, reduced-motion이면 없음) */
@@ -216,7 +217,7 @@ function wrapSoft(parts: [string, Weight, SegStyle?][], maxW: number, m: (s: str
   let x = 0;
   const put = (f: Frag) => {
     const last = line[line.length - 1];
-    if (last && last.w === f.w && last.c === f.st?.c && last.u === f.st?.u) last.s += f.s; else line.push({ s: f.s, w: f.w, x, ...f.st });
+    if (last && last.w === f.w && last.c === f.st?.c && last.u === f.st?.u && last.r === f.st?.r) last.s += f.s; else line.push({ s: f.s, w: f.w, x, ...f.st });
     x += m(f.s, f.w);
   };
   const flush = () => { lines.push(line); line = []; x = 0; };

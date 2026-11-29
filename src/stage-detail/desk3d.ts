@@ -173,7 +173,7 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[];
   const targets: Target[] = [];
   const sheetTex = {} as Record<SheetId, Texture[]>;
   const texLong: Record<SheetId, number> = { paper: opts.mobile ? C.sheets.paperTex.mobile : C.sheets.paperTex.desktop, blueprint: 1024 }; // 질감 크기는 처음부터 고정(그림만 바꿔 올린다)
-  // 결과 종이는 묶음(슬롯 0 = 맨 위, 슬롯은 자리가 고정): 장 순서는 윗면 재질만 돌려 끼워 바꾼다(지오메트리 하나를 함께 쓴다)
+  // 결과 종이는 묶음(슬롯 0 = 맨 위, 슬롯은 자리가 고정): 쪽 순서는 윗면 재질(= 질감) 고리를 돌려 끼워 바꾼다(지오메트리 하나를 함께 쓴다)
   const ST = C.sheets.stack;
   const stackFaces: MeshStandardMaterial[] = [];
   const stack: { mesh: Mesh; x: number; y: number; z: number; rot: number }[] = [];
@@ -344,12 +344,18 @@ export async function buildDesk(opts: { mobile: boolean; others: OtherProject[];
       t.onUpdate = () => { t.onUpdate = null; c.width = c.height = 0; };
       t.needsUpdate = true;
     },
-    /** 결과 종이 묶음. setPage(p): p장을 맨 위로(위에서부터 p, p+1, … 순환, 재질만 돌려 끼운다). slide(sy, sz, up): 맨 위 장은 위로 sy·뒤(−z)로 sz m, 아래 장들은 한 슬롯 위 자리로 up(0..1)만큼(넘김 연출, 0·0·0 = 제자리) */
+    /**
+     * 결과 종이 묶음. faces = 윗면 재질(질감) 수(쪽 수와 무관: 쪽이 몇이든 이 질감들을 돌려 쓴다, 질감 번호 = setSheetArt의 page).
+     * rotate(base): 슬롯 i(0 = 맨 위)가 질감 (base + i) % faces를 쓴다(앞으로 넘기면 base + 1, 뒤로 넘기면 − 1. 재질만 돌려 끼운다).
+     * slide(sy, sz, up): 맨 위 장은 위로 sy·뒤(−z)로 sz m, 아래 장들은 한 슬롯 위 자리로 up(0..1)만큼(넘김 연출, 0·0·0 = 제자리)
+     */
     paper: {
-      pages: stack.length,
-      setPage(p: number) { stack.forEach((s, i) => { (s.mesh.material as Material[])[2] = stackFaces[(p + i) % stack.length]; }); },
+      faces: stack.length,
+      rotate(base: number) { const n = stack.length; stack.forEach((s, i) => { (s.mesh.material as Material[])[2] = stackFaces[(((base + i) % n) + n) % n]; }); },
       slide(sy: number, sz: number, up: number) { stackPos.sy = sy; stackPos.sz = -sz; stackPos.up = up; placeStack(); },
     },
+    /** ?debug 확인용: 시트 질감과 같은 방식(결 바탕 + draw)으로 그린 canvas를 돌려준다(GPU에 올리지 않는다) */
+    sheetPreview(id: SheetId, draw: (x: CanvasRenderingContext2D, w: number, h: number) => void) { const c = sheetCanvas(id, texLong[id]); draw(c.getContext('2d')!, c.width, c.height); return c; },
     /** 비네트 판을 카메라에 붙이고 화면 크기에 맞춘다(resize마다) */
     fitVignette(camera: PerspectiveCamera) {
       if (vignette.parent !== camera) { camera.add(vignette); scene.add(camera); }
