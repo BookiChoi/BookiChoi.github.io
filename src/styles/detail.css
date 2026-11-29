@@ -412,7 +412,17 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 /* 종이 입력 면(scene3d bindPageInput): 투명, 스크롤 없음. 휠·스와이프·키는 쪽 넘김이라 브라우저 스크롤·확대·당김을 막는다 */
 .pp-track { position: absolute; inset: 0; touch-action: none; overscroll-behavior: none; }
 /* 쪽 위 링크(scene3d placeLinks): 질감에 그려진 링크 글 자리에 놓는 투명 <a>. 보이는 것은 포커스 테두리뿐 */
-.pp-links { transform-origin: 0 0; } /* 확대·이동은 묶음의 transform으로 따라간다(scene3d followPaper) */
+.pp-over { transform-origin: 0 0; } /* 확대·이동은 이 층의 transform으로 따라간다(scene3d followPaper) */
+/* 그림의 만질 수 있는 영역(scene3d makeCtl): 투명한 실제 컨트롤. 누르는 칸은 최소 44px, 보이는 사각형(--px·--py만큼 안쪽)에만 hover·누름·포커스 표시 */
+.pp-ctl { position: absolute; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.pp-ctl::after { content: ''; position: absolute; inset: var(--py, 0) var(--px, 0); border-radius: 3px; }
+@media (hover: hover) { .pp-ctl:hover::after { background: rgba(42, 37, 31, 0.05); box-shadow: inset 0 0 0 1px rgba(42, 37, 31, 0.4); } }
+.pp-ctl:active::after { background: rgba(42, 37, 31, 0.1); }
+.pp-ctl:focus-visible { outline: none; }
+.pp-ctl:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pp-ctl[role='slider'] { cursor: ew-resize; }
+.pp-ctl[role='slider'][aria-orientation='vertical'] { cursor: ns-resize; }
+.pp-fig { position: absolute; pointer-events: none; }
 .pp-links a { position: absolute; border-radius: 2px; }
 .pp-track.is-zoom { cursor: grab; }
 .pp-track.is-zoom.is-grab { cursor: grabbing; }

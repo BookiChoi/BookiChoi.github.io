@@ -168,7 +168,9 @@ export const DESK = {
       gestureGapMs: 160, wheelThreshold: 60, lockMs: 600,
       // 트랙패드 관성 꼬리(손을 뗀 뒤 1~3초, 16ms 안팎 간격으로 줄어드는 wheel) 안의 새 스와이프: |deltaY|가 이 제스처의 최소값 × surgeRatio 이상이고 surgeMinPx 이상이면
       // 간격이 gestureGapMs 미만이어도 새 제스처로 본다(관성은 줄어들기만 하므로 다시 커지면 손가락이 새로 민 것). swipePx: 터치 세로 스와이프로 넘기는 최소 거리
-      surgeRatio: 2, surgeMinPx: 8, swipePx: 40 },
+      surgeRatio: 2, surgeMinPx: 8, swipePx: 40,
+      // 그림의 만질 수 있는 영역(겹친 컨트롤): 누르는 칸의 최소 크기 hitPx(보이는 사각형이 작아도), 끌기 값이 달라붙는 거리 snapPx(화면 px)
+      hitPx: 44, snapPx: 8 },
     read: { elevDeg: 89, moveMs: 700, appearAt: 0.85, fadeInMs: 250, fadeOutMs: 150, reducedFadeMs: 350, marginX: 48, marginY: 76, fontPerPx: 14 / 740 },
     // 청사진 읽기(scene3d bindPan): 끌어서 이동(마우스·한 손가락, 터치는 놓으면 관성 inertiaMs)·줌(휠·핀치, zoomFollow = 휠 줌 추종 초당 감쇠).
     // 줌 범위: far = 시트 전체가 버튼이 가리지 않는 띠에 들어오는 거리, near = 가장 작은 글자(blueprintKit MIN_TEXT)가 화면 maxFontPx(터치 maxFontPxTouch)가 되는 거리.

@@ -4,6 +4,7 @@
 // 그대로 옮긴 값이라 같은 글·같은 폭이면 브라우저와 줄바꿈이 같다. CSS를 바꾸면 여기 값도 같이 바꾼다.
 // 모델: 블록(Block) = 줄(Row)들의 묶음(글 문단은 줄 단위로 쪽을 넘고, 불릿 항목·그림·제목부는 쪼개지 않는다), 쪽(PaperPage) = 놓인 줄의 명령 + 영역(Region) 목록.
 // 영역은 지금 링크뿐이고, 만질 수 있는 요소(슬라이더·토글 등)가 같은 형식으로 들어올 자리다. 장(챕터)은 새 종이에서 시작하고 첫 장은 표제부와 같은 쪽을 쓴다
+import type { FigState, Lang, PaperFigure } from './paperFigures';
 import { fam, fontCss, Kit, measure, type Font, type Op, type Rich, type SegStyle, type Weight } from './blueprintKit';
 import { DESK } from './desk.config';
 
@@ -14,16 +15,26 @@ const TODO = 'TODO: 내 확인 필요';
 export interface PaperGeo { w: number; h: number; pf: number }
 type Inline = [text: string, kind: 'n' | 'b' | 'a', href?: string];
 type Para = { t: 'p'; inl: Inline[] } | { t: 'todo' } | { t: 'ul'; items: Inline[][] } | { t: 'chart' } | { t: 'attr'; label: string; ps: string[] };
-export interface PaperDoc { title: string; meta: [string, string][]; chapters: { title: string; blocks: Para[] }[]; chartAr: number }
+export interface PaperDoc { title: string; meta: [string, string][]; chapters: { num: string; title: string; blocks: Para[] }[]; chartAr: number }
 export interface Rect { x: number; y: number; w: number; h: number }
-/** 쪽 위의 만질 수 있는 자리(쪽 좌표). 지금은 링크뿐 */
-export interface Region extends Rect { kind: 'link'; href: string; label: string }
+/**
+ * 쪽 위의 만질 수 있는 자리(쪽 좌표). label = 접근성 이름. link는 본문 글의 링크, 나머지는 그림(paperFigures)이 낸다:
+ * press = 여러 개 중 하나 고르기(상태 key를 value로), toggle = 켜고 끄기, drag = 한 축으로 끌어 값 바꾸기(min~max, step, snaps = 달라붙는 값. 사각형이 값의 범위)
+ */
+export type Region = Rect & { label: string } & (
+  | { kind: 'link'; href: string }
+  | { kind: 'press'; key: string; value: string; on: boolean }
+  | { kind: 'toggle'; key: string; on: boolean }
+  | { kind: 'drag'; key: string; axis: 'x' | 'y'; min: number; max: number; step: number; snaps?: number[]; value: number; valueText: string });
+type LinkRegion = Extract<Region, { kind: 'link' }>;
+/** 쪽에 놓인 그림의 자리 */
+export interface FigBox extends Rect { fig: PaperFigure }
 /** 줄: 자기 위 끝을 y = 0으로 그린 명령(x는 쪽 좌표), 높이, 영역, 대조용 글(k = 어느 요소의 줄인지) */
-interface Row { h: number; ops: Op[]; regions: Region[]; k?: string; s?: string }
+interface Row { h: number; ops: Op[]; regions: Region[]; k?: string; s?: string; fig?: PaperFigure }
 /** 블록: 위·아래 여백(이웃과는 큰 쪽 하나로 겹친다), split = 줄 사이에서 쪽을 넘어도 되는지, keepWithNext = 다음 블록(의 첫 줄)과 같은 쪽에 */
 export interface Block { kind: 'title' | 'heading' | 'text' | 'item' | 'figure' | 'attr' | 'todo'; mt: number; mb: number; split?: boolean; keepWithNext?: boolean; rows: Row[] }
 /** 한 쪽: 명령, 영역, 표지 그림 자리(첫 쪽만), 속한 장(0부터)과 그 장의 첫 쪽인지, 줄 목록(대조·검사용), 채움 비율, 쪽 밖으로 넘친 높이(쪼갤 수 없는 블록이 쪽보다 클 때만 > 0) */
-export interface PaperPage { ops: Op[]; regions: Region[]; cover: Rect | null; chapter: number; first: boolean; lines: { k: string; s: string }[]; fill: number; over: number }
+export interface PaperPage { ops: Op[]; regions: Region[]; figs: FigBox[]; cover: Rect | null; chapter: number; first: boolean; lines: { k: string; s: string }[]; fill: number; over: number }
 /** 쪽 묶음과 쪽 ↔ 장 대응표(chapterStart[c] = c장의 첫 쪽, chapterOf[p] = p쪽의 장) */
 export interface PaperBook { pages: PaperPage[]; chapterStart: number[]; chapterOf: number[] }
 /** count(p, n): 러닝 헤더의 쪽 번호 글(p쪽 / 전체 n). link: 링크 색 */
@@ -76,7 +87,7 @@ export function readPaper(paper: Element): PaperDoc {
       else if (el.classList.contains('attribution')) blocks.push({ t: 'attr', label: flat(el.querySelector('.label')?.textContent).trim(), ps: [...el.querySelectorAll('p')].map((p) => flat(p.textContent).trim()) });
       else { warn('모르는 블록 태그', el); const inl = inline(el); if (inl.length) blocks.push({ t: 'p', inl }); }
     }
-    return { title: heading(ch?.querySelector('h2') ?? null), blocks };
+    return { num, title: heading(ch?.querySelector('h2') ?? null), blocks };
   });
   const frame = paper.querySelector('.chart-frame');
   const [a, b] = (frame ? getComputedStyle(frame).aspectRatio : '').split('/').map(Number);
@@ -105,8 +116,8 @@ export const resetPaperMetrics = () => metrics.clear();
 interface TextSpec { size: number; lh: number; font?: Font; w?: Weight; ink?: 'ink' | 'ink2'; maxW?: number }
 const shift = (ops: Op[], dy: number): Op[] => ops.map((o) => (o.t === 'text' ? { ...o, y: o.y + dy } : { ...o, d: o.d.map((seg) => seg.map(([x, y]): [number, number] => [x, y + dy])) }));
 
-/** 종이 글 전체를 쪽에 나눠 담는다. 프로젝트와 무관하다(doc의 장 수만큼) */
-export function paginate(doc: PaperDoc, geo: PaperGeo, lang: 'en' | 'ko', ui: PaperUi): PaperBook {
+/** 종이 글 전체를 쪽에 나눠 담는다. 프로젝트와 무관하다(doc의 장 수만큼). figures: 이 프로젝트의 그림(자리만 잡는다, 내용은 pageOps가 그릴 때) */
+export function paginate(doc: PaperDoc, geo: PaperGeo, lang: Lang, ui: PaperUi, figures: PaperFigure[] = []): PaperBook {
   const { w: W, h: H, pf } = geo;
   const em = (v: number) => v * pf;
   const x0 = em(2.2);
@@ -124,7 +135,7 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: 'en' | 'ko', ui: Pa
     k.text(x, (lh - (asc + desc) * size) / 2 + asc * size, r, { size, lh, font, w: o.w, ink: o.ink, maxW: o.maxW, soft: true });
     return k.ops.map((op, i): Row => {
       if (op.t !== 'text') return { h: 0, ops: [], regions: [] };
-      const regions: Region[] = [];
+      const regions: LinkRegion[] = [];
       for (const g of op.segs) {
         if (!g.r) continue;
         const last = regions[regions.length - 1];
@@ -189,9 +200,13 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: 'en' | 'ko', ui: Pa
   const blocksOf = (c: number): Block[] => {
     const ch = doc.chapters[c];
     const out: Block[] = [];
+    const figs = figures.filter((f) => f.chapter === ch.num);
+    /** 그림 블록(쪼개지 않는다): 자리만 잡는 줄 하나 */
+    const fig = (at: PaperFigure['at']) => { for (const f of figs) if (f.at === at) out.push({ kind: 'figure', mt: em(0.6), mb: em(0.6), rows: [{ h: f.height(cw, pf, lang), ops: [], regions: [], fig: f }] }); };
     const head = box((k, rows) => { rule(k, 0); return put(para('h2', x0, ch.title, { size: 1.15, lh: 1.3, w: 700, maxW: cw }), rows, 1 + em(0.8)); });
     out.push({ kind: 'heading', mt: 0, mb: em(0.45 * 1.15), keepWithNext: true, rows: [{ ...head, k: 'h2', s: ch.title }] });
-    for (const b of ch.blocks) {
+    fig('top');
+    ch.blocks.forEach((b, bi) => {
       if (b.t === 'p') out.push({ kind: 'text', mt: 0, mb: em(0.4), split: true, rows: para('p', x0, rich(b.inl), { size: 1, lh: 1.5, maxW: cw }) });
       else if (b.t === 'todo') out.push({ kind: 'todo', mt: 0, mb: em(0.4), rows: [box((k) => { bar(k, x0, 0, cw * 0.4, em(1.5)); return em(1.5); })] });
       else if (b.t === 'ul') {
@@ -210,7 +225,8 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: 'en' | 'ko', ui: Pa
         });
       } else if (b.t === 'chart') {
         const h = cw / doc.chartAr;
-        out.push({ kind: 'figure', mt: em(0.4), mb: em(0.6), rows: [box((k) => { k.rect(x0, 0, cw, h, { ink: 'line', w: 1, dash: [4, 3] }, { ink: 'ink', a: 0.03 }); return h; })] });
+        if (figs.some((f) => f.at === 'chart')) fig('chart'); // 차트 자리(점선 상자)를 실제 그림이 대신한다
+        else out.push({ kind: 'figure', mt: em(0.4), mb: em(0.6), rows: [box((k) => { k.rect(x0, 0, cw, h, { ink: 'line', w: 1, dash: [4, 3] }, { ink: 'ink', a: 0.03 }); return h; })] });
       } else {
         // 출처 표기(0.72em): 라벨(모노 굵게, 다음 문단과 같은 쪽에) + 문단들
         const s = 0.72;
@@ -222,7 +238,9 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: 'en' | 'ko', ui: Pa
           else out.push({ kind: 'attr', mt: 0, mb, split: true, rows: para('attr', x0, p, { size: s, lh: 1.5, ink: 'ink2', maxW: cw }) });
         });
       }
-    }
+      fig(bi);
+    });
+    fig('end');
     return out;
   };
 
@@ -231,15 +249,16 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: 'en' | 'ko', ui: Pa
   const limit = H - em(1.8);
   const rh: TextSpec = { size: 0.72, lh: 1.3, font: 'mono', ink: 'ink2' };
   const contTop = top + em(0.72 * 1.3) + em(0.72 * 0.9); // 러닝 헤더 아래(첫 쪽을 뺀 모든 쪽)
-  interface Draft { chapter: number; first: boolean; start: number; end: number; ops: Op[]; regions: Region[]; lines: PaperPage['lines'] }
+  interface Draft { chapter: number; first: boolean; start: number; end: number; ops: Op[]; regions: Region[]; figs: FigBox[]; lines: PaperPage['lines'] }
   const drafts: Draft[] = [];
   let cur!: Draft;
   let y = 0;
-  const open = (chapter: number, first: boolean) => { y = drafts.length ? contTop : top; cur = { chapter, first, start: y, end: y, ops: [], regions: [], lines: [] }; drafts.push(cur); };
+  const open = (chapter: number, first: boolean) => { y = drafts.length ? contTop : top; cur = { chapter, first, start: y, end: y, ops: [], regions: [], figs: [], lines: [] }; drafts.push(cur); };
   const place = (r: Row) => {
     cur.ops.push(...shift(r.ops, y));
     cur.regions.push(...r.regions.map((g) => ({ ...g, y: g.y + y })));
     if (r.s !== undefined && r.k) cur.lines.push({ k: r.k, s: r.s });
+    if (r.fig) cur.figs.push({ fig: r.fig, x: x0, y, w: cw, h: r.h });
     y += r.h;
     cur.end = y;
   };
@@ -285,10 +304,29 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: 'en' | 'ko', ui: Pa
       lines.unshift(...rows.map((r) => ({ k: 'run', s: r.s ?? '' })));
     }
     return {
-      ops: [...k.ops, ...d.ops], regions: d.regions, chapter: d.chapter, first: d.first, lines,
+      ops: [...k.ops, ...d.ops], regions: d.regions, figs: d.figs, chapter: d.chapter, first: d.first, lines,
       cover: p === 0 ? { x: W * 0.72, y: H * 0.04, w: W * 0.22, h: W * 0.22 * 1.5 } : null,
       fill: (d.end - d.start) / (limit - d.start), over: Math.max(0, d.end - limit),
     };
   });
   return { pages, chapterStart, chapterOf: drafts.map((d) => d.chapter) };
+}
+
+/**
+ * 쪽을 지금 상태로: 글의 명령·영역(고정)에 그림의 명령·영역(상태에 따라 달라진다)을 더한다. 질감 그리기와 겹친 컨트롤이 같은 결과를 쓴다.
+ * lines = 그림 안 글(숫자 점검용), alts = 그림마다 대체 텍스트
+ */
+export function pageOps(page: PaperPage, pf: number, lang: Lang, state: FigState) {
+  const ops = [...page.ops];
+  const regions = [...page.regions];
+  const lines: PaperPage['lines'] = [];
+  const alts: (Rect & { id: string; text: string })[] = [];
+  for (const b of page.figs) {
+    const k = new Kit(lang, 0, 1);
+    regions.push(...b.fig.draw({ k, x: b.x, y: b.y, w: b.w, em: pf, lang, state }));
+    ops.push(...k.ops);
+    for (const o of k.ops) if (o.t === 'text') lines.push({ k: `fig:${b.fig.id}`, s: o.segs.map((g) => g.s).join('') });
+    alts.push({ id: b.fig.id, x: b.x, y: b.y, w: b.w, h: b.h, text: b.fig.alt(state, lang) });
+  }
+  return { ops, regions, lines, alts };
 }
