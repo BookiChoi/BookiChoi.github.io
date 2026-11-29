@@ -8,8 +8,8 @@ import type { OtherProject } from './rack3d';
 import { createSwapper, type OtherRaw } from './swap';
 import { artSvg, BP_H, BP_U, buildArt, drawArt, loadArtFonts, type BlueprintArt, type ZoneRect } from './blueprint';
 import { blueprintToWorld, camPos, clampTarget, EASE, fitRectPose, introAt, introPose, lerpPose, peekTarget, project, selectPose, sheetCorners, sheetLayout, topPose, type Pose, type V3 } from './rig';
-import { dwellY, segAt, segments, travelPose, type Seg } from './tour';
 import { reducedMotion } from './kit';
+import { drawPaperArt } from './paperArt';
 
 const C = DESK.desk3d;
 const MODE_CLASSES = ['desk-js', 'desk-3d', 'desk-reduced', 'desk-ready'];
@@ -149,7 +149,7 @@ export async function createDesk3d(root: HTMLElement) {
     return { slug, rows: [['', title], ...rows] as [string, string][] };
   };
   const makeArt = () => { const a = artInput(); return buildArt(root, a.slug, lang, a.rows); };
-  /** 글꼴(이 페이지 글자)을 받은 뒤 그림을 만들고 책상 질감에 그린다. 읽기 SVG는 다음에 열 때 이 그림으로 */
+  /** 글꼴(이 페이지 글자)을 받은 뒤 그림을 만들고 책상 질감(청사진, 종이 플레이스홀더)에 그린다. 읽기 SVG는 다음에 열 때 이 그림으로 */
   const refreshArt = async () => {
     const paper = root.querySelector('.desk-paper');
     await loadArtFonts(paper?.textContent ?? '');
@@ -158,24 +158,30 @@ export async function createDesk3d(root: HTMLElement) {
     bpSvg = null;
     const cs = getComputedStyle(root.querySelector('.detail') ?? root);
     const v = (n: string) => cs.getPropertyValue(n).trim();
-    desk!.setBlueprintArt((x, w) => drawArt(x, bpArt!, w / BP_U, { ink: v('--bp-ink'), ink2: v('--bp-ink-2'), line: v('--bp-line'), grid: v('--bp-grid'), gridMajor: v('--bp-grid-major') }));
+    desk!.setSheetArt('blueprint', (x, w) => drawArt(x, bpArt!, w / BP_U, { ink: v('--bp-ink'), ink2: v('--bp-ink-2'), line: v('--bp-line'), grid: v('--bp-grid'), gridMajor: v('--bp-grid-major') }));
+    desk!.setSheetArt('paper', (x, w, h) => drawPaperArt(x, w, h, root));
     if (debug && bpArt.overflow.some((o) => o.over > 0)) console.warn('blueprint: 칸 넘침', bpArt.overflow.filter((o) => o.over > 0));
     wake();
   };
+  /** glide: 카메라만 움직이는 tween(구역 버튼·키·더블클릭으로 칸 맞춤 포즈까지). 끝나면 보기 상태가 그 포즈가 된다 */
+  interface Glide { from: Pose; to: () => Pose; t0: number; ms: number }
+  /** 청사진 보기 상태: 카메라 목표점(x, z, 상판 위)과 거리. 입력은 goal만 바꾸고 프레임이 view를 따라가게 한다 */
+  interface View { x: number; z: number; dist: number }
   /**
-   * poses: 정류장 포즈(구역들 챕터 순 + 마지막 표제란). ppm: 같은 줌의 화면 px / 월드 m.
-   * glide: 스크롤 경로와 따로 카메라만 움직이는 tween(구역 버튼의 직선 이동, 이동 중 스크롤이면 이어 받기). y = 버튼이 맞춘 scrollTop(이어 받기는 없음)
+   * kind: 어느 시트의 읽기인지(청사진 = 끌어서 이동·줌 + 칸 정류장(구역 버튼·키·더블클릭 목적지), 종이 = 카메라 고정 + 종이만 일반 스크롤).
+   * track: 입력 칸(종이 = 스크롤 칸, 청사진 = 조작 면). poses: 정류장 칸 맞춤 포즈. btnStop: 버튼 i → 정류장 번호. at: 종이의 고정 포즈.
+   * band: 버튼이 가리지 않는 화면 띠(px). zoom: 거리 범위(near = 글자 상한, far = 시트 전체). base: SVG 판을 마지막으로 실제 크기로 맞춘 사각형(움직이는 동안은 transform만).
+   * vel: 터치 드래그를 놓은 뒤 관성(px/ms). ro: 종이 내용 높이 감시
    */
-  interface Glide { from: Pose; to: () => Pose; t0: number; ms: number; y?: number }
-  /**
-   * kind: 어느 시트의 여행인지(청사진 = 구역 정류장들 + 표제란, 종이 = 카메라 고정 + 종이만 일반 스크롤). btnStop: 버튼 i → 정류장 번호(청사진만, i 그대로).
-   * at: 종이의 고정 포즈(있으면 segs 대신). ro: 종이 내용 높이 감시
-   */
-  interface Tour { kind: SheetId; segs: Seg[]; total: number; poses: Pose[]; ppm: number; track: HTMLElement; spacer: HTMLElement; sheet: HTMLElement; nav: HTMLElement; btns: HTMLButtonElement[]; btnStop: number[]; at?: (y: number) => Pose; cur: number; active: number; glide: Glide | null; ro: ResizeObserver | null }
+  interface Tour {
+    kind: SheetId; poses: Pose[]; ppm: number; track: HTMLElement; spacer: HTMLElement | null; sheet: HTMLElement; nav: HTMLElement; btns: HTMLButtonElement[]; btnStop: number[];
+    at?: () => Pose; total: number; active: number; glide: Glide | null; ro: ResizeObserver | null;
+    view: View; goal: View; band: { x0: number; y0: number; bw: number; bh: number }; zoom: { near: number; far: number };
+    base: { l: number; t: number; w: number; h: number } | null; vel: [number, number] | null; hint: HTMLElement | null;
+  }
   let tour: Tour | null = null;
   const PT = C.paperTour;
   const sectionsParam = debug ? qs.get('sections') : null; // ?debug&sections=01,08: 종이에 보이는 섹션을 이 목록으로만(검증용)
-  let tourHold: number | null = null; // ?debug 캡처용: 여행 위치(px)를 스크롤 대신 이 값으로
   let holdU: number | null = null; // ?debug 캡처용: 이동 진행을 이 값에 멈춘다
   let fixedPose: Pose | null = null; // ?debug 캡처용: 카메라를 이 포즈에 고정한다
 
@@ -190,9 +196,7 @@ export async function createDesk3d(root: HTMLElement) {
     sel = selectPose(camera.aspect, selElev);
     if (readId && (state === 'toRead' || state === 'read')) {
       fitTop();
-      const f = tour?.total ? tour.track.scrollTop / tour.total : 0; // 여행: 진행 비율을 유지한 채 정류장·트랙을 다시 계산(placeOverlay)
-      placeOverlay();
-      if (tour) tour.track.scrollTop = tour.cur = f * tour.total;
+      placeOverlay(); // 정류장·띠·줌 범위를 다시 계산(청사진은 보기 상태를 새 범위로 클램프)
       if (tween) tween.to = tour ? tour.poses[0] : topP!;
     }
   };
@@ -204,43 +208,64 @@ export async function createDesk3d(root: HTMLElement) {
     const c = blueprintToWorld(r.x + r.w / 2, r.y + r.h / 2, BP_U, BP_H);
     return [pts, [c[0], C.table.height, c[2]]];
   };
+  const TAN = Math.tan((C.camera.fov * Math.PI) / 360);
+  const BS = sheetLayout().blueprint;
+  /** 거리 dist에서 화면 1 px = 월드 몇 m(탑뷰 근사: 고도 89°라 기울기는 무시) */
+  const wppAt = (dist: number) => (2 * dist * TAN) / view.clientHeight;
   /**
-   * 화면 크기에 따른 값(dialog가 열린 뒤): 정류장 포즈와 트랙 구간·길이. 정류장 = 그림의 칸(읽는 순서) + 마지막 표제란.
-   * 칸은 버튼이 가리지 않는 띠에 맞춘다: 가로 화면은 왼쪽 구역 버튼 패널 오른쪽, 세로 화면은 위 portraitTopPx(닫기 버튼)와 아래 구역 버튼 줄 사이.
-   * 포즈 = 칸(+ marginU)을 그 띠의 fitX/fitY 안에 맞춘 거리 ÷ 칸 zoom, 띠 가운데에 칸 가운데. 시트 밖이 띠 안에 보이지 않게 띠 기준으로 클램프한다
-   * (띠 밖, 버튼 뒤로는 책상 가장자리가 보일 수 있다)
+   * 보기 상태를 범위 안으로: 거리는 [near, far], 목표점은 버튼이 가리지 않는 띠(band)가 시트 밖을 보지 않게(띠가 시트보다 크면 그 축은 가운데).
+   * 띠 밖(버튼 뒤)은 시트 가장자리 너머 책상이 보일 수 있다
+   */
+  const clampView = (t: Tour, v: View): View => {
+    const w = view.clientWidth;
+    const h = view.clientHeight;
+    const dist = Math.min(t.zoom.far, Math.max(t.zoom.near, v.dist));
+    const wpp = wppAt(dist);
+    const m = TT.edgePx * wpp;
+    const { x0, y0, bw, bh } = t.band;
+    const ox = (x0 + bw / 2 - w / 2) * wpp; // 띠 가운데가 화면 가운데에서 떨어진 월드 거리
+    const oz = (y0 + bh / 2 - h / 2) * wpp;
+    const lim = (c: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, c)));
+    const sz = C.sheets.blueprint.d;
+    const bx = lim(v.x + ox, BS.cx - BS.w / 2 + (bw / 2) * wpp + m, BS.cx + BS.w / 2 - (bw / 2) * wpp - m);
+    const bz = lim(v.z + oz, -sz / 2 + (bh / 2) * wpp + m, sz / 2 - (bh / 2) * wpp - m);
+    return { x: bx - ox, z: bz - oz, dist };
+  };
+  const viewPose = (v: View): Pose => ({ target: [v.x, C.table.height, v.z], elev: (R.elevDeg * Math.PI) / 180, azim: 0, dist: v.dist });
+  const toView = (p: Pose): View => ({ x: p.target[0], z: p.target[2], dist: p.dist });
+  /**
+   * 화면 크기에 따른 값(dialog가 열린 뒤): 버튼이 가리지 않는 띠(가로 화면 = 왼쪽 구역 버튼 패널 오른쪽, 세로 화면 = 위 portraitTopPx와 아래 구역 버튼 줄 사이),
+   * 줌 범위(far = 시트 전체가 띠에 들어오는 거리, near = 본문 글자가 화면 maxFontPx가 되는 거리), 정류장 칸 맞춤 포즈(칸 + marginU를 띠의 fitX/fitY에, ÷ 칸 zoom).
+   * 보기 상태는 새 범위로 다시 클램프한다
    */
   const blueprintGeom = (t: Tour) => {
     const w = view.clientWidth;
     const h = view.clientHeight;
     const aspect = w / h;
-    const tan = Math.tan((C.camera.fov * Math.PI) / 360);
     const vr = view.getBoundingClientRect();
     const nr = t.nav.getBoundingClientRect();
     const portrait = aspect < 1;
     const x0 = portrait ? 0 : Math.max(0, nr.right - vr.left + TT.navGapPx);
     const y0 = portrait ? TT.portraitTopPx : 0;
     const y1 = portrait ? Math.min(h, nr.top - vr.top) : h;
-    const bw = w - x0;
-    const bh = y1 - y0;
-    const s = sheetLayout().blueprint;
-    const sz = C.sheets.blueprint.d;
+    t.band = { x0, y0, bw: w - x0, bh: y1 - y0 };
+    const fx = (TT.fitX * t.band.bw) / w;
+    const fy = (TT.fitY * t.band.bh) / h;
+    const font = Math.max(...bpArt!.stops.map((st) => ('font' in st.rect ? Number(st.rect.font) : 0)), 1);
+    const far = fitRectPose(sheetCorners('blueprint'), [BS.cx, C.table.height, 0], aspect, fx, fy).dist;
+    t.zoom = { far, near: 1e-6 }; // 정류장 계산 동안은 near 제한 없이
     t.poses = bpArt!.stops.map((st) => {
       const [pts, c] = zoneWorld(st.rect, TT.marginU);
-      const dist = fitRectPose(pts, c, aspect, (TT.fitX * bw) / w, (TT.fitY * bh) / h).dist / st.zoom;
-      const wpp = (2 * dist * tan) / h; // 월드 m / 화면 px
-      const m = TT.edgePx * wpp;
-      const lim = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
-      // 띠 가운데가 볼 점: 칸 가운데를 띠 반폭·반높이만큼 시트 안쪽으로
-      const bx = lim(c[0], s.cx - s.w / 2 + (bw / 2) * wpp + m, s.cx + s.w / 2 - (bw / 2) * wpp - m);
-      const bz = lim(c[2], -sz / 2 + (bh / 2) * wpp + m, sz / 2 - (bh / 2) * wpp - m);
-      // 카메라 목표 = 띠 가운데가 그 점에 오도록(띠 가운데가 화면 가운데보다 오른쪽·아래면 목표는 왼쪽·위로)
-      const target: V3 = [bx - (x0 + bw / 2 - w / 2) * wpp, c[1], bz - (y0 + bh / 2 - h / 2) * wpp];
-      return { target, elev: (R.elevDeg * Math.PI) / 180, azim: 0, dist };
+      const dist = fitRectPose(pts, c, aspect, fx, fy).dist / st.zoom;
+      return viewPose(clampView(t, { x: c[0] - (x0 + t.band.bw / 2 - w / 2) * wppAt(dist), z: c[2] - (y0 + t.band.bh / 2 - h / 2) * wppAt(dist), dist }));
     });
-    const ppm = (t.ppm = h / (2 * t.poses[0].dist * tan)); // 첫 칸 줌의 화면 px / 월드 m: 이동 길이 ∝ 화면에서 움직이는 거리
-    Object.assign(t, segments(t.poses.map((p) => [p.target[0] * ppm, p.target[2] * ppm]), h));
-    t.spacer.style.height = `${t.total + h}px`;
+    // near: 글자(단위) × 화면 px/단위 = maxFontPx. 화면 px/단위 = h / (2·dist·tan) × 시트 폭 / U
+    const near = (font * h * BS.w) / (2 * TAN * BP_U * (portrait ? TT.maxFontPxTouch : TT.maxFontPx));
+    t.zoom = { far, near: Math.min(near, ...t.poses.map((p) => p.dist)) };
+    t.ppm = h / (2 * t.poses[0].dist * TAN);
+    if (Number.isNaN(t.view.dist)) t.view = t.goal = toView(t.poses[0]); // 처음 열 때: 첫 칸 맞춤
+    t.view = clampView(t, t.view);
+    t.goal = clampView(t, t.goal);
   };
   /**
    * 읽기 종이(dialog가 열린 뒤, 데스크톱·모바일·reduced 공통): 카메라는 한 포즈에 고정하고 HTML 종이만 일반 페이지처럼 스크롤한다(3D 종이는 A4 그대로, 렌더 없음).
@@ -269,98 +294,289 @@ export async function createDesk3d(root: HTMLElement) {
     const end = top + t.sheet.offsetHeight + PT.bottomPx;
     t.at = () => p0;
     t.poses = [p0];
-    t.segs = [];
     t.total = Math.max(0, end - h);
-    t.spacer.style.height = `${end}px`; // 종이는 트랙 안 절대 위치라 spacer가 스크롤 범위를 만든다
+    t.spacer!.style.height = `${end}px`; // 종이는 트랙 안 절대 위치라 spacer가 스크롤 범위를 만든다
   };
   const tourGeom = (t: Tour) => (t.kind === 'blueprint' ? blueprintGeom(t) : paperGeom(t));
-  const tourPose = (t: Tour, y: number): Pose => {
-    if (t.at) return t.at(y); // 종이: 고정 포즈
-    const { seg, t: u } = segAt(t.segs, y);
-    return seg.kind === 'dwell' ? t.poses[seg.from] : travelPose(t.poses[seg.from], t.poses[seg.to], u);
-  };
-  /** 지금 화면의 여행 포즈(진행 중인 glide 포함) */
-  const glidePose = (t: Tour, now: number): Pose => {
+  /** 지금 화면의 읽기 포즈: 종이 = 고정, 청사진 = 진행 중인 glide 또는 보기 상태 */
+  const tourPose = (t: Tour, now: number): Pose => {
+    if (t.at) return t.at();
     const g = t.glide;
-    if (!g) return tourPose(t, t.cur);
+    if (!g) return viewPose(t.view);
     return lerpPose(g.from, g.to(), EASE.inOutCubic(Math.min(1, (now - g.t0) / (g.ms * glideSlow))));
   };
   let glideSlow = 1; // ?debug 캡처용: 버튼 이동을 이 배수만큼 느리게
-  /**
-   * 구역 버튼: 스크롤 경로(챕터 순 트랙)를 따라가면 중간 구역을 전부 지나치므로, scrollTop은 목표 머무름 위치로 한 번에 맞추고
-   * 카메라는 지금 화면에서 목표 정류장으로 직선 이동한다(glide). cur도 같은 값이라 스크롤 추종은 움직이지 않고 aria-current는 바로 바뀐다
-   */
-  const goStop = (t: Tour, i: number) => {
+  /** glide를 멈추고 지금 보이는 포즈를 보기 상태로(사용자가 끌거나 확대하기 시작하면) */
+  const stopGlide = (t: Tour) => {
+    if (!t.glide) return;
+    t.view = t.goal = toView(tourPose(t, performance.now()));
+    t.glide = null;
+  };
+  /** 지금 보기에서 목표 보기로 카메라만 이동(구역 버튼·← →·더블클릭·0). reduced는 바로 */
+  const glideTo = (t: Tour, to: View) => {
     const now = performance.now();
-    const { seg } = segAt(t.segs, t.cur);
-    if (!t.glide && seg.kind === 'dwell' && seg.from === i) return; // 이미 그 정류장
-    const from = glidePose(t, now);
-    t.track.scrollTop = dwellY(t.segs, i);
-    const y = t.track.scrollTop; // 브라우저가 맞춘 실제 값(반올림)
-    t.cur = y;
-    const to = t.poses[i];
-    const px = Math.hypot(to.target[0] - from.target[0], to.target[2] - from.target[2]) * t.ppm;
+    const from = tourPose(t, now);
+    const target = clampView(t, to);
+    const px = Math.hypot(target.x - from.target[0], target.z - from.target[2]) / wppAt(Math.min(target.dist, from.dist)) + Math.abs(Math.log(target.dist / from.dist)) * 400;
     const G = TT.glide;
-    t.glide = { from, to: () => t.poses[i], t0: now, ms: reduced ? 1 : Math.min(G.maxMs, Math.max(G.minMs, px * G.msPerPx)), y }; // reduced: 바로 그 칸
-    markTour(t);
+    t.glide = { from, to: () => viewPose(target), t0: now, ms: reduced ? 1 : Math.min(G.maxMs, Math.max(G.minMs, px * G.msPerPx)) };
+    t.view = t.goal = target;
+    t.vel = null;
     wake();
   };
-  /** 버튼 이동 중 사용자가 스크롤(휠·터치·키)하면 지금 화면에서 스크롤 추종 포즈로 짧게 섞어 이어 받는다(튀지 않게) */
-  const onTrackScroll = (t: Tour) => {
-    const g = t.glide;
-    if (g?.y !== undefined && Math.abs(t.track.scrollTop - g.y) > 1.5) {
-      const now = performance.now();
-      t.glide = { from: glidePose(t, now), to: () => tourPose(t, t.cur), t0: now, ms: TT.glide.handoffMs };
-    }
-    wake();
+  /** 정류장 i(칸 맞춤 포즈)로 */
+  const goStop = (t: Tour, i: number) => {
+    if (i < 0 || i >= t.poses.length) return;
+    t.active = i;
+    markTour(t, i);
+    glideTo(t, toView(t.poses[i]));
   };
   /**
-   * 오버레이 판: 청사진은 시트 4모서리를 이 포즈로 투영한 사각형(뷰 좌표)에 실제 크기로 배치해 SVG가 그 해상도로 다시 그려진다.
-   * 종이는 paperGeom이 트랙 안 위치·크기를 한 번 정하고(카메라 고정) 브라우저 스크롤이 옮긴다 — 여기서는 하지 않는다
+   * 청사진 판(SVG): 시트 4모서리를 이 포즈로 투영한 사각형(뷰 좌표). 쉬는 프레임(settle)에만 실제 크기로 다시 맞추고(SVG를 그 해상도로 다시 그림),
+   * 움직이는 동안은 마지막 크기에 transform(이동 + 배율)만 바꿔 매 프레임 다시 그리지 않는다. 종이는 paperGeom이 정하고 브라우저 스크롤이 옮긴다
    */
-  const placeSheet = (t: Tour, p: Pose) => {
+  const placeSheet = (t: Tour, p: Pose, settle = true) => {
     if (t.kind === 'paper') return;
     const w = view.clientWidth;
     const h = view.clientHeight;
     const px = sheetCorners(t.kind).map((q) => { const n = project(p, w / h, q)!; return [((n[0] + 1) / 2) * w, ((1 - n[1]) / 2) * h]; });
     const xs = px.map((q) => q[0]);
     const ys = px.map((q) => q[1]);
-    Object.assign(t.sheet.style, { left: `${Math.min(...xs)}px`, top: `${Math.min(...ys)}px`, width: `${Math.max(...xs) - Math.min(...xs)}px`, height: `${Math.max(...ys) - Math.min(...ys)}px` });
+    const r = { l: Math.min(...xs), t: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+    if (settle || !t.base) {
+      t.base = r;
+      Object.assign(t.sheet.style, { left: `${r.l}px`, top: `${r.t}px`, width: `${r.w}px`, height: `${r.h}px`, transform: '' });
+      return;
+    }
+    const b = t.base;
+    t.sheet.style.transform = `translate(${r.l - b.l}px, ${r.t - b.t}px) scale(${r.w / b.w}, ${r.h / b.h})`;
   };
-  /** 지금 정류장(머무름이면 그 정류장, 이동 중이면 가까운 쪽) → 그 정류장의 첫 버튼에 aria-current. 표제란 정류장에는 버튼이 없어 표시도 없다 */
-  const markTour = (t: Tour) => {
+  /** 화면 가운데(띠 가운데)에 가장 가까운 정류장 → 그 정류장 챕터의 버튼에 aria-current. i를 주면 그 정류장으로 */
+  const markTour = (t: Tour, i?: number) => {
     if (!t.btns.length) return; // 종이: 버튼 없음
-    const { seg, t: u } = segAt(t.segs, t.cur);
-    const a = seg.kind === 'dwell' ? seg.from : u < 0.5 ? seg.from : seg.to;
-    if (a !== t.active) {
-      const first = t.btnStop.indexOf(a);
-      t.btns.forEach((b, i) => (i === first ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
+    let a = i ?? -1;
+    if (a < 0) {
+      const p = tourPose(t, performance.now());
+      const w = view.clientWidth;
+      const h = view.clientHeight;
+      const wpp = wppAt(p.dist);
+      const cx = p.target[0] + (t.band.x0 + t.band.bw / 2 - w / 2) * wpp;
+      const cz = p.target[2] + (t.band.y0 + t.band.bh / 2 - h / 2) * wpp;
+      let best = Infinity;
+      bpArt!.stops.forEach((st, k) => { const c = zoneWorld(st.rect, 0)[1]; const d = Math.hypot(c[0] - cx, c[2] - cz); if (d < best) { best = d; a = k; } });
       t.active = a;
     }
+    const num = bpArt!.stops[a]?.num;
+    const on = num ? t.btnStop.findIndex((s) => bpArt!.stops[s].num === num) : -1;
+    t.btns.forEach((b, k) => (k === on ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
+  };
+  /** 화면 점(뷰 px) → 시트 SVG 단위(탑뷰 근사) */
+  const toSheetUnits = (t: Tour, sx: number, sy: number): [number, number] => {
+    const p = tourPose(t, performance.now());
+    const wpp = wppAt(p.dist);
+    const wx = p.target[0] + (sx - view.clientWidth / 2) * wpp;
+    const wz = p.target[2] + (sy - view.clientHeight / 2) * wpp;
+    return [((wx - (BS.cx - BS.w / 2)) / BS.w) * BP_U, ((wz + C.sheets.blueprint.d / 2) / C.sheets.blueprint.d) * BP_H];
+  };
+  /** 줌: 거리를 k배(< 1 = 확대), 화면 점(sx, sy) 아래 시트 점은 그대로. smooth면 목표만 바꾸고 프레임이 따라간다 */
+  const zoomAt = (t: Tour, k: number, sx: number, sy: number, smooth: boolean) => {
+    stopGlide(t);
+    const g = t.goal;
+    const dist = Math.min(t.zoom.far, Math.max(t.zoom.near, g.dist * k));
+    const dx = sx - view.clientWidth / 2;
+    const dy = sy - view.clientHeight / 2;
+    const w0 = wppAt(g.dist);
+    const w1 = wppAt(dist);
+    t.goal = clampView(t, { x: g.x + dx * (w0 - w1), z: g.z + dy * (w0 - w1), dist });
+    if (!smooth || reduced) t.view = { ...t.goal };
+    wake();
+  };
+  /** 이동: 화면 px만큼(손가락·포인터 방향으로 시트가 따라오게) */
+  const panBy = (t: Tour, dx: number, dy: number) => {
+    stopGlide(t);
+    const wpp = wppAt(t.goal.dist);
+    t.goal = clampView(t, { x: t.goal.x - dx * wpp, z: t.goal.z - dy * wpp, dist: t.goal.dist });
+    t.view = { ...t.goal, dist: t.view.dist };
+    wake();
+  };
+  /** 프레임: 보기 상태가 목표를 따라간다(휠 줌만 부드럽게), 터치 관성. 움직이는 중이면 true */
+  const stepView = (t: Tour, dt: number): boolean => {
+    if (t.vel) {
+      const [vx, vy] = t.vel;
+      const ms = dt * 1000;
+      panBy(t, vx * ms, vy * ms);
+      const f = Math.exp(-ms / TT.inertiaMs);
+      t.vel = Math.hypot(vx, vy) * f < 0.02 ? null : [vx * f, vy * f];
+    }
+    const k = 1 - Math.exp(-TT.zoomFollow * dt);
+    const v = t.view;
+    const g = t.goal;
+    const near = Math.abs(Math.log(g.dist / v.dist)) < 1e-3 && Math.hypot(g.x - v.x, g.z - v.z) < wppAt(v.dist) * 0.3;
+    t.view = near ? { ...g } : { x: v.x + (g.x - v.x) * k, z: v.z + (g.z - v.z) * k, dist: Math.exp(Math.log(v.dist) + (Math.log(g.dist) - Math.log(v.dist)) * k) };
+    return !near || !!t.vel || !!t.glide;
+  };
+  /** 첫 조작이면 안내 알약을 지운다(세션에 한 번만 보인다) */
+  const hintSeen = (t: Tour) => {
+    if (!t.hint || t.hint.classList.contains('is-off')) return;
+    t.hint.classList.add('is-off');
+    try { sessionStorage.setItem('bp-hint-seen', '1'); } catch { /* 저장 실패해도 동작 */ }
+  };
+  /** 마우스 휠로 볼 wheel(줌): 줄·페이지 단위이거나, 120의 배수 계단에 가로 성분 없음. 그 밖(작은 소수 delta, 가로 성분) = 트랙패드 두 손가락 = 이동 */
+  const isMouseWheel = (e: WheelEvent) => {
+    const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
+    return e.deltaMode !== 0 || (e.deltaX === 0 && legacy !== undefined && legacy !== 0 && Math.abs(legacy) % 120 === 0 && Math.abs(e.deltaY) >= 50);
   };
   /**
-   * 트랙(스크롤 칸) + 판 + 버튼. 휠·스와이프는 브라우저 기본 스크롤 그대로(가로채지 않는다).
-   * 청사진: 판(그림 SVG)은 트랙 형제(pointer-events 없음). 구역 버튼은 챕터마다 하나(btnStop = 그 챕터의 첫 정류장).
-   * 종이: 판을 트랙 안에 절대 위치로 둬서 브라우저 스크롤이 그대로 옮긴다(텍스트 선택·링크·포커스, 종이 위 휠·터치 모두 트랙).
-   * 버튼은 챕터 번호 + 기존 h2 제목 그대로(새 글 없음). 정류장·트랙은 dialog가 열린 뒤 placeOverlay → tourGeom
+   * 청사진 조작 면: 드래그(마우스·한 손가락, 터치는 놓으면 관성)·두 손가락 핀치(포인터 2개)·wheel(마우스 휠·ctrl·핀치 = 줌, 트랙패드 = 이동)·
+   * Safari gesture(핀치 줌)·더블클릭/더블탭(그 칸으로)·키(← → 칸, Shift·↑↓ 이동, + − 줌, Home End, 0 전체)
+   */
+  const bindPan = (pan: HTMLElement) => {
+    const pts = new Map<number, { x: number; y: number }>();
+    let pinch: { span: number; dist: number } | null = null;
+    let last: { x: number; y: number; t: number; vx: number; vy: number } | null = null;
+    let moved = 0;
+    let tap: { x: number; y: number; t: number } | null = null;
+    const local = (e: { clientX: number; clientY: number }) => { const r = view.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    const mid = () => { const a = [...pts.values()]; return { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2, span: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; };
+    const goCell = (sx: number, sy: number) => {
+      if (!tour) return;
+      const [u, v] = toSheetUnits(tour, sx, sy);
+      const i = bpArt!.stops.findIndex((st) => u >= st.rect.x && u <= st.rect.x + st.rect.w && v >= st.rect.y && v <= st.rect.y + st.rect.h);
+      if (i >= 0) goStop(tour, i);
+    };
+    pan.addEventListener('pointerdown', (e) => {
+      if (!tour || state !== 'read' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      hintSeen(tour);
+      pan.setPointerCapture(e.pointerId);
+      const p = local(e);
+      pts.set(e.pointerId, p);
+      tour.vel = null;
+      stopGlide(tour);
+      moved = 0;
+      last = { ...p, t: e.timeStamp, vx: 0, vy: 0 };
+      if (pts.size === 2) { const m = mid(); pinch = { span: m.span, dist: tour.goal.dist }; last = { x: m.x, y: m.y, t: e.timeStamp, vx: 0, vy: 0 }; }
+      pan.classList.add('is-grab');
+    });
+    pan.addEventListener('pointermove', (e) => {
+      if (!tour || !pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, local(e));
+      const m = pts.size >= 2 ? mid() : { ...pts.values().next().value!, span: 0 };
+      if (!last) return;
+      const dx = m.x - last.x;
+      const dy = m.y - last.y;
+      moved += Math.hypot(dx, dy);
+      panBy(tour, dx, dy);
+      if (pinch && pts.size >= 2 && m.span > 0) {
+        tour.goal = clampView(tour, { ...tour.goal, dist: pinch.dist }); // 핀치 시작 거리 기준(누적 오차 없이)
+        zoomAt(tour, pinch.span / m.span, m.x, m.y, false);
+      }
+      const dtm = Math.max(1, e.timeStamp - last.t);
+      last = { x: m.x, y: m.y, t: e.timeStamp, vx: 0.8 * (dx / dtm) + 0.2 * last.vx, vy: 0.8 * (dy / dtm) + 0.2 * last.vy };
+    });
+    const end = (e: PointerEvent) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId);
+      if (pts.size === 1) { const p = pts.values().next().value!; last = { ...p, t: e.timeStamp, vx: 0, vy: 0 }; pinch = null; return; } // 핀치 → 한 손가락 드래그로 이어서
+      pan.classList.remove('is-grab');
+      if (!tour) return;
+      if (e.type === 'pointerup' && e.pointerType !== 'mouse' && last && !reduced && moved > 8 && e.timeStamp - last.t < 80) tour.vel = [last.vx, last.vy]; // 놓기 직전에 움직이고 있었으면 관성
+      if (e.type === 'pointerup' && e.pointerType !== 'mouse' && moved < 8) { // 더블탭: 300ms·30px 안의 두 번째 탭
+        const p = local(e);
+        if (tap && e.timeStamp - tap.t < 300 && Math.hypot(p.x - tap.x, p.y - tap.y) < 30) { tap = null; goCell(p.x, p.y); } else tap = { ...p, t: e.timeStamp };
+      }
+      pinch = null;
+      last = null;
+      wake();
+    };
+    pan.addEventListener('pointerup', end);
+    pan.addEventListener('pointercancel', end);
+    pan.addEventListener('dblclick', (e) => { const p = local(e); goCell(p.x, p.y); });
+    pan.addEventListener('wheel', (e) => {
+      if (!tour || state !== 'read') return;
+      e.preventDefault();
+      hintSeen(tour);
+      const p = local(e);
+      const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * view.clientHeight : e.deltaY;
+      if (e.ctrlKey) zoomAt(tour, Math.exp(dy * 0.01), p.x, p.y, false); // 트랙패드 핀치(Chrome·Firefox), ctrl + 휠
+      else if (isMouseWheel(e)) zoomAt(tour, Math.exp(dy * 0.0015), p.x, p.y, true);
+      else panBy(tour, -e.deltaX, -dy);
+    }, { passive: false });
+    // Safari 트랙패드 핀치(gesture 이벤트, 비표준)
+    let g0 = 0;
+    pan.addEventListener('gesturestart', (e) => { e.preventDefault(); if (tour) { hintSeen(tour); g0 = tour.goal.dist; } });
+    pan.addEventListener('gesturechange', (e) => {
+      e.preventDefault();
+      const ge = e as Event & { scale: number; clientX: number; clientY: number };
+      if (!tour || !g0) return;
+      const p = local(ge);
+      tour.goal = clampView(tour, { ...tour.goal, dist: g0 });
+      zoomAt(tour, 1 / ge.scale, p.x, p.y, false);
+    });
+    pan.addEventListener('keydown', (e) => {
+      if (!tour || state !== 'read' || e.altKey || e.metaKey || e.ctrlKey) return;
+      const w = view.clientWidth;
+      const h = view.clientHeight;
+      const step = 0.15;
+      const cx = tour.band.x0 + tour.band.bw / 2;
+      const cy = tour.band.y0 + tour.band.bh / 2;
+      const k = e.key;
+      let used = true;
+      if (e.shiftKey && k.startsWith('Arrow')) panBy(tour, k === 'ArrowLeft' ? w * step : k === 'ArrowRight' ? -w * step : 0, k === 'ArrowUp' ? h * step : k === 'ArrowDown' ? -h * step : 0);
+      else if (k === 'ArrowUp' || k === 'ArrowDown') panBy(tour, 0, (k === 'ArrowUp' ? 1 : -1) * h * step);
+      else if (k === 'ArrowRight' || k === 'PageDown') goStop(tour, Math.min(tour.poses.length - 1, tour.active + 1));
+      else if (k === 'ArrowLeft' || k === 'PageUp') goStop(tour, Math.max(0, tour.active - 1));
+      else if (k === 'Home') goStop(tour, 0);
+      else if (k === 'End') goStop(tour, tour.poses.length - 1);
+      else if (k === '0') glideTo(tour, { x: BS.cx, z: 0, dist: tour.zoom.far });
+      else if (k === '+' || k === '=') zoomAt(tour, 1 / 1.25, cx, cy, true);
+      else if (k === '-' || k === '_') zoomAt(tour, 1.25, cx, cy, true);
+      else used = false;
+      if (used) { e.preventDefault(); hintSeen(tour); }
+    });
+  };
+  /**
+   * 입력 칸 + 판 + 버튼. 종이: 판을 스크롤 칸(트랙) 안에 절대 위치로 둬서 브라우저 스크롤이 그대로 옮긴다(텍스트 선택·링크·포커스, 종이 위 휠·터치 모두 트랙).
+   * 청사진: 판(그림 SVG, pointer-events 없음) + 조작 면(끌어서 이동·줌, bindPan) + 안내 알약(세션 처음 한 번) + 구역 버튼(챕터마다 하나, btnStop = 그 챕터의 첫 정류장).
+   * 버튼은 챕터 번호 + 기존 h2 제목 그대로(새 글 없음). 정류장·범위는 dialog가 열린 뒤 placeOverlay → tourGeom
    */
   const makeTour = (kind: SheetId, content: Element, nums: string[], btnStop: number[] = []): Tour => {
     const sheet = document.createElement('div');
     sheet.className = kind === 'blueprint' ? 'bp-sheet' : 'pp-sheet';
     sheet.append(content);
     const track = document.createElement('div');
-    track.className = 'bp-track';
-    track.tabIndex = 0; // 방향키·PageDown 기본 스크롤
-    track.setAttribute('aria-label', kind === 'blueprint' ? (label.dataset.blueprint ?? '') : (root.querySelector('h1')?.textContent?.trim() ?? ''));
-    const spacer = document.createElement('div');
-    spacer.className = 'bp-spacer';
+    track.tabIndex = 0; // 종이: 방향키·PageDown 기본 스크롤, 청사진: 조작 키
+    let spacer: HTMLElement | null = null;
     let ro: ResizeObserver | null = null;
+    let hint: HTMLElement | null = null;
     if (kind === 'paper') {
-      track.append(sheet);
+      track.className = 'pp-track';
+      track.setAttribute('aria-label', root.querySelector('h1')?.textContent?.trim() ?? '');
+      spacer = document.createElement('div');
+      spacer.className = 'pp-spacer';
+      track.append(sheet, spacer);
       ro = new ResizeObserver(() => { if (tour?.sheet === sheet && state !== 'toSelect') paperGeom(tour); }); // 폰트·전환으로 내용 높이가 바뀌면 스크롤 범위를 다시
       ro.observe(sheet);
+      sheet.addEventListener('focusin', (e) => { const el = e.target as Element; requestAnimationFrame(() => { if (tour && state === 'read') revealInPaper(tour, el); }); });
+    } else {
+      track.className = 'bp-pan';
+      track.setAttribute('aria-label', label.dataset.blueprint ?? '');
+      const touch = matchMedia('(pointer: coarse)').matches;
+      const desc = document.createElement('span');
+      desc.id = 'bp-pan-desc';
+      desc.className = 'bp-pan-desc';
+      desc.textContent = `${(touch ? dialog?.dataset.panHintTouch : dialog?.dataset.panHint) ?? ''}. ${dialog?.dataset.panKeys ?? ''}`;
+      track.setAttribute('aria-describedby', desc.id);
+      track.append(desc);
+      let seen = false;
+      try { seen = sessionStorage.getItem('bp-hint-seen') === '1'; } catch { /* 없으면 보인다 */ }
+      if (!seen) {
+        hint = document.createElement('p');
+        hint.className = 'bp-hint';
+        hint.setAttribute('aria-hidden', 'true'); // 같은 글은 조작 면 설명(aria-describedby)에 있다
+        hint.textContent = (touch ? dialog?.dataset.panHintTouch : dialog?.dataset.panHint) ?? '';
+      }
+      bindPan(track);
     }
-    track.append(spacer);
     const nav = document.createElement('nav');
     nav.className = 'bp-nav';
     nav.setAttribute('aria-label', dialog?.dataset.tourLabel ?? '');
@@ -373,18 +589,15 @@ export async function createDesk3d(root: HTMLElement) {
       const h2 = content.querySelector(`.chapter[data-num="${num}"] h2`) ?? root.querySelector(`.chapter[data-num="${num}"] h2`);
       if (h2) b.append(...[...h2.childNodes].map((n) => n.cloneNode(true)));
       else b.textContent = `Z-${num}`;
-      b.addEventListener('click', () => { if (tour && state === 'read') goStop(tour, tour.btnStop[i]); }); // click이라 Enter·모바일 탭도 같은 경로
+      b.addEventListener('click', () => { if (tour && state === 'read') { hintSeen(tour); goStop(tour, tour.btnStop[i]); } }); // click이라 Enter·모바일 탭도 같은 경로
       const li = document.createElement('li');
       li.append(b);
       ol.append(li);
       return b;
     });
     nav.append(ol);
-    track.addEventListener('scroll', () => { if (tour) onTrackScroll(tour); }, { passive: true });
-    // 종이 안 요소(링크, 앞으로 들어올 차트 컨트롤)에 포커스가 오면 그 요소가 보이게 스크롤을 맞춘다.
-    // 위·아래 focusMarginPx 여유를 두려고 한 프레임 뒤 우리 값으로 맞춘다
-    if (kind === 'paper') sheet.addEventListener('focusin', (e) => { const el = e.target as Element; requestAnimationFrame(() => { if (tour && state === 'read') revealInPaper(tour, el); }); });
-    return { kind, segs: [], total: 0, poses: [], ppm: 1, track, spacer, sheet, nav, btns, btnStop, cur: 0, active: -2, glide: null, ro };
+    const v0: View = { x: 0, z: 0, dist: NaN }; // NaN = 아직 범위를 모름(blueprintGeom이 첫 칸으로)
+    return { kind, poses: [], ppm: 1, track, spacer, sheet, nav, btns, btnStop, total: 0, active: 0, glide: null, ro, view: v0, goal: { ...v0 }, band: { x0: 0, y0: 0, bw: 1, bh: 1 }, zoom: { near: 0, far: 10 }, base: null, vel: null, hint };
   };
   /** 종이 안 요소가 화면 [위 focusMarginPx, 아래 − focusMarginPx] 밖이면 그만큼 부드럽게 스크롤(스크롤 1 px = 종이 1 px) */
   const revealInPaper = (t: Tour, el: Element) => {
@@ -418,7 +631,7 @@ export async function createDesk3d(root: HTMLElement) {
       const vr = view.getBoundingClientRect();
       Object.assign(dialog.style, { left: `${vr.left}px`, top: `${vr.top}px`, width: `${vr.width}px`, height: `${vr.height}px` });
       tourGeom(tour);
-      placeSheet(tour, state === 'toRead' ? tour.poses[0] : glidePose(tour, performance.now()));
+      placeSheet(tour, state === 'toRead' ? tour.poses[0] : tourPose(tour, performance.now()));
       return;
     }
     const r = overlayRect();
@@ -453,7 +666,7 @@ export async function createDesk3d(root: HTMLElement) {
       if (stops.length < 2) { readBody.append(bpSvg); return; }
       const nums = [...new Set(stops.flatMap((st) => (st.num ? [st.num] : [])))];
       tour = makeTour('blueprint', bpSvg, nums, nums.map((n) => stops.findIndex((st) => st.num === n)));
-      readBody.append(tour.sheet, tour.track, tour.nav);
+      readBody.append(tour.sheet, tour.track, tour.nav, ...(tour.hint ? [tour.hint] : []));
       dialog!.classList.add('is-tour');
     }
   };
@@ -462,7 +675,7 @@ export async function createDesk3d(root: HTMLElement) {
     if (!tour) return;
     tour.ro?.disconnect();
     if (tour.kind === 'paper' && paperHome) readBody!.append(paperHome.el);
-    tour.sheet.remove(); tour.track.remove(); tour.nav.remove();
+    tour.sheet.remove(); tour.track.remove(); tour.nav.remove(); tour.hint?.remove();
     tour = null;
     dialog?.classList.remove('is-tour');
   };
@@ -554,7 +767,7 @@ export async function createDesk3d(root: HTMLElement) {
     if (state === 'wait') return start;
     if (state === 'intro') return introAt(start, sel, introElapsed(now) / C.camera.intro.durationMs);
     if (tween) return lerpPose(tween.from, tween.to, EASE.inOutCubic(Math.min(1, (now - tween.t0) / tween.ms)));
-    if (state === 'read' || state === 'toSelect') return tour ? glidePose(tour, now) : topP!;
+    if (state === 'read' || state === 'toSelect') return tour ? tourPose(tour, now) : topP!;
     return { ...sel, azim: sel.azim + peek.cur[0], elev: sel.elev + peek.cur[1] };
   };
 
@@ -716,20 +929,14 @@ export async function createDesk3d(root: HTMLElement) {
     const settle = (C.peek.settle * Math.PI) / 180;
     if (Math.abs(peek.goal[0] - peek.cur[0]) > settle || Math.abs(peek.goal[1] - peek.cur[1]) > settle) busy = true;
     else peek.cur = [...peek.goal];
-    if (tour && state === 'read') { // 청사진: 스크롤 값을 짧게 따라간다(휠 계단을 부드럽게). 종이: 일반 스크롤처럼 그대로(브라우저 스크롤이 이미 부드럽다)
-      const goal = tourHold ?? tour.track.scrollTop;
-      tour.cur = tour.at || reduced ? goal : tour.cur + (goal - tour.cur) * (1 - Math.exp(-TT.follow * dt));
-      if (Math.abs(goal - tour.cur) > TT.settlePx) busy = true;
-      else tour.cur = goal;
-      if (tour.glide) busy = true; // 버튼 이동·이어 받기 중(끝 프레임은 아래에서 u = 1로 그린 뒤 푼다)
-    }
+    if (tour?.kind === 'blueprint' && state === 'read' && stepView(tour, dt)) busy = true; // 청사진: 보기 상태가 목표를 따라감·관성·glide 중
 
     const p = pose(now);
     lastPose = p;
     if (tour && (state === 'read' || state === 'toSelect')) {
-      placeSheet(tour, p);
-      markTour(tour);
-      if (tour.glide && now - tour.glide.t0 >= tour.glide.ms * glideSlow) tour.glide = null; // 끝: to() = tourPose(cur)라 잔여 움직임 없음
+      if (tour.glide && now - tour.glide.t0 >= tour.glide.ms * glideSlow) tour.glide = null; // 끝: 보기 상태 = 목표 포즈라 잔여 움직임 없음
+      placeSheet(tour, p, !busy); // 쉬는 프레임에만 SVG를 실제 크기로(움직이는 동안은 transform)
+      if (tour.kind === 'blueprint' && state === 'read' && !tour.glide) markTour(tour);
     }
     if (desk!.room.tick(now)) busy = true; // 창밖 크로스페이드 중
     if (tween && now - tween.t0 >= tween.ms) { const done = tween.done; tween = null; done(); }
@@ -795,7 +1002,7 @@ export async function createDesk3d(root: HTMLElement) {
     return null;
   };
   on(window, 'keydown', skipIntro);
-  // 마지막 입력이 키보드인지(dialog data-kb): Chrome은 dialog가 처음 준 트랙 포커스를 마우스로 열어도 :focus-visible로 봐서, 트랙 테두리는 키보드일 때만 그린다
+  // 마지막 입력이 키보드인지(dialog data-kb): Chrome은 dialog가 처음 준 트랙·조작 면 포커스를 마우스로 열어도 :focus-visible로 봐서, 테두리는 키보드일 때만 그린다
   on(window, 'keydown', () => dialog?.toggleAttribute('data-kb', true), { capture: true });
   on(window, 'pointerdown', () => dialog?.toggleAttribute('data-kb', false), { capture: true });
   on(view, 'pointerdown', skipIntro);
@@ -907,9 +1114,9 @@ export async function createDesk3d(root: HTMLElement) {
           setGlideSlow(k: number) { glideSlow = k; },
           /** 지금 화면 포즈(목표점 x·z m, 거리 m): 프레임별 기록용 */
           pose: () => lastPose && { x: lastPose.target[0], z: lastPose.target[2], dist: lastPose.dist },
-          info: () => tour && { glide: !!tour.glide, glideMs: tour.glide?.ms ?? null, ppm: tour.ppm, poses: tour.poses.map((p) => [p.target[0], p.target[2], p.dist]), scrollTop: tour.track.scrollTop, total: tour.total, viewH: view.clientHeight, cur: tour.cur, active: tour.active, segs: tour.segs.map((s) => [s.kind, s.from, s.to, Math.round(s.a), Math.round(s.b)]) },
-          hold(y: number | null) { tourHold = y; wake(); },
-          dwellY: (i: number) => (tour ? dwellY(tour.segs, i) : null),
+          info: () => tour && { glide: !!tour.glide, glideMs: tour.glide?.ms ?? null, ppm: tour.ppm, poses: tour.poses.map((p) => [p.target[0], p.target[2], p.dist]), view: tour.view, goal: tour.goal, zoom: tour.zoom, band: tour.band, active: tour.active, vel: tour.vel, hint: tour.hint ? !tour.hint.classList.contains('is-off') : null, viewH: view.clientHeight },
+          /** 보기 상태를 바로 이 값으로(범위 안으로 클램프) */
+          setView(v: { x: number; z: number; dist: number }) { if (tour?.kind === 'blueprint') { tour.glide = null; tour.view = tour.goal = clampView(tour, v); wake(); } },
         },
         overlayError() {
           if (!dialog?.open || !readId) return null;

@@ -1,0 +1,81 @@
+// 책상 위 결과 종이 질감(보이기용 공용 플레이스홀더, 읽히는 크기 아님): 프로젝트 제목, 종이에 나오는 챕터(01·07·08) 제목,
+// 본문 자리는 회색 줄, 07 아래 그래프 자리는 숫자·축·범례 없는 추상 막대. 결과처럼 읽힐 숫자나 문구는 그리지 않는다.
+// 글은 페이지 DOM(h1, 챕터 h2)에서 그대로 가져온다. 본문이 TODO뿐인 챕터는 짧은 줄 하나만
+import { seeded } from './kit3d';
+
+const NUMS = ['01', '07', '08'];
+const LINES: Record<string, number> = { '01': 3, '07': 4, '08': 5 };
+
+/** canvas(종이 질감, 세로) 위에 그린다. w·h = canvas px */
+export function drawPaperArt(x: CanvasRenderingContext2D, w: number, h: number, root: ParentNode) {
+  const cs = getComputedStyle(document.documentElement);
+  const body = cs.getPropertyValue('--font-body').trim() || 'sans-serif';
+  const ink = '#2a251f';
+  const gray = 'rgba(42, 37, 31, 0.16)';
+  const faint = 'rgba(42, 37, 31, 0.09)';
+  const rule = 'rgba(42, 37, 31, 0.22)';
+  const rand = seeded(5);
+  const m = w * 0.1;
+  const iw = w - 2 * m;
+  const bar = (y: number, len: number, color = gray) => {
+    const bh = w * 0.012;
+    x.fillStyle = color;
+    x.beginPath();
+    x.roundRect(m, y, iw * len, bh, bh / 2);
+    x.fill();
+  };
+  /** 한 줄 글(넘치면 말줄임 없이 잘라 낸다: 보이기용) */
+  const text = (s: string, y: number, size: number, weight: number) => {
+    x.font = `${weight} ${size}px ${body}`;
+    x.fillStyle = ink;
+    let t = s;
+    while (t.length > 1 && x.measureText(t).width > iw) t = t.slice(0, -1);
+    x.fillText(t, m, y);
+  };
+  const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+
+  let y = m + w * 0.05;
+  text(clean(root.querySelector('.desk-paper h1')?.textContent), y, w * 0.052, 600);
+  y += w * 0.045;
+  bar(y, 0.42, faint);
+  y += w * 0.03;
+  bar(y, 0.3, faint);
+  y += w * 0.06;
+  for (const num of NUMS) {
+    const ch = root.querySelector(`.desk-paper .chapter[data-num="${num}"]`);
+    if (!ch) continue;
+    x.fillStyle = rule;
+    x.fillRect(m, y, iw, Math.max(1, w * 0.0015));
+    y += w * 0.05;
+    text(clean(ch.querySelector('h2')?.textContent), y, w * 0.032, 600);
+    y += w * 0.03;
+    const n = ch.hasAttribute('data-todo') ? 1 : LINES[num];
+    for (let i = 0; i < n; i++) {
+      bar(y, i === n - 1 ? 0.35 + rand() * 0.25 : 0.82 + rand() * 0.18);
+      y += w * 0.03;
+    }
+    if (num === '07') { // 그래프 자리: 점선 틀 + 높이가 다른 막대(값이 아님)
+      y += w * 0.01;
+      const gh = w * 0.2;
+      x.strokeStyle = rule;
+      x.lineWidth = Math.max(1, w * 0.002);
+      x.setLineDash([w * 0.01, w * 0.008]);
+      x.strokeRect(m, y, iw, gh);
+      x.setLineDash([]);
+      const k = 7;
+      const bw = (iw * 0.8) / k;
+      const gap = (iw * 0.2) / (k + 1);
+      x.fillStyle = 'rgba(42, 37, 31, 0.2)';
+      for (let i = 0; i < k; i++) {
+        const bh = gh * (0.25 + rand() * 0.6);
+        x.fillRect(m + gap + i * (bw + gap), y + gh - w * 0.02 - bh, bw, bh);
+      }
+      y += gh + w * 0.03;
+    }
+    y += w * 0.03;
+  }
+  // 맨 아래 출처 자리: 옅은 줄 두 개
+  const by = h - m;
+  bar(by - w * 0.03, 0.7, faint);
+  bar(by, 0.5, faint);
+}

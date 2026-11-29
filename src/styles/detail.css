@@ -400,14 +400,37 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-read .bp-svg { position: absolute; inset: 0; }
 /* 프로젝트 전환 알림(aria-live): 항상 시각적으로 숨김 */
 .desk-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* 청사진 카메라 여행(scene3d.ts, tour.ts): dialog가 뷰 전체를 덮고, 판(.bp-sheet)은 프레임마다 투영 사각형에 맞춘다.
-   트랙(.bp-track)은 투명한 스크롤 칸이라 휠·스와이프는 브라우저 기본 스크롤. 구역 버튼·미니맵·닫기는 트랙 밖이라 스크롤되지 않는다 */
-.desk-read.is-tour .bp-sheet { position: absolute; pointer-events: none; }
-.bp-track { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; scrollbar-width: none; }
-.bp-track::-webkit-scrollbar { display: none; }
-.bp-track:focus-visible { outline: none; }
-.desk-read[data-kb] .bp-track:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
-.bp-spacer { width: 1px; }
+/* 읽기 오버레이(scene3d.ts): dialog가 뷰 전체를 덮는다. 청사진 판(.bp-sheet)은 투영 사각형에 맞추고(움직이는 동안은 transform만), 클릭은 받지 않는다 */
+.desk-read.is-tour .bp-sheet { position: absolute; pointer-events: none; transform-origin: 0 0; }
+/* 종이 트랙: 투명한 스크롤 칸(휠·스와이프는 브라우저 기본 스크롤). 끝에서 당겨도 튕기지 않게(뒤 3D가 드러나지 않게) */
+.pp-track { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; scrollbar-width: none; }
+.pp-track::-webkit-scrollbar { display: none; }
+.pp-spacer { width: 1px; }
+/* 청사진 조작 면(bindPan): 끌어서 이동·핀치 줌. 브라우저 확대·스크롤을 막는다(touch-action: none). 버튼 줄·닫기는 이 면 위에 있어 그대로 눌린다 */
+.bp-pan { position: absolute; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.bp-pan.is-grab { cursor: grabbing; }
+:is(.pp-track, .bp-pan):focus-visible { outline: none; }
+.desk-read[data-kb] :is(.pp-track, .bp-pan):focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.bp-pan-desc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* 안내 알약: 청사진을 세션에서 처음 열 때만, 첫 조작 뒤 사라진다(scene3d hintSeen) */
+.bp-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 1.25rem;
+  margin: 0;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  color: var(--text);
+  font: 12px/1.3 var(--font-mono);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.4s ease;
+}
+.bp-hint.is-off { opacity: 0; }
+@media (max-aspect-ratio: 1/1) { .bp-hint { bottom: 4.75rem; } } /* 세로 화면: 아래 구역 버튼 줄 위 */
+@media (prefers-reduced-motion: reduce) { .bp-hint { transition: none; } }
 /* 결과 종이: 판은 트랙 안 절대 위치라 브라우저 스크롤이 그대로 옮긴다(텍스트 선택·링크·포커스, 종이 위 휠·터치 모두 트랙) */
 /* 3D 읽기 종이: 섹션 번호는 화면에서만 숨긴다(제목 이름 "01 결론부터"는 flat·JS 꺼짐 문서, 청사진 버튼과 같게 접근성 트리에 남는다) */
 .desk-read .desk-paper .chapter h2 .num,

@@ -9,21 +9,22 @@ const W = 208.5;
 const H = 292.5;
 const at = (col: number, row: number) => ({ x: X[col], y: Y[row], w: W, h: H });
 
-const layout = (font: Record<string, number>, split09: number): BpLayout => ({
+// 글자는 언어마다 하나(모든 칸 같은 크기, 가장 빡빡한 칸 기준: en 06, ko 05). 짧은 칸은 아래가 비어도 된다
+const layout = (font: number, split09: number): BpLayout => ({
   cells: [
-    { num: '02', ...at(0, 0), font: font['02'] },
-    { num: '03', ...at(1, 0), font: font['03'] },
-    { num: '04', ...at(2, 0), font: font['04'] },
-    { num: '05', ...at(3, 0), font: font['05'] },
-    { num: '06', ...at(0, 1), font: font['06'] },
-    { num: '09', ...at(1, 1), font: font['09'] },
-    { num: '09', ...at(2, 1), font: font['09'] },
+    { num: '02', ...at(0, 0), font },
+    { num: '03', ...at(1, 0), font },
+    { num: '04', ...at(2, 0), font },
+    { num: '05', ...at(3, 0), font },
+    { num: '06', ...at(0, 1), font },
+    { num: '09', ...at(1, 1), font },
+    { num: '09', ...at(2, 1), font },
   ],
   title: { ...at(3, 1) },
   split: { '09': split09 },
 });
 
 export const netflix: { en: BpLayout; ko: BpLayout } = {
-  en: layout({ '02': 9.5, '03': 7.1, '04': 7.1, '05': 7, '06': 7, '09': 7 }, 4),
-  ko: layout({ '02': 9.5, '03': 7.6, '04': 8, '05': 7.5, '06': 7.6, '09': 7.6 }, 4),
+  en: layout(7, 4),
+  ko: layout(7.5, 4),
 };
