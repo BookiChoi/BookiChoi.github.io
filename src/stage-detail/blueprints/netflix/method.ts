@@ -42,7 +42,7 @@ export const method: BpTab = {
     k.text(602 - sw / 2, 128 + 8 + 16.2 * 0.78, stamp, { size: 16.2, font: L('mono', 'body'), w: 600, ink: 'ink2', anchor: 'middle' });
     // 민감도·permutation·2 pp 근거
     k.text(52, 412, [[L('SENSITIVITY  ', '민감도  '), 600], ['1.5 pp · 3 pp', 400]], { size: 17, font: 'mono' });
-    k.text(52, 436, [[L('PERMUTATION  ', 'PERMUTATION  '), 600], [L('5,040 orderings of the half-years', '반기 순서 5,040가지'), 400]], { size: 17, font: L('mono', 'body') });
+    k.text(52, 436, [[L('PERMUTATION  ', 'PERMUTATION  '), 600], [L('5,040 orderings of the half-years, first check', '반기 순서 5,040가지, 첫 번째 검정 기준'), 400]], { size: 17, font: L('mono', 'body') });
     k.text(52, 460, L('The 2 pp: a fixed value with no business basis.', '2pp: 사업상 근거 없이 고정한 값입니다.'), { size: 16.2, ink: 'ink2' });
 
     // ---- 오른쪽: 세 검정 ----

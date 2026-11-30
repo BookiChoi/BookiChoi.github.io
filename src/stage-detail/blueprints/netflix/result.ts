@@ -78,7 +78,7 @@ export const result: BpTab = {
 
     // ---- 아래 오른쪽: 우연 ----
     const cx = 520;
-    k.label(cx, gy, L('CHANCE', '우연'));
+    k.label(cx, gy, L('CHANCE · FIRST CHECK', '우연 · 첫 번째 검정 기준')); // 아래 두 숫자(5,040가지 순서)는 첫 번째 검정 기준(본문 07장)
     k.text(cx, gy + 44, '0 / 5,040', { size: 38, font: 'mono', w: 700 });
     k.text(cx, gy + 72, L('orderings of the half-years pass at 2 pp', '반기 순서 5,040가지 중 2pp 통과'), { size: 16.2, ink: 'ink2', maxW: 420, lh: 20 });
     k.line([[cx, gy + 96], [cx + 420, gy + 96]], { ink: 'line', w: 1, dash: [3, 4] });
