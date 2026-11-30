@@ -10,7 +10,7 @@ import { artSvg, artText, BP_H, BP_U, buildArt, drawArt, loadArtFonts, tabsOf, t
 import { MIN_TEXT } from './blueprintKit';
 import { camPos, clampTarget, EASE, fitRectPose, introAt, introPose, lerpPose, peekTarget, project, selectPose, sheetCorners, sheetLayout, topPose, type Pose } from './rig';
 import { reducedMotion } from './kit';
-import { coverFont } from '../stage/coverArt';
+import { coverReady } from '../stage/coverArt';
 import { drawPaperPage } from './paperArt';
 import { figuresFor, type FigState } from './paperFigures';
 import { pageOps, paginate, readPaper, resetPaperMetrics, type PaperBook, type Region } from './paperText';
@@ -94,6 +94,7 @@ export async function createDesk3d(root: HTMLElement) {
   const fakeN = debug ? new URLSearchParams(location.search).get('others') : null;
   if (fakeN !== null) others = (await import('./debugOthers')).fakeOthers(others, Number(fakeN), lang);
   try {
+    await coverReady(); // 파일꽂이 카드(rack3d)가 로고 이미지를 쓴다: 책상을 만들기 전에 준비(최대 1.5초, 실패하면 추상 마크)
     desk = await buildDesk({ mobile, others, onChange: () => onAsync() });
   } catch (e) {
     fail(e);
@@ -239,7 +240,7 @@ export async function createDesk3d(root: HTMLElement) {
     const n = curTabs()?.length ?? 1;
     const text = Array.from({ length: n }, (_, i) => artText(makeArt(i))).join(' ') + (paper?.textContent ?? '') + (dialog?.dataset.hintDrag ?? '') + (dialog?.dataset.hintToggle ?? '') + '0123456789 /…+−·,.%→'; // 측정 전 글꼴이어도 글자 목록은 같다
     await loadArtFonts(text);
-    await coverFont(); // 종이 1쪽은 표지 canvas를 복사한다: 표지(ProjectCover)가 이 폰트를 기다린 뒤 그리므로 같은 것을 기다려 순서를 맞춘다
+    await coverReady(); // 종이 1쪽은 표지 canvas를 복사한다: 표지(ProjectCover)가 이것(폰트·로고 이미지)을 기다린 뒤 그리므로 같은 것을 기다려 순서를 맞춘다
     if (dead || paper !== root.querySelector('.desk-paper')) return; // 그사이 다른 프로젝트로 바뀌었다(그쪽 refresh가 그린다)
     bpArt = null;
     bpSvg = null;

@@ -1,8 +1,9 @@
-// 프로젝트 파일 폴더 그림(순수 2D 캔버스, three를 import하지 않는다: 상세 페이지 번들에서도 쓴다). 외부 이미지는 쓰지 않는다.
+// 프로젝트 파일 폴더 그림(순수 2D 캔버스, three를 import하지 않는다: 상세 페이지 번들에서도 쓴다). 외부 주소의 이미지는 쓰지 않는다(자체 파일 public/cover/만).
 // 폴더 = 크림색 뒤판(왼쪽 위 탭) + 서류 6장(위·왼쪽으로 층층이 삐져나옴) + 계단형 왼쪽 가장자리의 앞판 + 앞에 놓인 인화 사진 카드.
 // 3D(books.ts)는 같은 LAYOUT과 같은 그림 함수로 판·서류·카드를 따로 만들고, drawCover는 같은 것을 2D로 겹친 그림이다
 // (상세 페이지 표지, 홈 전환 오버레이). 정책: 프로젝트 구분은 카드의 마크(주제 아이콘)·색과 카드 아래 여백의 이름 글자로 한다.
-// 읽히는 글자는 프로젝트 이름(영문 고정, NAMES)뿐이다. 실제 로고·상표 도형을 코드로 직접 그리지 않는다(공식 로고 파일 사용은 따로 정한다). 사진 내용·지도 윤곽·숫자 없음.
+// 읽히는 글자는 프로젝트 이름(영문 고정, NAMES)뿐이다. 실제 로고는 분석 대상 회사(Netflix, Airbnb)에 한해 사용 조건을 확인한 공식 파일만
+// public/cover/의 가공본(여백 자르기·축소만)으로 쓴다(LOGO_SRC). 로고를 코드로 직접 그려 만들거나 색·모양을 바꾸지 않는다. 사진 내용·지도 윤곽·숫자 없음.
 export interface BookData {
   slug: string;
   title: string;
@@ -114,13 +115,27 @@ const NAMES: Record<string, string> = {
   'nyc-congestion-pricing': 'NYC Congestion',
 };
 const NAME_FONT = (px: number) => `600 ${px}px 'Pretendard Variable', system-ui, sans-serif`;
-let fontReady: Promise<void> | null = null;
-/** 이름 글자의 폰트를 받는다(한 번만). 카드를 그리기 전에 기다린다: 늦거나 실패하면 maxMs 뒤 그냥 진행한다(시스템 글꼴로 그려진다) */
-export const coverFont = (maxMs = 1500): Promise<void> =>
-  (fontReady ??= Promise.race([
-    document.fonts.load(NAME_FONT(64), Object.values(NAMES).join(' ')).then(() => undefined, () => undefined),
-    new Promise<void>((r) => setTimeout(r, maxMs)),
-  ]));
+/** 공식 로고 파일(public/cover/의 가공본: 여백 자르기와 축소만 했다). tile = 정사각 타일로 그린다(모서리만 둥글게 자른다) */
+const LOGO_SRC: Record<string, { src: string; tile?: boolean }> = {
+  netflix: { src: '/cover/netflix-symbol.png' },
+  'airbnb-nyc': { src: '/cover/airbnb-tile.jpg', tile: true },
+};
+/** 준비가 끝난 로고 이미지(coverReady가 기다림이 끝난 시점에 한 번 채운다. 없으면 MARKS의 추상 마크로 그린다) */
+const LOGO: Record<string, HTMLImageElement> = {};
+let ready: Promise<void> | null = null;
+/**
+ * 카드를 그리기 전에 한 번 기다린다: 이름 글자의 폰트와 로고 이미지(받기 + 디코딩). 늦거나 실패하면 maxMs 뒤 그냥 진행한다(시스템 글꼴, 추상 마크).
+ * 기다림이 끝난 시점에 준비된 이미지만 쓴다(늦게 온 이미지는 쓰지 않는다: 먼저 그린 카드 질감과 나중에 그리는 표지가 달라지지 않게)
+ */
+export const coverReady = (maxMs = 1500): Promise<void> =>
+  (ready ??= (() => {
+    const got: Record<string, HTMLImageElement> = {};
+    const jobs = [
+      document.fonts.load(NAME_FONT(64), Object.values(NAMES).join(' ')),
+      ...Object.entries(LOGO_SRC).map(async ([slug, { src }]) => { const img = new Image(); img.src = src; await img.decode(); got[slug] = img; }),
+    ];
+    return Promise.race([Promise.allSettled(jobs), new Promise((r) => setTimeout(r, maxMs))]).then(() => { Object.assign(LOGO, got); });
+  })());
 
 // ---------------------------------------------------------------------------------------------
 /** 아직 확정되지 않은 값("TODO: 내 확인 필요")은 툴팁에 그리지 않는다 */
@@ -441,7 +456,7 @@ export function sheetAtlas(): { canvas: HTMLCanvasElement; cells: Rect[] } {
 }
 
 // ---------------------------------------------------------------------------------------------
-// 프로젝트 마크: 카드 안쪽 어두운 면에 그리는 직접 만든 도형. 프로젝트마다 함수 하나라 한 개만 바꿔도 다른 코드는 그대로다.
+// 프로젝트 마크: 카드 안쪽 어두운 면에 그리는 직접 만든 도형(netflix·airbnb-nyc는 로고 파일이 준비되지 않았을 때의 폴백). 프로젝트마다 함수 하나라 한 개만 바꿔도 다른 코드는 그대로다.
 // 선과 면만 쓴다(글자·숫자·화살표·축 없음). 모양이 서로 다르다: 열린 선 / 택시 / 덩어리 / 쇼핑 카트.
 type MarkFn = (x: Ctx, l: number, t: number, w: number, h: number, accent: string) => void;
 const MARKS: Record<string, MarkFn> = {
@@ -584,7 +599,18 @@ export function cardCanvas(book: BookData, scale = 1): HTMLCanvasElement {
   x.fillRect(l, t, iw, ih);
   const mw = iw * 0.9; // 마크 함수는 상자 안쪽 약 80%에 그린다 → 안쪽 폭의 약 70%
   const mh = mw * 0.6;
-  (MARKS[book.slug] ?? fallbackMark)(x, l + (iw - mw) / 2, t + (ih - mh) / 2, mw, mh, accentOf(book));
+  const logo = LOGO[book.slug];
+  if (logo) { // 공식 로고 파일: 마크 상자 가운데, 높이는 상자의 80%, 비율 그대로. 타일은 정사각형으로 모서리만 둥글게 자른다
+    const lh = mh * 0.8;
+    const lw = LOGO_SRC[book.slug].tile ? lh : (lh * logo.naturalWidth) / logo.naturalHeight;
+    const lx = l + (iw - lw) / 2;
+    const ly = t + (ih - lh) / 2;
+    x.save();
+    if (LOGO_SRC[book.slug].tile) { x.beginPath(); x.roundRect(lx, ly, lw, lh, lh * 0.12); x.clip(); }
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(logo, lx, ly, lw, lh);
+    x.restore();
+  } else (MARKS[book.slug] ?? fallbackMark)(x, l + (iw - mw) / 2, t + (ih - mh) / 2, mw, mh, accentOf(book));
   x.strokeStyle = 'rgba(0,0,0,0.35)';
   x.lineWidth = Math.max(1, 0.002 * u);
   x.strokeRect(l, t, iw, ih);
