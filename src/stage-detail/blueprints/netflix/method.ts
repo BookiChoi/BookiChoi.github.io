@@ -78,7 +78,7 @@ export const method: BpTab = {
       [['MATCHING', 'IMDb main titles first, akas only when none matched; 668 of 725 ambiguous keys: the most votes won.'], ['PILOT', '30 of 30 were correct (the bar was 27), checked by an AI.'], ['STATISTICS', 'Bootstrap intervals that resample titles, not years.'], ['VALIDATION', 'An AI validator recomputed the numbers: 30 rows PASS, 0 FAIL.']],
       [['매칭', 'IMDb 기본 제목 먼저, 맞는 게 없을 때만 대체 제목(akas). 모호한 키 725개 중 668개는 투표 수 최다.'], ['파일럿', '30건 중 30건이 맞았습니다(통과 기준 27건). AI가 확인했습니다.'], ['통계', '연도가 아니라 타이틀을 다시 뽑는 bootstrap 구간.'], ['검증', 'AI validator가 숫자를 다시 계산했습니다: 30행 PASS, FAIL 0.']],
     );
-    k.label(52, cy - 6, L('HOW I CHECKED IT', '어떻게 검증했나'), { ink: 'ink' });
+    k.label(52, cy - 6, L('HOW IT WAS CHECKED', '어떻게 검증했나'), { ink: 'ink' });
     const widths = [296, 184, 176, 204]; // 글 길이에 맞춘 폭(합 + 간격 = 시트 안쪽 폭): 카드가 이름표 위에서 끝나게
     let x = 52;
     cards.forEach(([h, t], i) => {

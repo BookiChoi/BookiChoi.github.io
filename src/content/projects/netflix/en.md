@@ -1,6 +1,6 @@
 ---
 title: "Do Netflix Genres Follow the Calendar?"
-summary: "Do genre groups take turns gaining and losing Netflix viewing hours by half-year? I set the rule before the analysis. No tested group passed."
+summary: "Do genre groups take turns gaining and losing Netflix viewing hours by half-year? The rule was set before the analysis. No tested group passed."
 company: "Netflix"
 dataset: "Netflix What We Watched reports (H1 2023 – H1 2026); IMDb Non-Commercial Datasets (genre labels only)"
 coverHue: 210
@@ -15,7 +15,7 @@ attribution:
 
 There was one question. Does any genre group's share of Netflix viewing hours move one way in every first-half-to-second-half step and the opposite way in every second-half-to-first-half step, by at least 2 percentage points (pp) each time?
 
-Among the genre groups I tested, none passes: not at 2 pp, not at 1.5 pp or 3 pp. That is an absence of evidence under a strict rule, not proof that no seasonality exists.
+Among the genre groups tested, none passes: not at 2 pp, not at 1.5 pp or 3 pp. That is an absence of evidence under a strict rule, not proof that no seasonality exists.
 
 ## 02 Why this company
 
@@ -27,7 +27,7 @@ Two sources, two jobs.
 
 - **Viewing hours:** Netflix What We Watched, seven half-year reports (H1 2023 to H1 2026).
 - **Genre labels:** IMDb Non-Commercial Datasets (basics, ratings, akas), used only to label genres. A priority-ordered table groups IMDb genres into eight genre groups. It was committed before any genre share was computed.
-- **Why IMDb, not TMDB:** I first planned TMDB. I switched because IMDb needs no API key, and local files pinned by checksum make the labelling reproducible.
+- **Why IMDb, not TMDB:** The first plan was TMDB. I switched because IMDb needs no API key, and local files pinned by checksum make the labelling reproducible.
 - **Scope:** the biggest titles, aiming at 80% of viewing hours. The analyst stopped because all three scope sizes (7,342, 5,548 and 4,287 keys) were above the plan's cap of 3,000, and offered options. I chose to raise the cap to 4,500, before any label or genre share existed. The final scope is 4,398 keys; a movie and a show with the same title count separately.
 - **Coverage:** labelled hours are 80.4% to 85.6% of all listed viewing hours in every half-year.
 
@@ -71,7 +71,7 @@ The analysis plan was approved, and the mapping table committed, before any genr
 
 This is not proof that there is no seasonality; it means this rule, on this data, found none.
 
-- **A strict rule:** it is hard to pass even by chance (none of 5,040 orderings at 2 pp in the first check). I never tested it on a planted seasonal pattern.
+- **A strict rule:** it is hard to pass even by chance (none of 5,040 orderings at 2 pp in the first check). It was never tested on a planted seasonal pattern.
 - **Seven half-years** only.
 - **Coarse groups:** 57.0% of labelled hours land in a group different from the group of the title's first IMDb genre. Crime & Thriller averages 30.94%, so a large group can hide opposite moves. No alternative mapping was run.
 - **Matching:** 725 ambiguous keys, none checked by hand. The pilot check was done by an AI.
@@ -93,5 +93,5 @@ AI agents did most of the research, planning, running and checking. I decided fr
 
 ## 10 Sources and licenses
 
-- **Viewing hours:** Netflix, What We Watched reports: [H1 2023](https://about.netflix.com/en/news/what-we-watched-a-netflix-engagement-report), [H2 2023](https://about.netflix.com/en/news/what-we-watched-the-second-half-of-2023), [H1 2024](https://about.netflix.com/en/news/what-we-watched-the-first-half-of-2024), [H2 2024](https://about.netflix.com/en/news/what-we-watched-the-second-half-of-2024), [H1 2025](https://about.netflix.com/en/news/what-we-watched-the-first-half-of-2025), [H2 2025](https://about.netflix.com/en/news/what-we-watched-the-second-half-of-2025), [H1 2026](https://about.netflix.com/en/news/what-we-watched-the-first-half-of-2026). The pages state no license or reuse terms for the data (checked 12 November 2026; the H1 2026 page checked again on 27 November 2026). I do not redistribute the raw files; I show only my own aggregated results.
+- **Viewing hours:** Netflix, What We Watched reports: [H1 2023](https://about.netflix.com/en/news/what-we-watched-a-netflix-engagement-report), [H2 2023](https://about.netflix.com/en/news/what-we-watched-the-second-half-of-2023), [H1 2024](https://about.netflix.com/en/news/what-we-watched-the-first-half-of-2024), [H2 2024](https://about.netflix.com/en/news/what-we-watched-the-second-half-of-2024), [H1 2025](https://about.netflix.com/en/news/what-we-watched-the-first-half-of-2025), [H2 2025](https://about.netflix.com/en/news/what-we-watched-the-second-half-of-2025), [H1 2026](https://about.netflix.com/en/news/what-we-watched-the-first-half-of-2026). The pages state no license or reuse terms for the data (checked 12 November 2026; the H1 2026 page checked again on 27 November 2026). The raw files are not redistributed; only aggregated results are shown.
 - **Genre labels:** IMDb Non-Commercial Datasets (title.basics, title.ratings, title.akas), used only to label genres, for personal, non-commercial purposes. Only aggregated results are published. Information courtesy of IMDb (https://www.imdb.com). Used with permission.

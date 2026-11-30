@@ -73,8 +73,8 @@ export const data: BpTab = {
     // ---- 아래: 작은 카드 셋 ----
     const ky = 518;
     const cards: [string, string][] = L(
-      [['SCOPE', 'The biggest titles, aiming at 80% of viewing hours. I chose to raise the cap from 3,000 to 4,500, before any label or genre share existed.'], ['WHY IMDb, NOT TMDB', 'IMDb needs no API key, and local files pinned by checksum make the labelling reproducible.'], ['NOT PUBLISHED', 'I do not redistribute the raw files; I show only my own aggregated results.']],
-      [['범위', '큰 타이틀부터, 시청시간 80%를 목표로 했습니다. 상한을 3,000에서 4,500으로 올리기로 한 것은 저이고, 라벨도 장르 점유율도 나오기 전이었습니다.'], ['TMDB 대신 IMDb', 'IMDb는 API 키가 필요 없고, 체크섬으로 고정한 로컬 파일이라 라벨링을 다시 재현할 수 있습니다.'], ['공개하지 않음', '원본 파일은 공개하지 않고 제가 집계한 결과만 보여줍니다.']],
+      [['SCOPE', 'The biggest titles, aiming at 80% of viewing hours. I chose to raise the cap from 3,000 to 4,500, before any label or genre share existed.'], ['WHY IMDb, NOT TMDB', 'IMDb needs no API key, and local files pinned by checksum make the labelling reproducible.'], ['NOT PUBLISHED', 'The raw files are not redistributed; only aggregated results are shown.']],
+      [['범위', '큰 타이틀부터, 시청시간 80%를 목표로 했습니다. 상한을 3,000에서 4,500으로 올리기로 한 것은 저이고, 라벨도 장르 점유율도 나오기 전이었습니다.'], ['TMDB 대신 IMDb', 'IMDb는 API 키가 필요 없고, 체크섬으로 고정한 로컬 파일이라 라벨링을 다시 재현할 수 있습니다.'], ['공개하지 않음', '원본 파일은 공개하지 않고 집계한 결과만 보여줍니다.']],
     );
     const widths = [380, 260, 224]; // 글 길이에 맞춘 폭(합 + 간격 = 시트 안쪽 폭)
     let x = 52;
