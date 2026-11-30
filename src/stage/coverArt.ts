@@ -1,7 +1,8 @@
 // 프로젝트 파일 폴더 그림(순수 2D 캔버스, three를 import하지 않는다: 상세 페이지 번들에서도 쓴다). 외부 이미지는 쓰지 않는다.
 // 폴더 = 크림색 뒤판(왼쪽 위 탭) + 서류 6장(위·왼쪽으로 층층이 삐져나옴) + 계단형 왼쪽 가장자리의 앞판 + 앞에 놓인 인화 사진 카드.
 // 3D(books.ts)는 같은 LAYOUT과 같은 그림 함수로 판·서류·카드를 따로 만들고, drawCover는 같은 것을 2D로 겹친 그림이다
-// (상세 페이지 표지, 홈 전환 오버레이). 정책: 실제 로고·상표 도형·사진 내용·글자·숫자 없음. 프로젝트 구분은 카드 마크와 색으로만.
+// (상세 페이지 표지, 홈 전환 오버레이). 정책: 프로젝트 구분은 카드의 마크(주제 아이콘)·색과 카드 아래 여백의 이름 글자로 한다.
+// 읽히는 글자는 프로젝트 이름(영문 고정, NAMES)뿐이다. 실제 로고·상표 도형을 코드로 직접 그리지 않는다(공식 로고 파일 사용은 따로 정한다). 사진 내용·지도 윤곽·숫자 없음.
 export interface BookData {
   slug: string;
   title: string;
@@ -105,6 +106,21 @@ const ACCENT: Record<string, string> = {
   'nyc-congestion-pricing': '#6fcfc3',
 };
 export const accentOf = (book: BookData) => ACCENT[book.slug] ?? `hsl(${book.hue} 55% 68%)`;
+/** 카드 아래 여백에 적는 짧은 이름(영문 고정, ko 페이지에서도 같다). 표에 없는 프로젝트는 이름을 그리지 않는다 */
+const NAMES: Record<string, string> = {
+  netflix: 'Netflix',
+  'airbnb-nyc': 'Airbnb NYC',
+  'online-retail': 'Online Retail',
+  'nyc-congestion-pricing': 'NYC Congestion',
+};
+const NAME_FONT = (px: number) => `600 ${px}px 'Pretendard Variable', system-ui, sans-serif`;
+let fontReady: Promise<void> | null = null;
+/** 이름 글자의 폰트를 받는다(한 번만). 카드를 그리기 전에 기다린다: 늦거나 실패하면 maxMs 뒤 그냥 진행한다(시스템 글꼴로 그려진다) */
+export const coverFont = (maxMs = 1500): Promise<void> =>
+  (fontReady ??= Promise.race([
+    document.fonts.load(NAME_FONT(64), Object.values(NAMES).join(' ')).then(() => undefined, () => undefined),
+    new Promise<void>((r) => setTimeout(r, maxMs)),
+  ]));
 
 // ---------------------------------------------------------------------------------------------
 /** 아직 확정되지 않은 값("TODO: 내 확인 필요")은 툴팁에 그리지 않는다 */
@@ -426,7 +442,7 @@ export function sheetAtlas(): { canvas: HTMLCanvasElement; cells: Rect[] } {
 
 // ---------------------------------------------------------------------------------------------
 // 프로젝트 마크: 카드 안쪽 어두운 면에 그리는 직접 만든 도형. 프로젝트마다 함수 하나라 한 개만 바꿔도 다른 코드는 그대로다.
-// 선과 면만 쓴다(글자·숫자·화살표·축 없음). 모양 언어가 서로 다르다: 열린 선 / 격자 / 덩어리 / 막대 열.
+// 선과 면만 쓴다(글자·숫자·화살표·축 없음). 모양이 서로 다르다: 열린 선 / 택시 / 덩어리 / 쇼핑 카트.
 type MarkFn = (x: Ctx, l: number, t: number, w: number, h: number, accent: string) => void;
 const MARKS: Record<string, MarkFn> = {
   // 7점이 번갈아 위아래인 꺾은선 6구간. 진폭을 낮고 넓게 해서 글자(W, V)처럼 읽히지 않게 한다
@@ -443,27 +459,39 @@ const MARKS: Record<string, MarkFn> = {
     }
     x.stroke();
   },
-  // 3×3 구역 타일, 가운데 한 칸만 강조
+  // 옆에서 본 택시(일반적인 실루엣): 낮은 차체 + 객실(창 2칸) + 지붕 위 표시등 + 바퀴 2개. 글자·무늬·띠는 없다
   'nyc-congestion-pricing'(x, l, t, w, h, accent) {
-    const s = h * 0.74;
-    const cell = s / 3;
-    const ox = l + (w - s) / 2;
-    const oy = t + (h - s) / 2;
-    const g = cell * 0.14;
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 3; c++) {
-        const cx = ox + c * cell + g / 2;
-        const cy = oy + r * cell + g / 2;
-        if (r === 1 && c === 1) {
-          x.fillStyle = accent;
-          roundRect(x, cx, cy, cell - g, cell - g, cell * 0.12);
-        } else {
-          x.strokeStyle = C.markInk;
-          x.lineWidth = h * 0.03;
-          x.beginPath();
-          x.roundRect(cx, cy, cell - g, cell - g, cell * 0.12);
-          x.stroke();
-        }
+    const u = h / 10;
+    const cx = l + w / 2;
+    const quad = (pts: [number, number][], fill: string) => {
+      x.fillStyle = x.strokeStyle = fill;
+      x.lineJoin = 'round';
+      x.lineWidth = u * 0.5; // 모서리를 둥글게
+      x.beginPath();
+      pts.forEach(([px, py], i) => (i ? x.lineTo(cx + px * u, t + py * u) : x.moveTo(cx + px * u, t + py * u)));
+      x.closePath();
+      x.fill();
+      x.stroke();
+    };
+    x.fillStyle = C.markInk;
+    roundRect(x, cx - 0.8 * u, t + 1.55 * u, 1.6 * u, 0.9 * u, u * 0.22); // 표시등
+    quad([[-2.5, 4.8], [-1.6, 2.9], [1.8, 2.9], [2.9, 4.8]], accent); // 객실
+    x.fillStyle = accent;
+    roundRect(x, cx - 4.7 * u, t + 4.5 * u, 9.4 * u, 2.6 * u, u * 0.8); // 차체
+    x.lineWidth = 0;
+    x.fillStyle = C.cardInner;
+    for (const win of [[[-1.85, 4.35], [-1.3, 3.3], [-0.15, 3.3], [-0.15, 4.35]], [[0.35, 4.35], [0.35, 3.3], [1.5, 3.3], [2.1, 4.35]]] as [number, number][][]) {
+      x.beginPath();
+      win.forEach(([px, py], i) => (i ? x.lineTo(cx + px * u, t + py * u) : x.moveTo(cx + px * u, t + py * u)));
+      x.closePath();
+      x.fill();
+    }
+    for (const wx of [-2.7, 2.7]) { // 바퀴: 차체를 조금 파내고 밝은 타이어
+      for (const [r, fill] of [[1.3, C.cardInner], [0.98, C.markInk], [0.36, C.cardInner]] as [number, string][]) {
+        x.fillStyle = fill;
+        x.beginPath();
+        x.arc(cx + wx * u, t + 7.2 * u, r * u, 0, Math.PI * 2);
+        x.fill();
       }
     }
   },
@@ -484,21 +512,44 @@ const MARKS: Record<string, MarkFn> = {
       roundRect(x, cx + bx * u, base - (by + bh) * u, bw * u, bh * u, u * 0.3);
     }
   },
-  // 왼쪽에서 오른쪽으로 짧아지는 막대 5개, 농도가 점점 옅어진다
+  // 쇼핑 카트: 왼쪽 위 손잡이에서 내려오는 선 + 사다리꼴 바구니(세로 칸 3개) + 아래 받침 선 + 바퀴 2개
   'online-retail'(x, l, t, w, h, accent) {
-    const hs = [1, 0.74, 0.54, 0.4, 0.3];
-    const bw = w * 0.1;
-    const gap = w * 0.05;
-    const total = hs.length * bw + (hs.length - 1) * gap;
-    const ox = l + (w - total) / 2;
-    const base = t + h * 0.84;
-    hs.forEach((k, i) => {
-      x.globalAlpha = 1 - i * 0.14;
-      x.fillStyle = accent;
-      const bh = k * h * 0.66;
-      roundRect(x, ox + i * (bw + gap), base - bh, bw, bh, [bw * 0.25, bw * 0.25, 0, 0]);
-    });
-    x.globalAlpha = 1;
+    const u = h / 10;
+    const cx = l + w / 2 + 0.4 * u;
+    const P = (px: number, py: number): [number, number] => [cx + px * u, t + py * u];
+    x.fillStyle = x.strokeStyle = accent;
+    x.lineJoin = x.lineCap = 'round';
+    x.lineWidth = u * 0.5;
+    x.beginPath(); // 바구니
+    x.moveTo(...P(-3.0, 2.9));
+    x.lineTo(...P(3.7, 2.9));
+    x.lineTo(...P(2.9, 6.0));
+    x.lineTo(...P(-2.2, 6.0));
+    x.closePath();
+    x.fill();
+    x.stroke();
+    x.lineWidth = u * 0.62;
+    x.beginPath(); // 손잡이 → 바구니 왼쪽 → 받침
+    x.moveTo(...P(-5.0, 1.6));
+    x.lineTo(...P(-3.6, 1.6));
+    x.lineTo(...P(-2.2, 6.0));
+    x.lineTo(...P(-1.8, 7.3));
+    x.lineTo(...P(3.0, 7.3));
+    x.stroke();
+    x.strokeStyle = C.cardInner;
+    x.lineWidth = u * 0.34;
+    for (const sx of [-1.0, 0.6, 2.2]) { // 바구니 칸
+      x.beginPath();
+      x.moveTo(...P(sx - 0.15, 3.5));
+      x.lineTo(...P(sx, 5.4));
+      x.stroke();
+    }
+    x.fillStyle = C.markInk;
+    for (const wx of [-1.2, 2.4]) {
+      x.beginPath();
+      x.arc(...P(wx, 8.5), 0.68 * u, 0, Math.PI * 2);
+      x.fill();
+    }
   },
 };
 const fallbackMark: MarkFn = (x, l, t, w, h, accent) => {
@@ -537,6 +588,20 @@ export function cardCanvas(book: BookData, scale = 1): HTMLCanvasElement {
   x.strokeStyle = 'rgba(0,0,0,0.35)';
   x.lineWidth = Math.max(1, 0.002 * u);
   x.strokeRect(l, t, iw, ih);
+  const name = NAMES[book.slug];
+  if (name) { // 아래 흰 여백 가운데에 이름 한 줄: 여백 높이의 62%에서 시작해 카드 안쪽 폭의 92%를 넘으면 줄인다(홈 캐러셀에서 읽히게 여백이 허용하는 만큼 크게)
+    const band = K.bottomB * u;
+    let size = band * 0.62;
+    x.font = NAME_FONT(size);
+    const tw = x.measureText(name).width;
+    if (tw > iw * 0.92) { size *= (iw * 0.92) / tw; x.font = NAME_FONT(size); }
+    x.fillStyle = C.cardInner;
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText(name, w / 2, h - band / 2 + size * 0.04);
+    x.textAlign = 'start';
+    x.textBaseline = 'alphabetic';
+  }
   const p = new Path2D();
   p.rect(0, 0, w, h);
   edges(x, p, 0.0012 * u);

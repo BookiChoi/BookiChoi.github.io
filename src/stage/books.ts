@@ -27,6 +27,7 @@ import {
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
+import { coverFont } from './coverArt';
 import { arrange, blurRect, cardCanvas, drawCover, isTodo, LAYOUT, panelCanvas, paperMaps, sheetAtlas, shapeShadow, studioEnv, texture, trace, type BookData, type Placement } from './covers';
 import { DEBUG, debugLine } from './debug';
 import { PARAMS } from './params';
@@ -178,6 +179,8 @@ async function build(opts: Opts): Promise<Books | null> {
   // 직전 양보 뒤 8ms가 안 됐으면 쉬지 않고, 시작 때 S5가 이미 화면에 있으면(바로 열기) 쉬지 않고 서둘러 만든다
   const r5 = section?.getBoundingClientRect();
   const urgent = (!!r5 && r5.top < innerHeight && r5.bottom > 0) || location.hash === '#projects' || location.hash === '#s5'; // 앵커 스크롤은 늦게 올 수 있다
+  await coverFont(); // 카드의 이름 글자: 폰트가 준비된 뒤에 한 번만 그린다(나중에 질감을 다시 만들지 않는다)
+  if (opts.signal.aborted) return null;
   let chunkAt = performance.now();
   let chunkCpu = 0;
   const breath = async () => {
