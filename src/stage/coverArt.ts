@@ -4,6 +4,7 @@
 // (상세 페이지 표지, 홈 전환 오버레이). 정책: 프로젝트 구분은 카드의 마크(주제 아이콘)·색과 카드 아래 여백의 이름 글자로 한다.
 // 읽히는 글자는 프로젝트 이름(영문 고정, NAMES)뿐이다. 실제 로고는 분석 대상 회사(Netflix, Airbnb)에 한해 사용 조건을 확인한 공식 파일만
 // public/cover/의 가공본(여백 자르기·축소만)으로 쓴다(LOGO_SRC). 로고를 코드로 직접 그려 만들거나 색·모양을 바꾸지 않는다. 사진 내용·지도 윤곽·숫자 없음.
+// nyc-taxi-trips의 마크는 사용자가 제공한 뉴욕시 택시 로고 이미지다(분석 데이터의 출처를 나타낸다. 배경색을 #F7B731로 맞춘 가공본). 코드로 그린 택시 마크(MARKS)는 이미지가 준비되지 않았을 때의 폴백이다.
 export interface BookData {
   slug: string;
   title: string;
@@ -115,10 +116,11 @@ const NAMES: Record<string, string> = {
   'nyc-taxi-trips': 'NYC Taxi Trips',
 };
 const NAME_FONT = (px: number) => `600 ${px}px 'Pretendard Variable', system-ui, sans-serif`;
-/** 공식 로고 파일(public/cover/의 가공본: 여백 자르기와 축소만 했다). tile = 정사각 타일로 그린다(모서리만 둥글게 자른다) */
+/** 로고 파일(public/cover/). netflix·airbnb-nyc는 공식 로고의 가공본(여백 자르기와 축소만), nyc-taxi-trips는 사용자가 제공한 뉴욕시 택시 로고 이미지(배경색을 #F7B731로 맞춘 가공본). tile = 정사각 타일로 그린다(모서리만 둥글게 자른다) */
 const LOGO_SRC: Record<string, { src: string; tile?: boolean }> = {
   netflix: { src: '/cover/netflix-symbol.png' },
   'airbnb-nyc': { src: '/cover/airbnb-tile.jpg', tile: true },
+  'nyc-taxi-trips': { src: '/cover/nyc-taxi-logo.png' },
 };
 /** 준비가 끝난 로고 이미지(coverReady가 기다림이 끝난 시점에 한 번 채운다. 없으면 MARKS의 추상 마크로 그린다) */
 const LOGO: Record<string, HTMLImageElement> = {};
