@@ -92,7 +92,8 @@ function tabStrip(k: Kit, labels: string[], i: number): ZoneRect[] {
     } else if (n !== i - 1) {
       k.line([[r.x + r.w, r.y + 10], [r.x + r.w, yb - 10]], { ink: 'line', w: 1 });
     }
-    const t = k.text(r.x + 12, r.y + r.h / 2 + 6, [[`${String(n + 1).padStart(2, '0')} `, 400], [labels[n], on ? 700 : 600]], { size: TAB.size, font: 'mono', ink: on ? 'ink' : 'ink2' });
+    const num = tw >= 150 ? `${String(n + 1).padStart(2, '0')} ` : ''; // 탭이 7개 이상이면(폭 150 미만) 번호를 빼야 이름이 들어간다. 번호는 읽기 화면 탭 바에 있다
+    const t = k.text(r.x + 12, r.y + r.h / 2 + 6, [[num, 400], [labels[n], on ? 700 : 600]], { size: TAB.size, font: 'mono', ink: on ? 'ink' : 'ink2' });
     if (t.w > r.w - 20) k.warn.push(`탭 이름이 탭보다 넓다: ${labels[n]}`);
   });
   return rects;
