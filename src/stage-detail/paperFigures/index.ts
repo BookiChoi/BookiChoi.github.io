@@ -3,6 +3,7 @@
 // 높이는 상태와 무관해야 한다(만져도 쪽 나누기가 바뀌지 않게). 좌표는 쪽 좌표(읽기 화면 CSS px), em = 종이 글자 크기
 import type { Kit } from '../blueprintKit';
 import type { PaperDoc, Region } from '../paperText';
+import { airbnb } from './airbnb-nyc';
 import { netflix } from './netflix';
 import { nyc, nycCopy } from './nyc-taxi-trips';
 
@@ -31,7 +32,7 @@ export interface PaperFigure {
   init?: FigState;
 }
 
-const FIGURES: Record<string, PaperFigure[]> = { netflix, 'nyc-taxi-trips': nyc };
+const FIGURES: Record<string, PaperFigure[]> = { netflix, 'nyc-taxi-trips': nyc, 'airbnb-nyc': airbnb };
 export const figuresFor = (slug: string): PaperFigure[] => FIGURES[slug] ?? [];
 
 /**
