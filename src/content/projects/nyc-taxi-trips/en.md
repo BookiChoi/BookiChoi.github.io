@@ -1,5 +1,5 @@
 ---
-title: "NYC Congestion Pricing"
+title: "NYC Taxi Trips"
 summary: "Four questions on NYC taxi and ride-hail trips. The last: after congestion pricing began, did the share of trips touching the zone fall? It fell for both, but this before/after design can't separate the toll from trend, season or data changes."
 company: "New York City"
 dataset: "NYC TLC Trip Record Data, 2023–2026; MTA Central Business District Taxi Zones"
@@ -44,7 +44,7 @@ There is no client. I assumed two people who could use the answers.
   - Does the night share of trips differ between weekdays and weekends? → whether night guidance is split in two.
   - How did the share of trips starting or ending in the congestion zone change after the fee began? → whether to review guidance for the zone and its neighbours.
 - **Written first:** each question's decision rule, and the limits of the data, went into the questions document before any result.
-- **Feedback:** the question-coach pointed out that the project was named after congestion pricing but none of the questions mentioned the fee or the zone, that the cutoffs had no reasons, and that one rule was circular. The questions document was revised afterwards, and a question about wait times became the zone question. Trip counts stayed as the measure, written down as a limit. The cutoffs kept one reason: a list short enough for a driver to read.
+- **Feedback:** the question-coach pointed out that the project was named after congestion pricing at the time but none of the questions mentioned the fee or the zone, that the cutoffs had no reasons, and that one rule was circular. The questions document was revised afterwards, and a question about wait times became the zone question. Trip counts stayed as the measure, written down as a limit. The cutoffs kept one reason: a list short enough for a driver to read.
 
 ## 05 The rule, set in advance
 

@@ -104,7 +104,7 @@ const ACCENT: Record<string, string> = {
   netflix: '#e50914',
   'airbnb-nyc': '#e7a6bc',
   'online-retail': '#e8be72',
-  'nyc-congestion-pricing': '#f7b731',
+  'nyc-taxi-trips': '#f7b731',
 };
 export const accentOf = (book: BookData) => ACCENT[book.slug] ?? `hsl(${book.hue} 55% 68%)`;
 /** 카드 아래 여백에 적는 짧은 이름(영문 고정, ko 페이지에서도 같다). 표에 없는 프로젝트는 이름을 그리지 않는다 */
@@ -112,7 +112,7 @@ const NAMES: Record<string, string> = {
   netflix: 'Netflix',
   'airbnb-nyc': 'Airbnb NYC',
   'online-retail': 'Online Retail',
-  'nyc-congestion-pricing': 'NYC Congestion',
+  'nyc-taxi-trips': 'NYC Taxi Trips',
 };
 const NAME_FONT = (px: number) => `600 ${px}px 'Pretendard Variable', system-ui, sans-serif`;
 /** 공식 로고 파일(public/cover/의 가공본: 여백 자르기와 축소만 했다). tile = 정사각 타일로 그린다(모서리만 둥글게 자른다) */
@@ -475,7 +475,7 @@ const MARKS: Record<string, MarkFn> = {
     x.stroke();
   },
   // 옆에서 본 택시(일반적인 실루엣): 낮은 차체 + 객실(창 2칸) + 지붕 위 표시등 + 바퀴 2개. 글자·무늬·띠는 없다
-  'nyc-congestion-pricing'(x, l, t, w, h, accent) {
+  'nyc-taxi-trips'(x, l, t, w, h, accent) {
     const u = h / 10;
     const cx = l + w / 2;
     const quad = (pts: [number, number][], fill: string) => {
@@ -709,6 +709,6 @@ export function drawCover(book: BookData, scale = 1): HTMLCanvasElement {
 
 if (import.meta.env.DEV) {
   // 서류 아래 끝·실루엣 검사(대표 seed 몇 개). 위반이 있으면 개발 중에 바로 보인다
-  const bad = ['netflix', 'airbnb-nyc', 'online-retail', 'nyc-congestion-pricing', 0, 1, 2, 3, 4, 5, 6, 7].reduce<number>((n, s) => n + checkLayout(arrange(s)), 0);
+  const bad = ['netflix', 'airbnb-nyc', 'online-retail', 'nyc-taxi-trips', 0, 1, 2, 3, 4, 5, 6, 7].reduce<number>((n, s) => n + checkLayout(arrange(s)), 0);
   if (bad) console.error(`coverArt: 폴더 밖으로 나간 서류 모서리 ${bad}개`);
 }

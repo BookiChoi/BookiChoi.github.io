@@ -1,11 +1,11 @@
-// NYC 혼잡통행료 분석 결과(src/data/nyc-congestion-pricing/*.csv, 분석 결과의 집계값 그대로). 청사진의 숫자는 여기서 계산하고,
+// 뉴욕 택시 트립 분석 결과(src/data/nyc-taxi-trips/*.csv, 분석 결과의 집계값 그대로). 청사진의 숫자는 여기서 계산하고,
 // 본문(en.md·ko.md)의 반올림 값과 같은지 DEV에서 확인한다. 본문에만 있는 숫자(파일 수, 행 수, 날짜, 기준값, S3, p값 등)는 탭 문구에 그대로 적는다
-import concCsv from '../../../data/nyc-congestion-pricing/q1_concentration.csv?raw';
-import cumCsv from '../../../data/nyc-congestion-pricing/q1_cumulative_share.csv?raw';
-import airCsv from '../../../data/nyc-congestion-pricing/q2_airport_top5_vs_overall.csv?raw';
-import monthsCsv from '../../../data/nyc-congestion-pricing/q3_monthly_decision_primary.csv?raw';
-import pooledCsv from '../../../data/nyc-congestion-pricing/q3_pooled_regression.csv?raw';
-import resultsCsv from '../../../data/nyc-congestion-pricing/q4_share_results.csv?raw';
+import concCsv from '../../../data/nyc-taxi-trips/q1_concentration.csv?raw';
+import cumCsv from '../../../data/nyc-taxi-trips/q1_cumulative_share.csv?raw';
+import airCsv from '../../../data/nyc-taxi-trips/q2_airport_top5_vs_overall.csv?raw';
+import monthsCsv from '../../../data/nyc-taxi-trips/q3_monthly_decision_primary.csv?raw';
+import pooledCsv from '../../../data/nyc-taxi-trips/q3_pooled_regression.csv?raw';
+import resultsCsv from '../../../data/nyc-taxi-trips/q4_share_results.csv?raw';
 
 const rows = (csv: string) => {
   const [head, ...lines] = csv.trim().split(/\r?\n/);

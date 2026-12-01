@@ -1,14 +1,14 @@
-// NYC 혼잡통행료 결과 종이의 그림. 숫자는 src/data/nyc-congestion-pricing/*.csv(분석 결과의 집계값, 그대로 복사)와 본문(en.md·ko.md)에서만 온다.
+// 뉴욕 택시 트립 결과 종이의 그림. 숫자는 src/data/nyc-taxi-trips/*.csv(분석 결과의 집계값, 그대로 복사)와 본문(en.md·ko.md)에서만 온다.
 //   q4_monthly_share.csv · q4_share_results.csv: 혼잡 구역 비중(월별, 기간별 변화·기준선·여유)   q1_cumulative_share.csv · q1_concentration.csv: 픽업 누적 비중
 //   q3_monthly_decision_primary.csv · q3_pooled_regression.csv: 주말 밤(달마다 여유, 합친 효과)   q2_airport_top5_vs_overall.csv: 공항 목적지
 // 그림 안 라벨(새 문구)은 이 파일의 T에, 종이 전용 짧은 글은 nycCopy에 영·한으로 둔다. 쓰지 않는 값: 신뢰구간·p값 열, 옐로캡 2026년 비중의 수준 값(본문 숫자 확인 중)
-import concCsv from '../../data/nyc-congestion-pricing/q1_concentration.csv?raw';
-import cumCsv from '../../data/nyc-congestion-pricing/q1_cumulative_share.csv?raw';
-import airCsv from '../../data/nyc-congestion-pricing/q2_airport_top5_vs_overall.csv?raw';
-import monthsCsv from '../../data/nyc-congestion-pricing/q3_monthly_decision_primary.csv?raw';
-import pooledCsv from '../../data/nyc-congestion-pricing/q3_pooled_regression.csv?raw';
-import monthlyCsv from '../../data/nyc-congestion-pricing/q4_monthly_share.csv?raw';
-import resultsCsv from '../../data/nyc-congestion-pricing/q4_share_results.csv?raw';
+import concCsv from '../../data/nyc-taxi-trips/q1_concentration.csv?raw';
+import cumCsv from '../../data/nyc-taxi-trips/q1_cumulative_share.csv?raw';
+import airCsv from '../../data/nyc-taxi-trips/q2_airport_top5_vs_overall.csv?raw';
+import monthsCsv from '../../data/nyc-taxi-trips/q3_monthly_decision_primary.csv?raw';
+import pooledCsv from '../../data/nyc-taxi-trips/q3_pooled_regression.csv?raw';
+import monthlyCsv from '../../data/nyc-taxi-trips/q4_monthly_share.csv?raw';
+import resultsCsv from '../../data/nyc-taxi-trips/q4_share_results.csv?raw';
 import type { Kit, Pt } from '../blueprintKit';
 import type { Region } from '../paperText';
 import type { Lang, PaperCopy, PaperFigure } from './index';
