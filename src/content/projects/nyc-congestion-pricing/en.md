@@ -2,7 +2,7 @@
 title: "NYC Congestion Pricing"
 summary: "Four questions on NYC taxi and ride-hail trips. The last: after congestion pricing began, did the share of trips touching the zone fall? It fell for both, but this before/after design can't separate the toll from trend, season or data changes."
 company: "New York City"
-dataset: "NYC TLC Trip Record Data: yellow taxi and high-volume for-hire vehicle trips, 60 monthly files (January–September 2023 and 2024, October 2025 – September 2026); MTA Central Business District Taxi Zones"
+dataset: "NYC TLC Trip Record Data, 2023–2026; MTA Central Business District Taxi Zones"
 coverHue: 225
 order: 4
 status: planned
@@ -71,7 +71,7 @@ The analysis plan was approved on 13 November 2026. The first results were compu
 - **Pickups are concentrated.** For October 2025 to September 2026, 17 zones hold 50% of yellow-taxi pickups and 36 hold 80%. HVFHV need 60 and 128. The guidance lists are 17 zones for yellow taxis (50%) and 43 for HVFHV (40%). The targets differ, so 17 and 43 cannot be compared directly, and I did not test whether the lists would hold in other periods.
 - **HVFHV is the one that names airport destinations.** That is the rule's verdict. The top five destinations take a larger share than the top five pickup zones for HVFHV from JFK (+4.54 pp) and LaGuardia (+8.55 pp), and not for yellow taxis from JFK (−3.42 pp) or LaGuardia (−1.06 pp). Yellow-taxi Newark also passes the rule, but 97.7% of its 6,109 valid trips end at Newark airport itself, so I read nothing into it. The result does not say how useful the guidance is. The comparison is lopsided (airport destinations against all pickups), and HVFHV's low baseline (7.17%) may explain part of the contrast.
 - **Weekend nights are higher in all 12 months.** Under the main definition (by pickup date), both services pass in every month. Pooled weekend effect: +13.12 pp [12.36, 13.87] for yellow taxis, +10.16 pp [9.63, 10.69] for HVFHV. The weakest month is December 2025, with margins of 4.27 pp [1.78, 6.09] and 6.57 pp [3.42, 7.88]. Under S3's intended reading, yellow taxis pass 12 of 12 months and HVFHV 11 of 12 (December 2025: gap 7.25 pp against a Monday–Thursday spread of 8.30 pp); under the literal reading, 4 and 9. These are shares, so they also rise when daytime trips fall. I did not count night trips per day.
-- **The zone's share fell.** January–September 2024 to 2026: yellow taxis 73.65% → 71.67% (−1.99 pp [−2.77, −1.23]); HVFHV 34.74% → 30.48% (−4.26 pp [−4.80, −3.75]). From 2023 to 2024, with no fee, the share moved −0.18 pp and −1.69 pp. Subtracting that baseline leaves a margin of +1.81 pp and +2.57 pp, so by the rule set in advance both are a "real shift". Holm-adjusted p is 0.001 for both.
+- **The zone's share fell.** January–September 2024 to 2026: yellow taxis 73.65% → 71.66% (−1.99 pp [−2.77, −1.23]); HVFHV 34.74% → 30.48% (−4.26 pp [−4.80, −3.75]). From 2023 to 2024, with no fee, the share moved −0.18 pp and −1.69 pp. Subtracting that baseline leaves a margin of +1.81 pp and +2.57 pp, so by the rule set in advance both are a "real shift". Holm-adjusted p is 0.001 for both.
 - **What the rules say:** split night guidance for both services, and review guidance for the zone and its neighbours. Recommendation R3 adds that a decision such as entering the zone should wait for a follow-up analysis, not rest on this result alone.
 
 ## 08 What it can't tell you
