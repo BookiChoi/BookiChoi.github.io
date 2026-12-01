@@ -40,12 +40,12 @@ export const data: BpTab = {
     k.line([[x0, axis], [948, axis]], { ink: 'line', w: 1.5 });
     [2023, 2024, 2025, 2026].forEach((yr, i) => { k.line([[X(i * 12), axis - 6], [X(i * 12), axis + 6]], { ink: 'line', w: 1.5 }); k.label(X(i * 12) + 6, axis + 22, String(yr)); });
     // ---- 숫자 카드: 숫자 + 설명 + 단서 ----
-    const cy = 392;
+    const cy = 386;
     const cards: [string, string, string, string][] = L(
       [
         ['60', 'monthly files, 30 per service, downloaded myself', 'Proposed first:', '72 files including 2025. Then 2025 became optional.'],
-        ['105 million', 'yellow-taxi rows, about', '', ''],
-        ['604 million', 'HVFHV rows, about', 'HVFHV here:', 'every licensee in the files, not only the best-known apps.'],
+        ['105 million', 'yellow-taxi rows', '', ''],
+        ['604 million', 'HVFHV rows', 'HVFHV here:', 'every licensee in the files, not only the best-known apps.'],
         ['38', 'taxi zones in the MTA list, all in Manhattan', '', 'Used as published and saved before any result.'],
       ],
       [
@@ -57,12 +57,13 @@ export const data: BpTab = {
     );
     const ends = cards.map(([n, c, lead, note], i) => {
       const x = 52 + i * 228;
-      const t = k.text(x + 16, cy + 42, n, { size: n.length > 5 ? 27 : 36, font: L('mono', 'body'), w: 700 });
+      if (k.lang === 'en' && (i === 1 || i === 2)) k.label(x + 16, cy + 24, 'ABOUT'); // 본문 어순: "about 105 million … rows". ko는 숫자에 "약"이 들어 있다
+      const t = k.text(x + 16, cy + 54, n, { size: n.length > 5 ? 27 : 36, font: L('mono', 'body'), w: 700 });
       if (i === 0) { // 72 → 60: 처음 제안한 수에 줄을 긋는다
-        const w72 = k.text(x + 16 + t.w + 26, cy + 42, '72', { size: 24, font: 'mono', ink: 'ink2' }).w;
-        k.line([[x + 16 + t.w + 22, cy + 34], [x + 16 + t.w + 30 + w72, cy + 34]], { ink: 'ink', w: 1.6 });
+        const w72 = k.text(x + 16 + t.w + 26, cy + 54, '72', { size: 24, font: 'mono', ink: 'ink2' }).w;
+        k.line([[x + 16 + t.w + 22, cy + 46], [x + 16 + t.w + 30 + w72, cy + 46]], { ink: 'ink', w: 1.6 });
       }
-      let y = k.text(x + 16, cy + 70, c, { size: 16.2, ink: 'ink2', maxW: 180, lh: 20 }).y;
+      let y = k.text(x + 16, cy + 80, c, { size: 16.2, ink: 'ink2', maxW: 180, lh: 20 }).y;
       if (note) y = item(k, x + 16, y + 6, lead, note, 180, { open: true });
       return y;
     });

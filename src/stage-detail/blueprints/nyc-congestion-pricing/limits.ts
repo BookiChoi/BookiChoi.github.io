@@ -47,7 +47,7 @@ export const limits: BpTab = {
     y = item(k, rx, y, L('Cutoffs:', '기준값:'), L('the list lengths (50%, 30 zones, 40%) are justified only as “short enough to read”.', '목록 길이(50%, 30개, 40%)는 “기사가 읽을 만큼 짧게”가 전부입니다.'), rw) + 4;
     // 하지 않은 것 → R3
     y = item(k, rx, y, L('Not done:', '하지 않은 것:'), L('2025 data, trip counts, a comparison group, placebo year pairs, a check of request_source.', '2025년 데이터, 운행 건수, 비교 집단, 가짜 연도 쌍으로 해 보는 확인, request_source 확인.'), rw, { open: true });
-    k.arrow([rx + 18, y - 4], [rx + 50, y - 4], { ink: 'ink', w: 1.5 }, 7);
-    k.text(rx + 58, y + 1, L('Recommendation R3 proposes these as follow-up.', '권고 R3이 이 후속 분석을 제안합니다.'), { size: 16.2, w: 700 });
+    k.arrow([rx + 18, y - 4], [rx + 42, y - 4], { ink: 'ink', w: 1.5 }, 7);
+    k.text(rx + 50, y + 1, L('Recommendation R3 proposes these as follow-up.', '권고 R3이 이 후속 분석을 제안합니다.'), { size: 16.2, w: 700, maxW: rw - 50, lh: 20 });
   },
 };
