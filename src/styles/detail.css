@@ -482,6 +482,9 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
   .bp-tab { flex: 1 1 auto; min-width: 0; min-height: 44px; padding-inline: 0.1rem; border-left: 0; border-bottom: 2px solid transparent; font-size: 11px; letter-spacing: 0; text-align: center; }
   .bp-tab .num { display: block; margin-right: 0; }
   .bp-tab[aria-selected='true'] { border-bottom-color: var(--accent); }
+  /* 탭 7개 이상(scene3d가 붙이는 bp-tabs-wrap): 한 줄에 네 개씩 접는다. 가로 스크롤 없음. 6개 이하는 위 규칙 그대로 */
+  .bp-tabs-wrap { flex-wrap: wrap; }
+  .bp-tabs-wrap .bp-tab { flex: 1 1 22%; }
 }
 /* 탭을 열 때 그래프·도식 선이 그려진다(blueprint.ts draw 선, pathLength 1). 한 번만, WebGL과 무관. reduced-motion이면 없음 */
 @media (prefers-reduced-motion: no-preference) {

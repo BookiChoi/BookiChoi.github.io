@@ -707,7 +707,7 @@ export async function createDesk3d(root: HTMLElement) {
     const nav = document.createElement('div');
     nav.className = 'bp-nav';
     const list = document.createElement('div');
-    list.className = 'bp-tabs';
+    list.className = tabs.length > 6 ? 'bp-tabs bp-tabs-wrap' : 'bp-tabs'; // 탭 7개 이상: 세로 화면에서 두 줄로 접는다(detail.css)
     list.setAttribute('role', 'tablist');
     list.setAttribute('aria-label', dialog?.dataset.tabsLabel ?? '');
     const btns = tabs.map((name, i) => {
