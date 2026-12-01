@@ -2,6 +2,7 @@
 // 우선순위 순 8개 그룹의 평균 점유율 가로 막대(CSV에서 계산, 5% 점선, Drama 빗금), 작은 카드 셋(범위, IMDb 선택, 공개하지 않음). 문장은 03·05·10장 표현
 import type { BpTab } from '../index';
 import type { Kit } from '../../blueprintKit';
+import { item } from './kit';
 import { MEAN, PRIORITY } from './data';
 
 export const data: BpTab = {
@@ -81,7 +82,9 @@ export const data: BpTab = {
     cards.forEach(([h, t], i) => {
       const cw = widths[i];
       k.label(x + 14, ky + 24, h, { ink: 'ink' });
-      const end = k.text(x + 14, ky + 46, t, { size: 16.2, ink: 'ink2', maxW: cw - 28, lh: 19 }).y;
+      let end = k.text(x + 14, ky + 46, t, { size: 16.2, ink: 'ink2', maxW: cw - 28, lh: 19 }).y;
+      // 범위 크기 세 가지가 모두 계획의 상한을 넘어 analyst가 멈췄다(03장)
+      if (i === 0) end = item(k, x + 14, end + 2, L('7,342 · 5,548 · 4,287 keys:', '7,342 / 5,548 / 4,287 키:'), L('all three scope sizes were above the plan’s cap of 3,000.', '범위 크기 세 가지가 모두 계획의 상한 3,000을 넘었습니다.'), cw - 28) + 2;
       k.card(x, ky, cw, end - ky - 19 + 16, { ink: 'line', w: 1.3 }, h);
       x += cw + 16;
     });

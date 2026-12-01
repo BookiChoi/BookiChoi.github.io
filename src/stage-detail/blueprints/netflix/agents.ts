@@ -2,6 +2,7 @@
 // 에이전트 순서는 본문에 없으므로 화살표로 잇지 않고 "agents work" 덩어리로만 그린다. 에이전트 5명과 역할, 내가 한 것, 과정이 잡은 것, critic
 import type { BpTab } from '../index';
 import type { Kit } from '../../blueprintKit';
+import { chip } from './kit';
 
 export const agents: BpTab = {
   label: { en: 'AGENTS', ko: '에이전트' },
@@ -64,10 +65,11 @@ export const agents: BpTab = {
     k.label(cx, gy, L('WHAT THE PROCESS CAUGHT', '과정이 잡은 것'));
     k.text(cx, gy + 52, '2', { size: 50, font: 'mono', w: 700 });
     k.text(cx + 42, gy + 26, L('claims the cited pages did not support (one link returned 404)', '인용된 페이지가 뒷받침하지 않는 주장 2건(링크 하나는 404)'), { size: 16.2, maxW: 230, lh: 20 });
-    k.text(cx, gy + 116, L('The analyst stopped twice, as the plan required.', 'analyst는 계획대로 두 번 멈췄습니다.'), { size: 16.2, ink: 'ink2', maxW: 270, lh: 20 });
+    chip(k, cx, gy + 96, L('both were marked “do not use”', '둘 다 “사용 금지”로 표시'));
+    k.text(cx, gy + 132, L('The analyst stopped twice, as the plan required.', 'analyst는 계획대로 두 번 멈췄습니다.'), { size: 16.2, ink: 'ink2', maxW: 270, lh: 20 });
     const kx = 652;
-    k.label(kx, gy, L('CRITIC', 'CRITIC'));
-    const ky = k.text(kx, gy + 30, L('None was rejected outright.', '통째로 거부한 지적은 없습니다.'), { size: 22, w: 700, maxW: 296, lh: 27 }).y;
-    k.text(kx, ky + 4, L('Most points were accepted, some as limits.', '지적 대부분은 받아들이거나 한계로 적었습니다.'), { size: 16.2, ink: 'ink2', maxW: 296, lh: 20 });
+    k.label(kx, gy, L('WHO DID WHAT', '누가 무엇을'));
+    const ky = k.text(kx, gy + 28, L('AI agents did most of the research, planning, running and checking.', 'AI 에이전트가 조사, 계획, 실행, 검증의 대부분을 했습니다.'), { size: 16.2, w: 700, maxW: 296, lh: 20 }).y;
+    k.text(kx, ky + 6, L('I decided from the options they laid out, and passed the results on to the next step.', '저는 에이전트가 낸 선택지 중에서 결정했고, 결과를 받아 다음 단계로 넘겼습니다.'), { size: 16.2, ink: 'ink2', maxW: 296, lh: 20 });
   },
 };

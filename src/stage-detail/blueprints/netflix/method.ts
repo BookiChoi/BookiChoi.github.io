@@ -3,6 +3,7 @@
 // 어떻게 검증했나 카드 넷(06장: 매칭, 파일럿, 통계, 검증). 검정 대상 8개 중 7개는 03 DATA 탭의 우선순위 막대가 설명한다
 import type { BpTab } from '../index';
 import type { Kit, Pt } from '../../blueprintKit';
+import { item } from './kit';
 
 export const method: BpTab = {
   label: { en: 'METHOD', ko: '방법' },
@@ -44,6 +45,9 @@ export const method: BpTab = {
     k.text(52, 412, [[L('SENSITIVITY  ', '민감도  '), 600], ['1.5 pp · 3 pp', 400]], { size: 17, font: 'mono' });
     k.text(52, 436, [[L('PERMUTATION  ', 'PERMUTATION  '), 600], [L('5,040 orderings of the half-years, first check', '반기 순서 5,040가지, 첫 번째 검정 기준'), 400]], { size: 17, font: L('mono', 'body') });
     k.text(52, 460, L('The 2 pp: a fixed value with no business basis.', '2pp: 사업상 근거 없이 고정한 값입니다.'), { size: 16.2, ink: 'ink2' });
+    // 2pp와 상위 10개 기준에 대한 지적, 나중에 붙은 논거(05장)
+    const fy = item(k, 52, 488, L('Flagged:', '지적:'), L('the question-coach flagged it, and the top-10 cutoff, as asserted without a basis tied to observed noise.', 'question-coach가 이 값과 상위 10개 기준이 관측된 잡음과 연결되지 않은 채 정해졌다고 지적했습니다.'), 860);
+    item(k, 52, fy + 4, L('Added later:', '나중에 더함:'), L('a noise-scale argument; it is not a business reason.', '잡음 규모 논거. 사업적 근거는 아닙니다.'), 860, { open: true });
 
     // ---- 오른쪽: 세 검정 ----
     const rx = 640;
@@ -65,29 +69,11 @@ export const method: BpTab = {
     k.text(rx + 135, 412, L('one direction, the opposite, at least 2 pp: in all three', '한 방향, 반대 방향, 매번 2pp 이상: 세 검정 모두'), { size: 16.2, ink: 'ink2', anchor: 'middle', maxW: 300 });
 
     // ---- 순서: 규칙·매핑표 → 점유율 계산(한 줄) ----
-    const oy = 486;
+    const oy = 590;
     let ox = 52 + k.label(52, oy, L('BEFORE ANY SHARE', '점유율 계산 전에')).w + 18;
     k.circle(ox + 6, oy - 6, 6, undefined, { ink: 'ink' });
     ox += 20 + k.text(ox + 20, oy, L('analysis plan approved, mapping table committed', '분석 계획 승인, 매핑표 커밋'), { size: 16.2 }).w;
     k.arrow([ox + 10, oy - 6], [ox + 58, oy - 6], { ink: 'ink', w: 2 });
     k.text(ox + 68, oy, L('then genre shares computed', '그다음 장르 점유율 계산'), { size: 16.2, ink: 'ink2' });
-
-    // ---- 아래: 어떻게 검증했나(06장) ----
-    const cy = 516;
-    const cards: [string, string][] = L(
-      [['MATCHING', 'IMDb main titles first, akas only when none matched; 668 of 725 ambiguous keys: the most votes won.'], ['PILOT', '30 of 30 were correct (the bar was 27), checked by an AI.'], ['STATISTICS', 'Bootstrap intervals that resample titles, not years.'], ['VALIDATION', 'An AI validator recomputed the numbers: 30 rows PASS, 0 FAIL.']],
-      [['매칭', 'IMDb 기본 제목 먼저, 맞는 게 없을 때만 대체 제목(akas). 모호한 키 725개 중 668개는 투표 수 최다.'], ['파일럿', '30건 중 30건이 맞았습니다(통과 기준 27건). AI가 확인했습니다.'], ['통계', '연도가 아니라 타이틀을 다시 뽑는 bootstrap 구간.'], ['검증', 'AI validator가 숫자를 다시 계산했습니다: 30행 PASS, FAIL 0.']],
-    );
-    k.label(52, cy - 6, L('HOW IT WAS CHECKED', '어떻게 검증했나'), { ink: 'ink' });
-    const widths = [296, 184, 176, 204]; // 글 길이에 맞춘 폭(합 + 간격 = 시트 안쪽 폭): 카드가 이름표 위에서 끝나게
-    let x = 52;
-    cards.forEach(([h, t], i) => {
-      const cw = widths[i];
-      const top = cy + 6;
-      k.label(x + 14, top + 26, h, { ink: 'ink' });
-      const end = k.text(x + 14, top + 52, t, { size: 16.2, ink: 'ink2', maxW: cw - 28, lh: 18 }).y;
-      k.card(x, top, cw, end - top - 18 + 16, { ink: 'line', w: 1.3 }, h);
-      x += cw + 12;
-    });
   },
 };
