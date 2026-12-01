@@ -2,9 +2,9 @@
 // 그림 하나 = 쪼개지 않는 블록: 쪽 나누기(paperText paginate)가 자리(사각형)만 잡고, 그릴 때마다 지금 상태(FigState)로 명령과 영역을 만든다(paperText pageOps).
 // 높이는 상태와 무관해야 한다(만져도 쪽 나누기가 바뀌지 않게). 좌표는 쪽 좌표(읽기 화면 CSS px), em = 종이 글자 크기
 import type { Kit } from '../blueprintKit';
-import type { Region } from '../paperText';
+import type { PaperDoc, Region } from '../paperText';
 import { netflix } from './netflix';
-import { nyc } from './nyc-congestion-pricing';
+import { nyc, nycCopy } from './nyc-congestion-pricing';
 
 export type Lang = 'en' | 'ko';
 /** 만질 수 있는 영역의 값(영역의 key → 값). slug별로 메모리에만 둔다(scene3d) */
@@ -33,3 +33,18 @@ export interface PaperFigure {
 
 const FIGURES: Record<string, PaperFigure[]> = { netflix, 'nyc-congestion-pricing': nyc };
 export const figuresFor = (slug: string): PaperFigure[] => FIGURES[slug] ?? [];
+
+/**
+ * 종이 전용 짧은 글(프로젝트별, 선택): 장 번호 → 블록 목록. 문자열 = 문단, 문자열 배열 = 불릿 목록, `**…**` = 굵게.
+ * 등록한 장만 종이에서 이 글로 바뀐다(본문 md, 폴백 화면, 스크린리더용 HTML 종이는 그대로). 그림의 at은 이 블록 순서를 기준으로 센다
+ */
+export type PaperCopy = Record<string, (string | string[])[]>;
+const COPY: Record<string, Record<Lang, PaperCopy>> = { 'nyc-congestion-pricing': nycCopy };
+type Blocks = PaperDoc['chapters'][number]['blocks'];
+type Inl = Extract<Blocks[number], { t: 'p' }>['inl'];
+const inl = (s: string): Inl => s.split('**').map((t, i): Inl[number] => [t, i % 2 ? 'b' : 'n']).filter(([t]) => t);
+export function withCopy(doc: PaperDoc, slug: string, lang: Lang): PaperDoc {
+  const copy = COPY[slug]?.[lang];
+  if (!copy) return doc;
+  return { ...doc, chapters: doc.chapters.map((c) => (copy[c.num] ? { ...c, blocks: copy[c.num].map((b): Blocks[number] => (typeof b === 'string' ? { t: 'p', inl: inl(b) } : { t: 'ul', items: b.map(inl) })) } : c)) };
+}

@@ -12,7 +12,7 @@ import { camPos, clampTarget, EASE, fitRectPose, introAt, introPose, lerpPose, p
 import { reducedMotion } from './kit';
 import { coverReady } from '../stage/coverArt';
 import { drawPaperPage } from './paperArt';
-import { figuresFor, type FigState } from './paperFigures';
+import { figuresFor, withCopy, type FigState } from './paperFigures';
 import { pageOps, paginate, readPaper, resetPaperMetrics, type PaperBook, type Region } from './paperText';
 
 const C = DESK.desk3d;
@@ -218,9 +218,9 @@ export async function createDesk3d(root: HTMLElement) {
     const m = paperMetrics();
     const key = `${artInput().slug}|${lang}|${m.width.toFixed(1)}|${m.pf.toFixed(2)}|${m.sheetH.toFixed(1)}`;
     if (paperArt?.key !== key) {
-      const doc = readPaper(root.querySelector('.desk-paper')!);
-      const link = getComputedStyle(root).getPropertyValue('--accent').trim();
       const L = lang === 'ko' ? 'ko' : 'en';
+      const doc = withCopy(readPaper(root.querySelector('.desk-paper')!), artInput().slug, L); // 종이 전용 짧은 글이 등록된 프로젝트는 그 장의 글을 바꿔 끼운다
+      const link = getComputedStyle(root).getPropertyValue('--accent').trim();
       paperArt = { key, w: m.width, h: m.sheetH, pf: m.pf, book: paginate(doc, { w: m.width, h: m.sheetH, pf: m.pf }, L, { count: (pg, n) => `${pg + 1} / ${n}`, link }, figuresFor(artInput().slug)) };
     }
     return paperArt;
