@@ -1,5 +1,6 @@
 // NYC 혼잡통행료 분석 결과(src/data/nyc-congestion-pricing/*.csv, 분석 결과의 집계값 그대로). 청사진의 숫자는 여기서 계산하고,
 // 본문(en.md·ko.md)의 반올림 값과 같은지 DEV에서 확인한다. 본문에만 있는 숫자(파일 수, 행 수, 날짜, 기준값, S3, p값 등)는 탭 문구에 그대로 적는다
+import concCsv from '../../../data/nyc-congestion-pricing/q1_concentration.csv?raw';
 import cumCsv from '../../../data/nyc-congestion-pricing/q1_cumulative_share.csv?raw';
 import airCsv from '../../../data/nyc-congestion-pricing/q2_airport_top5_vs_overall.csv?raw';
 import monthsCsv from '../../../data/nyc-congestion-pricing/q3_monthly_decision_primary.csv?raw';
@@ -33,6 +34,13 @@ const air = rows(airCsv);
 /** JFK·LaGuardia 모두에서 목적지 구역을 적는 판정인지 */
 export const NAMES = by((s) => ['JFK', 'LaGuardia'].every((a) => air.find((r) => r.service === s && r.airport.startsWith(a))!.decision_point_estimate.startsWith('name')));
 
+/** 혼잡 구역 비중의 수준(%): 2024년과 2026년 1~9월 */
+export const LEVEL = by((s) => { const g = (p: string) => +results.find((r) => r.service === s && r.row_type === 'period' && r.period === p)!.share * 100; return { before: g('2024'), after: g('2026') }; });
+/** 직접 다시 계산한 옐로캡 유효 운행 수(최근 12개월) */
+export const VALID_YELLOW = +rows(concCsv).find((r) => r.service === 'yellow' && r.daypart === 'all')!.valid_trips;
+/** HVFHV의 전체 상위 5개 픽업 구역 비중(%): 공항 비교의 기준 */
+export const BASE_FHVHV = +air.find((r) => r.service === 'fhvhv')!.top5_overall * 100;
+
 /** 본문 표기(소수 둘째 자리, 음수는 유니코드 빼기) */
 export const pp = (v: number, sign = false) => `${v < 0 ? '−' : sign ? '+' : ''}${Math.abs(v).toFixed(2)}`;
 /** 구간 표기 "[−2.77, −1.23]" */
@@ -42,5 +50,6 @@ if (import.meta.env.DEV) {
   console.assert(N80.yellow === 36 && N80.fhvhv === 128, 'nyc blueprint: 80% 구역 수가 본문(36·128)과 다름', N80);
   console.assert(pp(ZONE.yellow.main) === '−1.99' && pp(ZONE.fhvhv.main) === '−4.26' && pp(ZONE.fhvhv.drift) === '−1.69' && ci(ZONE.yellow.lo, ZONE.yellow.hi) === '[−2.77, −1.23]' && ci(ZONE.fhvhv.lo, ZONE.fhvhv.hi) === '[−4.80, −3.75]', 'nyc blueprint: 혼잡 구역 변화·구간이 본문과 다름', ZONE);
   console.assert(pp(POOLED.yellow.coef) === '13.12' && pp(POOLED.fhvhv.coef) === '10.16' && ci(POOLED.yellow.lo, POOLED.yellow.hi) === '[12.36, 13.87]' && ci(POOLED.fhvhv.lo, POOLED.fhvhv.hi) === '[9.63, 10.69]', 'nyc blueprint: 합친 주말 효과·구간이 본문과 다름', POOLED);
+  console.assert(LEVEL.yellow.before.toFixed(2) === '73.65' && LEVEL.yellow.after.toFixed(2) === '71.66' && LEVEL.fhvhv.before.toFixed(2) === '34.74' && LEVEL.fhvhv.after.toFixed(2) === '30.48' && VALID_YELLOW === 46415189 && BASE_FHVHV.toFixed(2) === '7.17', 'nyc blueprint: 비중 수준·유효 운행 수·HVFHV 기준이 본문과 다름', LEVEL, VALID_YELLOW, BASE_FHVHV);
   console.assert(PASS === 12 && NAMES.fhvhv && !NAMES.yellow, 'nyc blueprint: 통과한 달 수·공항 판정이 본문과 다름', PASS, NAMES);
 }

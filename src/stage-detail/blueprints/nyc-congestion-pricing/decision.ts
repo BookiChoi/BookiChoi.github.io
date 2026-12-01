@@ -1,17 +1,26 @@
-// 탭 02 DECISION: 주인공 = "의뢰인은 없습니다". 가정한 두 사람과, 질문 넷 → 결정 넷 연결. 문장은 본문 04장
+// 탭 02 DECISION: 주인공 = "의뢰인은 없습니다". 맨 위 띠에 왜 뉴욕 데이터인지(02장), 가정한 두 사람, 질문 넷 → 결정 넷.
+// question-coach의 지적 셋과 고쳐진 곳(대기 시간 질문 → 구역 질문)은 표식으로 단다. 문장은 본문 02·04장
 import type { BpTab } from '../index';
 import type { Kit } from '../../blueprintKit';
+import { chip, chips } from './kit';
 
 export const decision: BpTab = {
   label: { en: 'DECISION', ko: '결정' },
   draw(k: Kit) {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
-    k.label(52, 118, L('THE QUESTION BEHIND THE DECISION', '결정 뒤의 질문'));
-    k.bracket(52, 138, 252, 1, { ink: 'ink', w: 3 }, 16);
-    k.text(84, 190, L('There is no client.', '의뢰인은 없습니다.'), { size: 46, w: 700 });
-    k.text(84, 226, L('I assumed two people who could use the answers: a yellow-taxi fleet operations manager and an operations manager at a ride-hail platform such as Uber or Lyft.', '답을 쓸 사람 둘을 가정하고 질문을 만들었습니다. 옐로캡 차량 운영 관리자와 Uber·Lyft 같은 호출 플랫폼의 운영 관리자입니다.'), { size: 18, ink: 'ink2', maxW: 840, lh: 24 });
-    k.label(52, 308, L('FOUR QUESTIONS', '질문 넷'));
-    k.label(604, 308, L('FOUR DECISIONS', '결정 넷'));
+    // ---- 맨 위 띠: 왜 이 데이터인가(02장) ----
+    k.rect(52, 96, 896, 52, undefined, { ink: 'ink', a: 0.06 });
+    k.rect(52, 96, 6, 52, undefined, { ink: 'ink2' });
+    k.text(72, 117, [[L('I want to work in New York, so I looked for New York data. The Taxi and Limousine Commission (TLC) publishes trip records: ', '뉴욕에서 일하고 싶어서 뉴욕 데이터를 찾았습니다. 뉴욕시 택시·리무진 위원회(TLC)는 운행 기록을 공개합니다. '), 400], [L('real trips by real people, up to September 2026.', '사람들이 실제로 이동한 기록이고, 2026년 9월까지 있습니다.'), 700]], { size: 16.2, ink: 'ink2', maxW: 860, lh: 21 });
+    // ---- 주인공 ----
+    k.label(52, 180, L('THE QUESTION BEHIND THE DECISION', '결정 뒤의 질문'));
+    k.bracket(52, 196, 300, 1, { ink: 'ink', w: 3 }, 16);
+    k.text(84, 240, L('There is no client.', '의뢰인은 없습니다.'), { size: 42, w: 700 });
+    k.text(84, 270, L('I assumed two people who could use the answers: a yellow-taxi fleet operations manager and an operations manager at a ride-hail platform such as Uber or Lyft.', '답을 쓸 사람 둘을 가정하고 질문을 만들었습니다. 옐로캡 차량 운영 관리자와 Uber·Lyft 같은 호출 플랫폼의 운영 관리자입니다.'), { size: 16.2, ink: 'ink2', maxW: 560, lh: 21 });
+    chip(k, 668, 281, L('Neither assigns drivers to zones.', '둘 다 기사를 구역에 배치하지는 않습니다.'));
+    // ---- 질문 넷 → 결정 넷 ----
+    k.label(52, 348, L('FOUR QUESTIONS', '질문 넷'));
+    k.label(604, 348, L('FOUR DECISIONS', '결정 넷'));
     const rows: [string, string][] = L(
       [
         ['Which pickup zones have the most trips in each part of the day, and how concentrated are they?', 'which zones the guidance lists'],
@@ -27,12 +36,19 @@ export const decision: BpTab = {
       ],
     );
     rows.forEach(([q, d], i) => {
-      const y = 344 + i * 76;
+      const y = 376 + i * 46;
       k.text(52, y, String(i + 1), { size: 20, font: 'mono', w: 700 });
-      const a = k.text(84, y, q, { size: 17, ink: 'ink2', maxW: 410, lh: 22 });
-      const mid = y - 6 + ((a.lines - 1) * 22) / 2;
+      const a = k.text(84, y, q, { size: 16.2, ink: 'ink2', maxW: 410, lh: 20 });
+      const mid = y - 6 + ((a.lines - 1) * 20) / 2;
       k.arrow([510, mid], [588, mid], { ink: 'ink', w: 1.8 }, 10, true);
-      k.text(604, y, d, { size: 18, w: 700, maxW: 330, lh: 23 });
+      k.text(604, y, d, { size: 16.2, w: 700, maxW: 336, lh: 20 });
     });
+    // 고쳐진 곳: 넷째 질문은 원래 대기 시간 질문이었다
+    k.line([[66, 538], [66, 560], [80, 560]], { ink: 'ink2', w: 1.4 });
+    chip(k, 84, 566, L('REVISED · a question about wait times became the zone question', '고쳐진 곳 · 대기 시간 질문이 구역 질문으로 바뀌었습니다'), { strong: true });
+    // ---- question-coach의 지적과 남긴 것 ----
+    k.label(52, 602, L('THE QUESTION-COACH POINTED OUT', 'question-coach의 지적'));
+    const y2 = chips(k, 52, 630, L(['none of the questions mentioned the fee or the zone', 'the cutoffs had no reasons', 'one rule was circular'], ['어느 질문에도 요금이나 구역이 없음', '기준값에 이유가 없음', '규칙 하나가 순환적']), 948);
+    chips(k, 52, y2 + 32, [L('Trip counts stayed as the measure, written down as a limit.', '운행 건수는 그대로 기준으로 남기고 한계로 적었습니다.')], 948);
   },
 };
