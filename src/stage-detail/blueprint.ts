@@ -1,7 +1,7 @@
 // 청사진 그림: 격자 + 테두리 + (프로젝트별 탭 그림) + 표제란을 그리기 명령(blueprintKit Op) 목록으로 만들고, 같은 목록을
 // SVG(읽기 오버레이, 선명)와 canvas 2D(책상 위 3D 질감)로 그린다(소스는 명령 목록 하나, 페이지 웹폰트를 그대로 쓴다).
 // 탭 그림이 있는 프로젝트(blueprints/<slug>/)는 위쪽에 탭 띠를 그리고 고른 탭의 그림을, 없는 프로젝트는 예전 그대로 표제란만(오른쪽 아래).
-// 색·선 굵기는 detail.css의 청사진 변수(--bp-*)
+// 색·선 굵기는 detail.css의 청사진 변수(--bp-*). 예외 하나: 프로젝트가 강조색(BpProject.accent)을 주면 고른 탭 선과 이름표 테두리만 그 색으로 그린다(도형의 직접 색 c)
 import { BLUEPRINTS } from './blueprints';
 import { BP_H, BP_U, fam, fontCss, Kit, MIN_TEXT, type Box, type Frame, type Ink, type Op, type Pt } from './blueprintKit';
 import { DESK } from './desk.config';
@@ -77,7 +77,7 @@ function titleBlock(k: Kit, right: number, bottom: number, w: number, rows: [str
 }
 
 /** 탭 띠 그리기(지금 탭 = i). 돌려주는 값: 탭 사각형들 */
-function tabStrip(k: Kit, labels: string[], i: number): ZoneRect[] {
+function tabStrip(k: Kit, labels: string[], i: number, accent?: string): ZoneRect[] {
   const tw = Math.min(TAB.w, (BP_U - 2 * B.inset) / labels.length);
   const rects = labels.map((_, n): ZoneRect => ({ x: TAB.x + n * tw, y: TAB.y, w: tw, h: TAB.h }));
   const yb = TAB_BOTTOM;
@@ -88,7 +88,7 @@ function tabStrip(k: Kit, labels: string[], i: number): ZoneRect[] {
     const on = n === i;
     if (on) {
       k.rect(r.x, r.y, r.w, r.h, undefined, { ink: 'ink', a: 0.08 });
-      k.line([[r.x, yb], [r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, yb]], { ink: 'ink', w: 2.5 });
+      k.line([[r.x, yb], [r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, yb]], accent ? { ink: 'ink', w: 2.5, c: accent } : { ink: 'ink', w: 2.5 });
     } else if (n !== i - 1) {
       k.line([[r.x + r.w, r.y + 10], [r.x + r.w, yb - 10]], { ink: 'line', w: 1 });
     }
@@ -103,14 +103,14 @@ function tabStrip(k: Kit, labels: string[], i: number): ZoneRect[] {
 export const tabsOf = (slug: string, lang: string): string[] | null => BLUEPRINTS[slug]?.tabs.map((t) => t.label[lang === 'ko' ? 'ko' : 'en']) ?? null;
 
 /** 이름표: 오른쪽 아래 모서리의 작은 상자에 한 단어(탭 청사진). 크기 상한은 시트 폭 10%, 높이 4% */
-function nameTag(k: Kit, name: string): ZoneRect {
+function nameTag(k: Kit, name: string, accent?: string): ZoneRect {
   const pad = 8;
   const h = 26;
   const w = k.text(0, -1000, name, { size: MIN_TEXT, font: 'mono', w: 700 }).w + 2 * pad; // 폭만 재고 지운다
   k.ops.pop();
   k.boxes.pop();
   const r = { x: BP_U - B.inset - w, y: BP_H - B.inset - h, w, h };
-  k.rect(r.x, r.y, r.w, r.h, { ink: 'line', w: 2 }, { ink: 'bg' });
+  k.rect(r.x, r.y, r.w, r.h, accent ? { ink: 'line', w: 2, c: accent } : { ink: 'line', w: 2 }, { ink: 'bg' });
   k.text(r.x + pad, r.y + h / 2 + MIN_TEXT * 0.35, name, { size: MIN_TEXT, font: 'mono', w: 700 });
   if (r.w > BP_U * 0.1 || r.h > BP_H * 0.04) k.warn.push(`이름표가 상한보다 크다: ${Math.round(r.w)}×${r.h}`);
   return r;
@@ -130,10 +130,10 @@ export function buildArt(slug: string, lang: string, rows: [string, string][], t
     return { ops: k.ops, boxes: k.boxes, warn: [], tabs: [], tab: 0, title, frames: [] };
   }
   const i = Math.max(0, Math.min(p.tabs.length - 1, tab));
-  const rects = tabStrip(k, p.tabs.map((t) => t.label[L]), i);
+  const rects = tabStrip(k, p.tabs.map((t) => t.label[L]), i, p.accent);
   p.tabs[i].draw(k);
   const nBody = k.boxes.length;
-  const title = nameTag(k, p.name);
+  const title = nameTag(k, p.name, p.accent);
   // 탭 그림 글이 이름표를 침범하면 경고(겹침 검사와 같은 경로로 보고된다)
   for (const b of k.boxes.slice(0, nBody)) if (b.x < title.x + title.w && b.x + b.w > title.x && b.y < title.y + title.h && b.y + b.h > title.y) k.warn.push(`이름표 침범: ${b.s}`);
   return { ops: k.ops, boxes: k.boxes, warn: k.warn, tabs: rects.map((rect, n) => ({ label: p.tabs[n].label[L], rect })), tab: i, title, frames: k.frames };
@@ -163,7 +163,7 @@ export function artSvg(art: BlueprintArt): SVGSVGElement {
   const svg = el('svg', { viewBox: `0 0 ${BP_U} ${BP_H}`, class: 'bp-svg', 'aria-hidden': 'true' });
   for (const o of art.ops) {
     if (o.t === 'path') {
-      const style = [o.fill ? `fill:var(${CSS_VAR[o.fill.ink]})` : 'fill:none', o.st ? `stroke:var(${CSS_VAR[o.st.ink]})` : 'stroke:none'].join(';');
+      const style = [o.fill ? `fill:${o.fill.c ?? `var(${CSS_VAR[o.fill.ink]})`}` : 'fill:none', o.st ? `stroke:${o.st.c ?? `var(${CSS_VAR[o.st.ink]})`}` : 'stroke:none'].join(';');
       const a: Record<string, string | number> = { d: pathD(o.d, o.close), style };
       if (o.fill?.a !== undefined) a['fill-opacity'] = o.fill.a;
       if (o.st) {
@@ -201,10 +201,10 @@ export function drawArt(x: CanvasRenderingContext2D, art: Pick<BlueprintArt, 'op
       if (o.sheet) continue;
       x.beginPath();
       for (const seg of o.d) { seg.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); if (o.close) x.closePath(); }
-      if (o.fill) { x.globalAlpha = o.fill.a ?? 1; x.fillStyle = colors[o.fill.ink]; x.fill(); }
+      if (o.fill) { x.globalAlpha = o.fill.a ?? 1; x.fillStyle = o.fill.c ?? colors[o.fill.ink]; x.fill(); }
       if (o.st) {
         x.globalAlpha = o.st.a ?? 1;
-        x.strokeStyle = colors[o.st.ink];
+        x.strokeStyle = o.st.c ?? colors[o.st.ink];
         x.lineWidth = o.st.w;
         x.lineCap = o.st.cap ?? 'butt';
         x.setLineDash(o.st.dash ?? []);

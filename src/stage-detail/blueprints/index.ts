@@ -10,6 +10,8 @@ export interface BpProject {
   tabs: BpTab[];
   /** 오른쪽 아래 이름표의 한 단어(표제란 대신) */
   name: string;
+  /** 강조색(선택, CSS 색): 시트 탭 띠의 고른 탭 선과 이름표 테두리에 쓴다. 없으면 잉크만 */
+  accent?: string;
 }
 
 export const BLUEPRINTS: Record<string, BpProject> = { netflix, 'nyc-congestion-pricing': nyc };

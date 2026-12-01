@@ -14,4 +14,5 @@ import { result } from './result';
 export const nyc: BpProject = {
   tabs: [result, decision, data, method, checks, agents, changes, limits],
   name: 'NYC TLC',
+  accent: '#309185', // 종이 그림의 강조색과 같은 값(표지 택시 색을 어둡게 한 것)
 };
