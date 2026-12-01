@@ -454,6 +454,7 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 }
 .bp-hint.is-off { opacity: 0; }
 @media (max-aspect-ratio: 1/1) { .bp-hint { bottom: 4.75rem; } } /* 세로 화면: 아래 탭 바 위 */
+@media (max-aspect-ratio: 1/1) { .bp-nav:has(.bp-tabs-wrap) ~ .bp-hint { bottom: 7.6rem; } } /* 탭 바가 두 줄일 때(탭 7개 이상)는 그만큼 위로 */
 @media (prefers-reduced-motion: reduce) { .bp-hint { transition: none; } }
 .desk-read .desk-paper .chapter h2 .num { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* 3D 읽기 종이: 섹션 번호는 화면에서만 숨긴다(제목 이름 "01 결론부터"는 접근성 트리에 남는다) */
 .bp-nav {
