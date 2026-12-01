@@ -14,4 +14,5 @@ import { result } from './result';
 export const netflix: BpProject = {
   tabs: [result, decision, data, method, checks, agents, changes, limits],
   name: 'Netflix',
+  accent: '#E50914', // 표지 카드의 마크 색, 종이 그림의 강조색과 같은 값
 };

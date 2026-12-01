@@ -101,10 +101,10 @@ const C = {
 } as const;
 // 프로젝트 마크 색(카드 안에서만 쓴다)
 const ACCENT: Record<string, string> = {
-  netflix: '#e27f78',
+  netflix: '#e50914',
   'airbnb-nyc': '#e7a6bc',
   'online-retail': '#e8be72',
-  'nyc-congestion-pricing': '#6fcfc3',
+  'nyc-congestion-pricing': '#f7b731',
 };
 export const accentOf = (book: BookData) => ACCENT[book.slug] ?? `hsl(${book.hue} 55% 68%)`;
 /** 카드 아래 여백에 적는 짧은 이름(영문 고정, ko 페이지에서도 같다). 표에 없는 프로젝트는 이름을 그리지 않는다 */
