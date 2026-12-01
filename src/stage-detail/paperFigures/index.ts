@@ -4,6 +4,7 @@
 import type { Kit } from '../blueprintKit';
 import type { Region } from '../paperText';
 import { netflix } from './netflix';
+import { nyc } from './nyc-congestion-pricing';
 
 export type Lang = 'en' | 'ko';
 /** 만질 수 있는 영역의 값(영역의 key → 값). slug별로 메모리에만 둔다(scene3d) */
@@ -30,5 +31,5 @@ export interface PaperFigure {
   init?: FigState;
 }
 
-const FIGURES: Record<string, PaperFigure[]> = { netflix };
+const FIGURES: Record<string, PaperFigure[]> = { netflix, 'nyc-congestion-pricing': nyc };
 export const figuresFor = (slug: string): PaperFigure[] => FIGURES[slug] ?? [];

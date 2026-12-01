@@ -1,6 +1,8 @@
 ---
 title: "NYC Congestion Pricing"
 summary: "Four questions on NYC taxi and ride-hail trips. The last: after congestion pricing began, did the share of trips touching the zone fall? It fell for both, but this before/after design can't separate the toll from trend, season or data changes."
+company: "New York City"
+dataset: "NYC TLC Trip Record Data: yellow taxi and high-volume for-hire vehicle trips, 60 monthly files (January–September 2023 and 2024, October 2025 – September 2026); MTA Central Business District Taxi Zones"
 coverHue: 225
 order: 4
 status: planned
