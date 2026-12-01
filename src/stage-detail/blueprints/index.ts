@@ -2,6 +2,7 @@
 // 표에 없는 프로젝트는 표제란만 있는 기본 청사진(blueprint.ts). 좌표는 SVG 단위(폭 1000, 높이 707, 안쪽 테두리 28)
 import type { Kit } from '../blueprintKit';
 import { netflix } from './netflix';
+import { nyc } from './nyc-congestion-pricing';
 
 /** 탭 하나: 이름(en·ko)과 그리기(탭 띠 아래, 오른쪽 아래 이름표를 피해서) */
 export interface BpTab { label: { en: string; ko: string }; draw(k: Kit): void }
@@ -11,4 +12,4 @@ export interface BpProject {
   name: string;
 }
 
-export const BLUEPRINTS: Record<string, BpProject> = { netflix };
+export const BLUEPRINTS: Record<string, BpProject> = { netflix, 'nyc-congestion-pricing': nyc };
