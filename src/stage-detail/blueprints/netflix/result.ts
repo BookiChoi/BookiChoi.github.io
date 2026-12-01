@@ -33,8 +33,11 @@ export const result: BpTab = {
     HALVES.forEach((h, i) => {
       const [half, year] = h.split(' ');
       k.line([[X(i), py1], [X(i), py1 + 6]], { ink: 'line', w: 1 });
-      k.text(X(i), py1 + 26, year, { size: 16.2, font: 'mono', ink: 'ink2', anchor: 'middle' });
-      k.text(X(i), py1 + 46, L(half, half === 'H1' ? '상반기' : '하반기'), { size: 16.2, font: L('mono', 'body'), ink: 'ink2', anchor: 'middle' });
+      const last = i === HALVES.length - 1; // 마지막 눈금의 글은 오른쪽 끝에 맞춘다(가운데 맞춤이면 내용 영역을 넘는다)
+      const tx = last ? 948 : X(i);
+      const anchor = last ? 'end' : 'middle';
+      k.text(tx, py1 + 26, year, { size: 16.2, font: 'mono', ink: 'ink2', anchor });
+      k.text(tx, py1 + 46, L(half, half === 'H1' ? '상반기' : '하반기'), { size: 16.2, font: L('mono', 'body'), ink: 'ink2', anchor });
     });
     for (const g of GROUPS) if (g !== SCIFI) k.line(SHARE[g].map((v, i): Pt => [X(i), Y(v)]), { ink: 'ink2', w: 1.6, a: 0.5, cap: 'round' }, true);
     const sf = SHARE[SCIFI].map((v, i): Pt => [X(i), Y(v)]);

@@ -48,7 +48,7 @@ export const agents: BpTab = {
     for (const [n, r] of roles) {
       k.circle(rx + 6, y - 6, 4, undefined, { ink: 'ink' });
       k.text(rx + 18, y, n, { size: 17, font: 'mono', w: 600 });
-      y = k.text(rx + 18, y + 21, r, { size: 16.2, ink: 'ink2', maxW: 290, lh: 19 }).y + 3;
+      y = k.text(rx + 18, y + 21, r, { size: 16.2, ink: 'ink2', maxW: 276, lh: 19 }).y + 3;
     }
     k.line([[rx, y + 2], [rx + 296, y + 2]], { ink: 'line', w: 1, dash: [3, 4] });
     k.text(rx, y + 24, L('The main Claude session ran them and made the commits.', '메인 Claude 세션이 이들을 실행하고 커밋했습니다.'), { size: 16.2, ink: 'ink2', maxW: 296, lh: 20 });

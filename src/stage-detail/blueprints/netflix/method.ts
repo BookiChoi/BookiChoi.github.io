@@ -66,7 +66,7 @@ export const method: BpTab = {
     });
     k.bracket(rx + 284, 138, 138 + 2 * 84 + 62, -1, { ink: 'ink', w: 2 });
     k.arrow([rx + 284, 138 + 84 + 31], [rx + 304, 138 + 84 + 31], { ink: 'ink', w: 2 });
-    k.text(rx + 135, 412, L('one direction, the opposite, at least 2 pp: in all three', '한 방향, 반대 방향, 매번 2pp 이상: 세 검정 모두'), { size: 16.2, ink: 'ink2', anchor: 'middle', maxW: 300 });
+    k.text(rx + 135, 412, L('one direction, the opposite, at least 2 pp: in all three', '한 방향, 반대 방향, 매번 2pp 이상: 세 검정 모두'), { size: 16.2, ink: 'ink2', anchor: 'middle', maxW: 210, lh: 20 }); // 폭을 좁혀 왼쪽 PERMUTATION 줄 끝과 떨어뜨린다
 
     // ---- 순서: 규칙·매핑표 → 점유율 계산(한 줄) ----
     const oy = 590;

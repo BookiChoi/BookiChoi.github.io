@@ -70,6 +70,10 @@ export const data: BpTab = {
     const y5 = by + 16 + 8 * 20;
     k.line([[X(5), by + 12], [X(5), y5 + 2]], { ink: 'ink', w: 1.3, dash: [4, 4] });
     k.text(X(5), y5 + 20, '5%', { size: 16.2, font: 'mono', w: 600, anchor: 'middle' });
+    // 가장 큰 그룹(Crime & Thriller)의 막대에서 내린 표식: 본문 08장 "so a large group can hide opposite moves"
+    const gy = by + 16 + PRIORITY.indexOf('Crime & Thriller') * 20 + 10;
+    k.line([[934, gy], [944, gy], [944, y5 - 6]], { ink: 'ink2', w: 1.3 });
+    k.text(948, y5 + 6, L('so a large group can hide opposite moves', '큰 그룹 안의 반대 움직임이 가려질 수 있습니다'), { size: 16.2, ink: 'ink2', anchor: 'end', maxW: 200, lh: 18 });
 
     // ---- 아래: 작은 카드 셋 ----
     const ky = 518;
