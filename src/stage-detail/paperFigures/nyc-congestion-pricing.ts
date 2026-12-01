@@ -71,8 +71,8 @@ if (import.meta.env.DEV) {
 const NAME: Record<Sv, Record<Lang, string>> = { yellow: { en: 'Yellow taxis', ko: '옐로캡' }, fhvhv: { en: 'HVFHV', ko: 'HVFHV' } };
 const N80 = by((s) => zonesAt(s, 80));
 const PASS = Math.min(...SV.map((s) => MONTHS[s].filter((m) => m.pass).length));
-/** 본문에만 있는 값(CSV 없음). 본문 07장을 고치면 여기도 같이: S3의 의도한 해석에서 통과한 달 수(옐로캡, HVFHV), Holm 보정 p */
-const BODY = { s3: [12, 11], holm: '0.001' };
+/** 본문에만 있는 값(CSV 없음). 본문 07장을 고치면 여기도 같이: S3의 의도한 해석에서 통과한 달 수(옐로캡, HVFHV) */
+const BODY = { s3: [12, 11] };
 const T = {
   ansTitle: { en: 'SHARE OF TRIPS STARTING OR ENDING IN THE ZONE · 2024 → 2026', ko: '혼잡 구역에서 출발하거나 도착한 운행의 비중 · 2024 → 2026년' },
   caveat: { en: 'A before-and-after comparison: the effect of the fee cannot be separated out.', ko: '전후 비교라서 요금의 효과를 따로 떼어낼 수는 없습니다.' }, // 본문 01장
@@ -93,20 +93,19 @@ const T = {
     en: `pooled weekend effect ${ppU(pp(POOLED.yellow, true), 'en')} yellow taxis / ${ppU(pp(POOLED.fhvhv, true), 'en')} HVFHV`,
     ko: `합친 주말 효과 옐로캡 ${ppU(pp(POOLED.yellow, true), 'ko')} / HVFHV ${ppU(pp(POOLED.fhvhv, true), 'ko')}`,
   },
-  monthsLegend: { en: 'margin over the rule, pp · Oct 2025 → Sep 2026 · weakest: December 2025', ko: '규칙을 넘은 여유, pp · 2025년 10월 → 2026년 9월 · 가장 약한 달: 2025년 12월' },
-  s3: { en: `S3 check, intended reading: yellow taxis ${BODY.s3[0]} of 12 months, HVFHV ${BODY.s3[1]} of 12`, ko: `S3, 의도한 해석: 옐로캡 ${BODY.s3[0]}개월, HVFHV ${BODY.s3[1]}개월 통과` },
+  monthsLegend: { en: 'margin, pp · Oct 2025 – Sep 2026 · weakest: Dec 2025', ko: '여유, pp · 2025년 10월~2026년 9월 · 가장 약한 달: 2025년 12월' },
+  s3: { en: `S3, intended reading: yellow taxis ${BODY.s3[0]} of 12, HVFHV ${BODY.s3[1]} of 12`, ko: `S3, 의도한 해석: 옐로캡 ${BODY.s3[0]}개월, HVFHV ${BODY.s3[1]}개월 통과` },
   choose: { en: 'choose', ko: '고르기' },
   zonePeriod: { en: '2024 → 2026, January–September', ko: '2024 → 2026년, 1~9월' },
   zoneBase: { en: 'baseline 2023 → 2024, no fee', ko: '기준선 2023 → 2024년, 요금 없음' },
   zoneMargin: { en: 'margin', ko: '여유' },
-  holm: { en: `Holm-adjusted p ${BODY.holm}`, ko: `Holm 보정 p ${BODY.holm}` },
   axisNote: { en: 'axis does not start at zero', ko: '축이 0에서 시작하지 않습니다' },
   mon: { en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'], ko: ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월'] },
   role: { en: ['no fee', 'before', 'Jan–Sep not used', 'after'], ko: ['요금 없음', '전', '1~9월 쓰지 않음', '후'] },
   fee: { en: '5 January 2025: the fee begins', ko: '2025년 1월 5일: 요금 시작' },
   tlAlt: { en: 'Compared: January–September of 2023, 2024 and 2026', ko: '비교한 기간: 2023·2024·2026년의 1~9월' },
 };
-const zoneSmall = (s: Sv, lang: Lang) => `${T.zoneBase[lang]} ${ppU(pp(RES[s].drift), lang)} · ${T.zoneMargin[lang]} ${ppU(pp(RES[s].margin, true), lang)} · ${T.holm[lang]}`;
+const zoneSmall = (s: Sv, lang: Lang) => `${T.zoneBase[lang]} ${ppU(pp(RES[s].drift), lang)} · ${T.zoneMargin[lang]} ${ppU(pp(RES[s].margin, true), lang)}`;
 const cumHead = (th: number, lang: Lang) => (lang === 'ko' ? `${th}%를 채우는 구역 수` : `ZONES FOR ${th}%`);
 const cumCaption = (th: number, lang: Lang) => (lang === 'ko'
   ? `${th}% 기준: 옐로캡 ${zonesAt('yellow', th)}개 구역, HVFHV ${zonesAt('fhvhv', th)}개 구역`
@@ -139,7 +138,7 @@ export const nycCopy: Record<Lang, PaperCopy> = {
       [
         '**Before and after:** the baseline is one pair of years, and for HVFHV it is not flat (−1.69 pp).',
         '**No 2025:** I did not use January–September 2025, so I cannot say when the change started.',
-        '**Yellow taxis fell early:** the drop is concentrated in January–May 2026. A change in the data could be the cause, and I could not rule it out.',
+        '**Yellow taxis fell early:** the drop is concentrated in January–May 2026. In June–September 2026 a request_source column appears in the yellow files and the share rebounds. A change in the data could be the cause, and I could not rule it out.',
         '**Shares, not counts:** a night share rises when daytime trips fall.',
         '**The zone list is coarse:** taxi zones do not match the legal boundary exactly.',
         '**One thing checked by hand:** I recomputed only the yellow-taxi pickup numbers myself.',
@@ -169,7 +168,7 @@ export const nycCopy: Record<Lang, PaperCopy> = {
       [
         '**전후 비교입니다.** 기준선은 연도 한 쌍뿐이고, HVFHV 기준선(−1.69pp)은 평평하지도 않습니다.',
         '**2025년이 없습니다.** 2025년 1~9월은 쓰지 않아서 변화가 언제 시작됐는지 알 수 없습니다.',
-        '**옐로캡의 하락은 2026년 1~5월에 몰려 있습니다.** 데이터가 바뀐 탓일 가능성을 배제하지 못했습니다.',
+        '**옐로캡의 하락은 2026년 1~5월에 몰려 있습니다.** 2026년 6~9월에 옐로캡 파일에 request_source 컬럼이 생기고 비중이 되돌아옵니다. 데이터가 바뀐 탓일 가능성을 배제하지 못했습니다.',
         '**건수가 아니라 비중입니다.** 낮 운행이 줄면 밤 비중은 저절로 올라갑니다.',
         '**구역 정의가 거칩니다.** 택시 구역은 법적 경계와 정확히 맞지 않습니다.',
         '**직접 확인한 것은 하나입니다.** 제가 다시 계산해 본 것은 옐로캡 픽업 집중도뿐입니다.',
@@ -312,7 +311,9 @@ const airports: PaperFigure = {
 };
 
 /** 07장 주말 밤 불릿 뒤: 주인공 = 규칙을 통과한 달 수. 그 아래 작은 한 줄(합친 주말 효과), 낮은 12개월 띠 두 줄(칸 = 그 달의 여유, 2025년 12월 강조). 넓은 종이는 12칸 한 줄, 좁은 종이는 6칸 두 줄 */
-const MONTHS_H = (w: number, em: number) => (narrow(w, em) ? 17.4 : 9.2) * em;
+const MONTHS_H = (w: number, em: number) => (narrow(w, em) ? 19.0 : 10.1) * em;
+/** 달 표시: en 머리글자, ko 달 숫자 */
+const monthName = (m: string, lang: Lang) => (lang === 'ko' ? String(+m.slice(5)) : 'JFMAMJJASOND'[+m.slice(5) - 1]);
 const months: PaperFigure = {
   id: 'months',
   chapter: '07',
@@ -327,16 +328,19 @@ const months: PaperFigure = {
     const cw = (w - lw) / cols;
     const h = 1.3 * em;
     const max = Math.max(...SV.flatMap((s) => MONTHS[s].map((m) => m.margin)));
+    const lab = 0.85 * em; // 달 표시 줄: 넓은 종이는 띠 위에 한 번, 좁은 종이는 여섯 칸 줄마다
+    if (!n) { MONTHS.yellow.forEach((m, i) => cap(k, x + lw + i * cw + cw / 2, cy + 0.6 * em, monthName(m.m, lang), em, { anchor: 'middle' })); cy += lab; }
     for (const s of SV) {
       if (n) { cap(k, x, cy + 0.7 * em, NAME[s][lang], em, { ink: 'ink', w: 700 }); cy += 1.1 * em; } else cap(k, x, cy + 0.88 * em, NAME[s][lang], em, { ink: 'ink', w: 700 });
       MONTHS[s].forEach((m, i) => {
         const weak = m.m === WEAK;
         const cx = x + lw + (i % cols) * cw;
-        const ry = cy + Math.floor(i / cols) * (h + 0.2 * em);
+        const ry = cy + Math.floor(i / cols) * (h + 0.2 * em + (n ? lab : 0)) + (n ? lab : 0);
+        if (n) cap(k, cx + cw / 2, ry - 0.25 * em, monthName(m.m, lang), em, { anchor: 'middle' });
         k.rect(cx + 1, ry, cw - 2, h, weak ? { ink: 'ink', w: 1.5 } : undefined, weak ? { ink: 'ink', c: MARK, a: 0.55 } : { ink: 'ink', a: 0.05 + 0.2 * (m.margin / max) });
         mono(k, cx + cw / 2, ry + 0.88 * em, m.margin.toFixed(2), 0.62 * em, { w: weak ? 700 : 400, anchor: 'middle' });
       });
-      cy += (12 / cols) * (h + 0.2 * em);
+      cy += (12 / cols) * (h + 0.2 * em + (n ? lab : 0));
     }
     cy = cap(k, x, cy + 0.9 * em, T.monthsLegend[lang], em, { maxW: w }).y;
     cap(k, x, cy + 0.15 * em, T.s3[lang], em, { maxW: w });
@@ -345,15 +349,15 @@ const months: PaperFigure = {
   alt: (_s, lang) => `${T.monthsHero[lang]}. ${T.pooled[lang]}. ${T.monthsLegend[lang]} (${SV.map((s) => `${NAME[s][lang]} ${ppU(pp(MONTHS[s].find((m) => m.m === WEAK)!.margin), lang)}`).join(', ')}). ${T.s3[lang]}.`,
 };
 
-/** 07장 구역 불릿 뒤: 주인공 = 고른 서비스의 2024→2026 변화(크게). 기준선·여유·Holm p는 작은 한 줄, 월별 선(1~9월, 세 해), 전후 비교 주의는 작은 한 줄 */
-const zoneAlt = (s: Sv, lang: Lang) => `${NAME[s][lang]}: ${T.zonePeriod[lang]} ${ppU(pp(RES[s].main), lang)}. ${zoneSmall(s, lang)}. ${T.caveat[lang]}`;
+/** 07장 구역 불릿 뒤: 주인공 = 고른 서비스의 2024→2026 변화(크게). 기준선·여유는 작은 한 줄, 월별 선(1~9월, 세 해). 전후 비교 주의 문장은 01장 그림과 08장 첫 문단에 있어 여기에는 두지 않는다 */
+const zoneAlt = (s: Sv, lang: Lang) => `${NAME[s][lang]}: ${T.zonePeriod[lang]} ${ppU(pp(RES[s].main), lang)}. ${zoneSmall(s, lang)}.`;
 const ZONE_TOP = (w: number, em: number) => (narrow(w, em) ? 9.0 : 5.4) * em;
 const zone: PaperFigure = {
   id: 'zone',
   chapter: '07',
   at: '0.3',
   init: { service: 'yellow' },
-  height: (w, em) => ZONE_TOP(w, em) + (narrow(w, em) ? 10.4 : 8.1) * em,
+  height: (w, em) => ZONE_TOP(w, em) + (narrow(w, em) ? 8.0 : 6.9) * em,
   draw({ k, x, y, w, em, lang, state }) {
     const n = narrow(w, em);
     const s: Sv = state.service === 'fhvhv' ? 'fhvhv' : 'yellow';
@@ -393,7 +397,6 @@ const zone: PaperFigure = {
     const gy = base + 2.2 * em;
     YEARS.forEach((yr, i) => { const lx = x + w - (3 - i) * 4.2 * em; k.line([[lx, gy - 0.25 * em], [lx + 1.4 * em, gy - 0.25 * em]], i === 0 ? { ink: 'ink', w: 1, a: 0.4 } : i === 1 ? { ink: 'ink', w: 1.5, dash: [4, 3] } : { ink: 'ink', w: 2.5 }); cap(k, lx + 1.7 * em, gy, String(yr), em, { ink: 'ink' }); });
     cap(k, x, n ? gy + 1.0 * em : gy, T.axisNote[lang], em);
-    cap(k, x, gy + (n ? 2.2 : 1.3) * em, T.caveat[lang], em, { maxW: w, ink: 'ink' });
     return regions;
   },
   alt: (state, lang) => zoneAlt(state.service === 'fhvhv' ? 'fhvhv' : 'yellow', lang),
@@ -401,26 +404,28 @@ const zone: PaperFigure = {
 
 /** 08장 첫 문단 뒤: 주인공 = 쓰지 않은 2025년 1~9월(빗금, 가장 크게). 비교한 세 해의 1~9월은 낮은 띠, 요금 시작일은 선과 그 옆 한 줄. 날짜와 연도는 본문 03·08·10장 */
 const TL_YEARS = [2023, 2024, 2025, 2026];
+/** 2025 빗금 칸의 높이(em). 다른 해의 띠는 모두 같은 낮은 높이다(높이는 값을 뜻하지 않는다) */
+const TL_H = 4.8;
 const timeline: PaperFigure = {
   id: 'timeline',
   chapter: '08',
   at: 0,
-  height: (_w, em) => 8.2 * em,
+  height: (_w, em) => (TL_H + 4.3) * em,
   draw({ k, x, y, w, em, lang }) {
-    const bottom = y + 5.6 * em;
+    const bottom = y + (TL_H + 1.7) * em;
     const yw = w / 4;
     const bw = (9 / 12) * yw - 2;
     TL_YEARS.forEach((yr, i) => {
       const yx = x + i * yw;
       k.rect(yx + 1, bottom, yw - 2, 1, undefined, { ink: 'line' });
       if (yr === 2025) {
-        const h = 3.9 * em;
+        const h = TL_H * em;
         k.rect(yx + 1, bottom - h, bw, h, { ink: 'ink', w: 1.8, dash: [5, 3] });
         k.hatch(yx + 1, bottom - h, bw, h, 0.5 * em, { ink: 'ink', w: 1, a: 0.22 });
-        mono(k, yx + 0.5 * em, bottom - h + 1.4 * em, String(yr), 1.25 * em);
-        cap(k, yx + 0.5 * em, bottom - h + 2.4 * em, T.role[lang][i], em, { ink: 'ink', w: 700, maxW: bw - 0.8 * em });
+        mono(k, yx + 0.5 * em, bottom - h + 1.9 * em, String(yr), Math.min(1.7 * em, (bw - em) / 2.4)); // 좁은 종이: 칸 폭에 맞춘다
+        cap(k, yx + 0.5 * em, bottom - h + 3.0 * em, T.role[lang][i], em, { ink: 'ink', w: 700, maxW: bw - 0.8 * em });
       } else {
-        k.rect(yx + 1, bottom - 1.3 * em, bw, 1.3 * em, undefined, yr === 2026 ? { ink: 'ink', c: MARK, a: 0.75 } : { ink: 'ink', a: yr === 2024 ? 0.5 : 0.2 });
+        k.rect(yx + 1, bottom - 0.8 * em, bw, 0.8 * em, undefined, yr === 2026 ? { ink: 'ink', c: MARK, a: 0.45 } : { ink: 'ink', a: yr === 2024 ? 0.3 : 0.15 });
         mono(k, yx + 2, bottom + 1.2 * em, String(yr), 0.8 * em);
         cap(k, yx + 2, bottom + 2.1 * em, T.role[lang][i], em);
       }
