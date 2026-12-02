@@ -21,10 +21,10 @@ export type Weight = 400 | 600 | 700;
 export interface SegStyle { c?: string; u?: boolean; /** 영역 참조(링크 주소): 배치 뒤 이 조각의 사각형을 쪽의 영역으로 모은다 */ r?: string }
 export interface Seg extends SegStyle { s: string; w: Weight; x: number }
 export type Op =
-  /** 선·도형: d = 부분 경로들(각각 점 목록). close면 닫는다. draw면 탭을 열 때 선이 그려지는 애니메이션(SVG만, reduced-motion이면 없음) */
-  | { t: 'path'; d: Pt[][]; st?: Stroke; fill?: Fill; close?: boolean; draw?: boolean; sheet?: boolean }
+  /** 선·도형: d = 부분 경로들(각각 점 목록). close면 닫는다. draw면 탭을 열 때 선이 그려지는 애니메이션(SVG만, reduced-motion이면 없음). draw가 숫자면 그 단계만큼 늦게 시작한다(1, 2, 3 …: 순서대로 그리기) */
+  | { t: 'path'; d: Pt[][]; st?: Stroke; fill?: Fill; close?: boolean; draw?: boolean | number; sheet?: boolean }
   /** 글 한 줄: x = 왼쪽 끝(정렬은 Kit이 미리 계산), y = 기준선 */
-  | { t: 'text'; x: number; y: number; size: number; font: Font; ink: Ink; a?: number; segs: Seg[] };
+  | { t: 'text'; x: number; y: number; size: number; font: Font; ink: Ink; a?: number; segs: Seg[]; /** 탭을 열 때 숫자가 0에서 올라간다(SVG만). 숫자면 그 단계만큼 늦게 */ count?: boolean | number };
 /** 글 상자(검사용): 줄마다 */
 export interface Box { x: number; y: number; w: number; h: number; s: string }
 /** 카드·상자 테두리(검사용: 안쪽 글은 테두리에서 PAD_MIN 이상 떨어져야 한다) */
@@ -48,7 +48,7 @@ export function measure(s: string, font: Font, w: Weight, size: number, k = 10) 
 
 /** 글 조각: 문자열이거나 [문자열, 굵기] 목록(굵게 섞기) */
 export type Rich = string | [string, Weight, SegStyle?][];
-export interface TextOpt { size: number; font?: Font; w?: Weight; ink?: Ink; a?: number; anchor?: 'start' | 'middle' | 'end'; maxW?: number; lh?: number; /** 줄바꿈: 하이픈·슬래시·en dash 뒤에서도 끊는다(브라우저 줄바꿈과 맞추기, 종이 글) */ soft?: boolean }
+export interface TextOpt { size: number; font?: Font; w?: Weight; ink?: Ink; a?: number; anchor?: 'start' | 'middle' | 'end'; maxW?: number; lh?: number; /** 줄바꿈: 하이픈·슬래시·en dash 뒤에서도 끊는다(브라우저 줄바꿈과 맞추기, 종이 글) */ soft?: boolean; /** 숫자 올라감(청사진 읽기 화면): true = 바로, 숫자 = 그 단계만큼 늦게. 큰 순수 숫자에만, 왼쪽 맞춤 글에 쓴다 */ count?: boolean | number }
 
 export class Kit {
   ops: Op[] = [];
@@ -61,8 +61,8 @@ export class Kit {
   L<T>(v: { en: T; ko: T }): T { return v[this.lang]; }
 
   /** sheet: 시트 전체 바탕(책상 질감에서는 3D 결을 살리려고 건너뛴다) */
-  path(d: Pt[][], st?: Stroke, fill?: Fill, o: { close?: boolean; draw?: boolean; sheet?: boolean } = {}) { this.ops.push({ t: 'path', d, st, fill, ...o }); }
-  line(pts: Pt[], st: Stroke, draw = false) { this.path([pts], st, undefined, { draw }); }
+  path(d: Pt[][], st?: Stroke, fill?: Fill, o: { close?: boolean; draw?: boolean | number; sheet?: boolean } = {}) { this.ops.push({ t: 'path', d, st, fill, ...o }); }
+  line(pts: Pt[], st: Stroke, draw: boolean | number = false) { this.path([pts], st, undefined, { draw }); }
   rect(x: number, y: number, w: number, h: number, st?: Stroke, fill?: Fill) { this.path([[[x, y], [x + w, y], [x + w, y + h], [x, y + h]]], st, fill, { close: true }); }
   circle(cx: number, cy: number, r: number, st?: Stroke, fill?: Fill) {
     const n = Math.max(16, Math.round(r * 2));
@@ -81,7 +81,7 @@ export class Kit {
   /** 글 뒤 바탕 판(시트 색): 선 위에 얹는 라벨이 읽히게 */
   plate(x: number, y: number, w: number, h: number) { this.rect(x, y, w, h, undefined, { ink: 'bg', a: 0.92 }); }
   /** 화살표(선 + 끝 머리) */
-  arrow(a: Pt, b: Pt, st: Stroke, head = 9, draw = false) {
+  arrow(a: Pt, b: Pt, st: Stroke, head = 9, draw: boolean | number = false) {
     const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
     const h1: Pt = [b[0] - head * Math.cos(ang - 0.45), b[1] - head * Math.sin(ang - 0.45)];
     const h2: Pt = [b[0] - head * Math.cos(ang + 0.45), b[1] - head * Math.sin(ang + 0.45)];
@@ -128,7 +128,7 @@ export class Kit {
       maxw = Math.max(maxw, lw);
       const lx = o.anchor === 'middle' ? x - lw / 2 : o.anchor === 'end' ? x - lw : x;
       const ly = y + i * lh;
-      this.ops.push({ t: 'text', x: lx, y: ly, size: o.size, font, ink: o.ink ?? 'ink', a: o.a, segs });
+      this.ops.push({ t: 'text', x: lx, y: ly, size: o.size, font, ink: o.ink ?? 'ink', a: o.a, segs, ...(o.count ? { count: o.count } : {}) });
       this.boxes.push({ x: lx, y: ly - o.size * 0.78, w: lw, h: o.size * 1.0, s: segs.map((g) => g.s).join('') });
     });
     return { y: y + lines.length * lh, w: maxw, lines: lines.length };
@@ -275,4 +275,42 @@ function runsWidth(frags: { s: string; w: Weight }[], m: (s: string, w: Weight) 
     i = j;
   }
   return total;
+}
+
+// ---- 숫자 올라감(읽기 화면 SVG). CSS(detail.css .bp-count)가 시작 시점·길이·지연과 reduced-motion을 맡고, 여기서는 그 animationstart에 맞춰 글만 바꾼다.
+// 끝나거나 취소되거나 DOM에서 빠지면 목표 문자열을 그대로 되돌린다. 규칙이 없는 환경(reduced-motion)에서는 이벤트가 오지 않아 처음부터 목표값이다 ----
+const NUM = /[−-]?\d[\d,]*(?:\.\d+)?/g;
+/** 숫자 토큰 하나를 진행률 u(0~1)만큼: 소수 자릿수·쉼표·부호 모양은 목표와 같게 */
+const countTok = (tok: string, u: number) => {
+  const neg = /^[−-]/.test(tok);
+  const body = neg ? tok.slice(1) : tok;
+  const dec = (body.split('.')[1] ?? '').length;
+  const [int, frac] = (Number(body.replace(/,/g, '')) * u).toFixed(dec).split('.');
+  return (neg ? tok[0] : '') + (body.includes(',') ? Number(int).toLocaleString('en-US') : int) + (frac ? `.${frac}` : '');
+};
+export function countUp(svg: SVGSVGElement) {
+  const goals = new WeakMap<Element, string[]>();
+  const runs = new WeakMap<Element, number>();
+  const finish = (el: Element) => { runs.set(el, (runs.get(el) ?? 0) + 1); const g = goals.get(el); if (g) el.querySelectorAll('tspan').forEach((s, i) => { s.textContent = g[i]; }); };
+  svg.addEventListener('animationstart', (e) => {
+    const el = e.target as Element;
+    if (e.animationName !== 'bp-count') return;
+    const spans = [...el.querySelectorAll('tspan')];
+    if (!goals.has(el)) goals.set(el, spans.map((s) => s.textContent ?? ''));
+    const goal = goals.get(el)!;
+    const run = (runs.get(el) ?? 0) + 1;
+    runs.set(el, run);
+    const ms = (parseFloat(getComputedStyle(el).animationDuration) || 0.9) * 1000;
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      if (runs.get(el) !== run) return;
+      const u = Math.min(1, (now - t0) / ms);
+      if (u >= 1 || !el.isConnected) return finish(el);
+      const eased = 1 - (1 - u) ** 3;
+      spans.forEach((s, i) => { s.textContent = goal[i].replace(NUM, (tok) => countTok(tok, eased)); });
+      requestAnimationFrame(tick);
+    };
+    tick(t0); // 같은 프레임에 0으로: 목표값이 한 번도 비치지 않게(지연 동안은 CSS가 투명하게 둔다)
+  });
+  for (const type of ['animationend', 'animationcancel'] as const) svg.addEventListener(type, (e) => { if (e.animationName === 'bp-count') finish(e.target as Element); });
 }

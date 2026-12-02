@@ -3,7 +3,7 @@
 // 탭 그림이 있는 프로젝트(blueprints/<slug>/)는 위쪽에 탭 띠를 그리고 고른 탭의 그림을, 없는 프로젝트는 예전 그대로 표제란만(오른쪽 아래).
 // 색·선 굵기는 detail.css의 청사진 변수(--bp-*). 예외 하나: 프로젝트가 강조색(BpProject.accent)을 주면 고른 탭 선과 이름표 테두리만 그 색으로 그린다(도형의 직접 색 c)
 import { BLUEPRINTS } from './blueprints';
-import { BP_H, BP_U, fam, fontCss, Kit, MIN_TEXT, type Box, type Frame, type Ink, type Op, type Pt } from './blueprintKit';
+import { BP_H, BP_U, countUp, fam, fontCss, Kit, MIN_TEXT, type Box, type Frame, type Ink, type Op, type Pt } from './blueprintKit';
 import { DESK } from './desk.config';
 
 export { BP_H, BP_U };
@@ -158,9 +158,10 @@ const el = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
 const r2 = (v: number) => +v.toFixed(2);
 const pathD = (d: Pt[][], close?: boolean) => d.map((seg) => seg.map(([x, y], i) => `${i ? 'L' : 'M'}${r2(x)} ${r2(y)}`).join('') + (close ? 'Z' : '')).join('');
 
-/** 읽기 오버레이 SVG(aria-hidden: 같은 사실은 페이지 챕터에 있다). draw 선은 탭을 열 때 그려지는 애니메이션(detail.css .bp-draw) */
+/** 읽기 오버레이 SVG(aria-hidden: 같은 사실은 페이지 챕터에 있다). draw 선은 탭을 열 때 그려지는 애니메이션(detail.css .bp-draw), count 글은 숫자가 올라간다(.bp-count) */
 export function artSvg(art: BlueprintArt): SVGSVGElement {
   const svg = el('svg', { viewBox: `0 0 ${BP_U} ${BP_H}`, class: 'bp-svg', 'aria-hidden': 'true' });
+  let counted = false;
   for (const o of art.ops) {
     if (o.t === 'path') {
       const style = [o.fill ? `fill:${o.fill.c ?? `var(${CSS_VAR[o.fill.ink]})`}` : 'fill:none', o.st ? `stroke:${o.st.c ?? `var(${CSS_VAR[o.st.ink]})`}` : 'stroke:none'].join(';');
@@ -173,11 +174,12 @@ export function artSvg(art: BlueprintArt): SVGSVGElement {
         a['stroke-linecap'] = o.st.cap ?? 'butt';
         a['stroke-linejoin'] = 'round';
       }
-      if (o.draw) { a.pathLength = 1; a.class = 'bp-draw'; }
+      if (o.draw) { a.pathLength = 1; a.class = 'bp-draw'; if (typeof o.draw === 'number') a.style = `${style};--bp-step:${o.draw}`; } // 숫자 = 그 단계만큼 늦게(detail.css)
       svg.append(el('path', a));
     } else {
       const t = el('text', { x: r2(o.x), y: r2(o.y), 'font-size': o.size, style: `fill:var(${CSS_VAR[o.ink]});font-family:var(${o.font === 'body' ? '--font-body' : '--font-mono'})` });
       if (o.a !== undefined) t.setAttribute('fill-opacity', String(o.a));
+      if (o.count) { counted = true; t.setAttribute('class', 'bp-count'); if (typeof o.count === 'number') t.setAttribute('style', `${t.getAttribute('style')};--bp-step:${o.count}`); } // 숫자 올라감(blueprintKit countUp)
       for (const g of o.segs) {
         const s = el('tspan', { x: r2(o.x + g.x), 'font-weight': g.w });
         s.textContent = g.s;
@@ -186,6 +188,7 @@ export function artSvg(art: BlueprintArt): SVGSVGElement {
       svg.append(t);
     }
   }
+  if (counted) countUp(svg);
   return svg;
 }
 
