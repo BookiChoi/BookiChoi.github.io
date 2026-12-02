@@ -6,6 +6,7 @@ import type { PaperDoc, Region } from '../paperText';
 import { airbnb, airbnbCopy } from './airbnb-nyc';
 import { netflix } from './netflix';
 import { nyc, nycCopy } from './nyc-taxi-trips';
+import { retail, retailCopy } from './online-retail';
 
 export type Lang = 'en' | 'ko';
 /** 만질 수 있는 영역의 값(영역의 key → 값). slug별로 메모리에만 둔다(scene3d) */
@@ -32,7 +33,7 @@ export interface PaperFigure {
   init?: FigState;
 }
 
-const FIGURES: Record<string, PaperFigure[]> = { netflix, 'nyc-taxi-trips': nyc, 'airbnb-nyc': airbnb };
+const FIGURES: Record<string, PaperFigure[]> = { netflix, 'nyc-taxi-trips': nyc, 'airbnb-nyc': airbnb, 'online-retail': retail };
 export const figuresFor = (slug: string): PaperFigure[] => FIGURES[slug] ?? [];
 
 /**
@@ -40,7 +41,7 @@ export const figuresFor = (slug: string): PaperFigure[] => FIGURES[slug] ?? [];
  * 등록한 장만 종이에서 이 글로 바뀐다(본문 md, 폴백 화면, 스크린리더용 HTML 종이는 그대로). 그림의 at은 이 블록 순서를 기준으로 센다
  */
 export type PaperCopy = Record<string, (string | string[])[]>;
-const COPY: Record<string, Record<Lang, PaperCopy>> = { 'nyc-taxi-trips': nycCopy, 'airbnb-nyc': airbnbCopy };
+const COPY: Record<string, Record<Lang, PaperCopy>> = { 'nyc-taxi-trips': nycCopy, 'airbnb-nyc': airbnbCopy, 'online-retail': retailCopy };
 type Blocks = PaperDoc['chapters'][number]['blocks'];
 type Inl = Extract<Blocks[number], { t: 'p' }>['inl'];
 const inl = (s: string): Inl => s.split('**').map((t, i): Inl[number] => [t, i % 2 ? 'b' : 'n']).filter(([t]) => t);
