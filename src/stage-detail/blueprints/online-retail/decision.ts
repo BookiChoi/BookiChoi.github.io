@@ -37,6 +37,7 @@ export const decision: BpTab = {
       } else k.text(X(i) + 10, 392, L('no use stated', '쓰임 없음'), { size: 16.2, ink: 'ink2' });
     }
     k.text(X(4) + 10, 524, L('wholesale? seasonal?', '도매? 시즌?'), { size: 16.2, ink: 'ink2' });
+    k.text(X(2) + 10, 524, L('frequency first', '빈도부터 확인'), { size: 16.2, w: 700 });
     // ---- 아래 ----
     k.line([[52, 572], [948, 572]], { ink: 'line', w: 1 });
     k.text(52, 608, L('“Where, when, what, how much, who”: a flow the AI added after the questions were chosen.', '"어디서, 언제, 무엇이, 얼마에, 누가": 질문을 고른 뒤 AI가 붙인 설명.'), { size: 18, w: 700, maxW: 760, lh: 24 });

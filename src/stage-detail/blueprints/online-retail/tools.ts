@@ -11,7 +11,7 @@ export const tools: BpTab = {
     // ---- 주인공: 14 + 점 14개(채운 점 = 12월 1일의 7개) ----
     k.text(46, 232, '14', { size: 104, font: 'mono', w: 700, count: true });
     for (let i = 0; i < 14; i++) k.circle(204 + (i % 7) * 30, 166 + Math.floor(i / 7) * 32, 10, { ink: 'ink', w: 1.8 }, i >= 7 ? { ink: 'ink' } : undefined);
-    k.text(204, 232, L('commits written with Claude · ● 7 on Dec 1', 'Claude와 함께 쓴 커밋 · ● 12월 1일 7개'), { size: 16.2, w: 700 });
+    k.text(204, 232, L('Nov–Dec commits written with Claude · ● 7 on Dec 1', '11–12월 Claude와 함께 쓴 커밋 · ● 12월 1일 7개'), { size: 16.2, w: 700 });
     k.text(204, 254, L('analysis commits (Jul 6–Aug 3): no note', '분석 커밋(7월 6일–8월 3일): 표기 없음'), { size: 16.2, ink: 'ink2' });
     // ---- 오른쪽: 커밋 내용 ----
     k.label(560, 150, L('WHAT THE 14 DID', '14개 커밋이 한 일'));
@@ -19,7 +19,7 @@ export const tools: BpTab = {
     // ---- 누가 무엇을(질문 고르기와 정제 규칙의 역할은 METHOD 탭에) ----
     k.line([[52, 300], [948, 300]], { ink: 'line', w: 1 });
     let y = item(k, 52, 336, L('Chat:', '채팅:'), L('GPT, Gemini, Claude, always.', 'GPT, Gemini, Claude, 항상.'), 430);
-    y = item(k, 52, y + 6, L('Cursor:', 'Cursor:'), L('most code by its AI; I coded early, then set direction.', '코드는 대부분 그 AI. 저는 초반 코드, 이후 방향.'), 430);
+    y = item(k, 52, y + 6, L('Cursor:', 'Cursor:'), L('asked it; most code by its AI. I coded early, then set direction.', '묻기, 코드는 대부분 그 AI. 저는 초반 코드, 이후 방향.'), 430);
     let y2 = item(k, 518, 336, L('Quadrants, VIP rule:', '고객 4분면·VIP 기준:'), L('the AI.', 'AI.'), 430);
     y2 = item(k, 518, y2 + 6, L('Dec 1:', '12월 1일:'), L('Claude Code: same-day rule, tests, outputs, README.', 'Claude Code: 같은 날 규칙, 테스트·산출물·README.'), 430);
     // ---- 출처 없는 추정 셋 ----

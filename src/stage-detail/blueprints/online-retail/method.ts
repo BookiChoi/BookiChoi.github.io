@@ -15,11 +15,12 @@ export const method: BpTab = {
     xs.forEach((x, i) => {
       k.text(x, ty - 22, dates[i], { size: 38, font: L('mono', 'body'), w: 700 });
       k.circle(x + 8, ty, 8, { ink: 'ink', w: 2.5 }, { ink: i === 3 ? 'bg' : 'ink' });
+      if (i === 0) k.text(120, ty + 20, L('too slow →', '오래 걸림 →'), { size: 16.2, w: 700 }); // 처음 며칠이 오래 걸려 질문을 정함
       if (i < 3) k.arrow([x + 22, ty], [xs[i + 1] - 8, ty], { ink: 'ink', w: 3 }, 12, i + 1);
     });
     const col = (i: number, lead: string, text: string) => item(k, xs[i], ty + 40, lead, text, 182);
     col(0, L('No questions.', '질문 없음.'), L('First cell: check every unusual value before objectives.', '첫 셀: 목표 전에 이상한 값부터 조사.'));
-    col(1, L('5 questions.', '질문 5개.'), L('From GPT’s candidates; top-20% product cut already in them.', 'GPT 후보에서 고름. 상위 20% 상품 기준 포함.'));
+    col(1, L('5 questions.', '질문 5개.'), L('From GPT’s candidates; wording unchanged. Top-20% product cut already in them.', 'GPT 후보에서 고름, 문구 그대로. 상위 20% 상품 기준 포함.'));
     col(2, L('Cleaning rules.', '정제 규칙.'), L('I pointed, AI proposed, I approved.', '제가 짚고 AI가 제안, 제가 승인.'));
     col(3, L('Same-day rule.', '같은 날 규칙.'), L('Q1–Q5 recalculated after the EDA.', 'EDA 뒤 추가, Q1–Q5 재계산.'));
     // ---- 정제 규칙 일곱(실행 순서) ----
