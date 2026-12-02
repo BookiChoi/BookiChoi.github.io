@@ -98,22 +98,26 @@
   - 그림 규칙: 글자 최소 16.2(시트 폭 1000 기준, `MIN_TEXT`), 이름표 폭 ≤ 시트 폭 10%, 탭마다 주인공 하나를 크게 두고 나머지는 작게, 확대경·모달·펼치는 장치 없음. 숫자와 문장은 en.md·ko.md 본문과 `src/data/<slug>/*.csv`에 있는 것만 쓴다(새 사실·계산해서 만든 숫자를 넣지 않는다). AI가 한 일(실행, 집계, 검증, 비판)은 "I"로 쓰지 않고, 사용자가 한 일(정함, 고름, 승인)만 "I"로 쓴다.
   - 색: 청사진 잉크 변수(`detail.css` `--bp-*`)만 쓴다. 예외 하나로 프로젝트별 선택 강조색(`BpProject.accent`)이 있다. 값을 주면 시트 탭 띠의 고른 탭 선과 오른쪽 아래 이름표 테두리만 그 색으로 그린다(도형의 직접 색 `c`, 탭 내용과 글자는 잉크 그대로). netflix는 `#E50914`, nyc는 `#F7B731`, airbnb-nyc는 `#FF385C`, 그 밖의 프로젝트는 값이 없어 잉크만 쓴다.
   - 검사: `?debug`에서 `__desk3d.bpArt(i)`가 탭 i의 경고(작은 글자, 탭 이름 폭, 이름표 크기·침범)와 글 상자·카드 테두리를 준다. 글 겹침, 시트 밖, 카드 안쪽 여백, 글과 선의 겹침, 오른쪽 여백을 세는 스크립트는 레포에 없다(아래 TODO).
+  - 움직임: 세 프로젝트(netflix, nyc-taxi-trips, airbnb-nyc) 모두 화살표·선·막대는 단계 번호로 차례로 그려지고 큰 순수 숫자는 올라간다(아래 "상세 페이지 디자인 규칙"의 순서 지연·숫자 올라감). netflix와 nyc는 글·좌표·배치를 바꾸지 않고 표시만 더했다. airbnb-nyc는 탭마다 큰 숫자가 먼저 올라가고 막대·화살표·타임라인·칸이 그 뒤를 잇는다.
 - 데이터와 숫자 확인: `src/data/netflix/`에 분석 결과의 집계 CSV 5개(`shares_c1`, `shares_c2`, `check_matrix`, `shift_bars`, `perm_null_c1`. 제목·ID 열 없음)가 있고 `blueprints/netflix/data.ts`와 `paperFigures/netflix.ts`가 `?raw`로 읽는다. 두 파일의 `console.assert`가 CSV 계산값이 본문의 반올림 값과 같은지 개발 서버에서 확인한다(실행: `npm run dev`로 Netflix 상세 페이지를 열고 콘솔에 "netflix data"·"netflix figures" 경고가 없는지 본다). 본문에만 있는 숫자는 `netflix.ts`의 `BODY` 상수에 있어 본문을 고치면 같이 고친다. 종이·청사진의 모든 숫자를 본문·CSV와 대조하는 점검 스크립트는 레포에 없다(TODO: 레포에 넣을지 미정).
 - 뉴욕 택시 트립(nyc-taxi-trips)의 데이터: `src/data/nyc-taxi-trips/`에 집계 CSV 7개(`q1_cumulative_share`, `q1_concentration`, `q2_airport_top5_vs_overall`, `q3_monthly_decision_primary`, `q3_pooled_regression`, `q4_share_results`, `q4_monthly_share`. 분석 결과에서 그대로 복사, 운행 한 건 단위 행 없음)가 있고 `paperFigures/nyc-taxi-trips.ts`와 `blueprints/nyc-taxi-trips/data.ts`가 `?raw`로 읽는다. 두 파일의 `console.assert`가 CSV 계산값이 본문의 반올림 값과 같은지 개발 서버에서 확인한다(콘솔에 "nyc figures"·"nyc blueprint" 경고가 없는지 본다).
-- Airbnb NYC(airbnb-nyc)의 데이터: `src/data/airbnb-nyc/`에 집계 CSV 7개(`q1_segment_revenue`, `q1_superhost_effect`, `q2_borough_review_trend`, `q2_growth_rates`, `q3_license_risk_distribution`, `q3_unlicensed_by_borough`, `q4_host_cumulative_share`. 분석 결과에서 그대로 복사, 호스트·매물 ID와 제목 열 없음. `q4_host_cumulative_share`는 순위와 누적 비중뿐이다)가 있고 `paperFigures/airbnb-nyc.ts`와 `blueprints/airbnb-nyc/data.ts`가 `?raw`로 읽는다(`q3_license_risk_distribution`은 아직 읽는 코드가 없다). 두 파일의 `console.assert`가 CSV 계산값이 본문의 반올림 값과 같은지 개발 서버에서 확인한다(콘솔에 "airbnb figures"·"airbnb blueprint" 경고가 없는지 본다). 본문에만 있는 숫자는 `airbnb-nyc.ts`의 `BODY` 상수와 청사진 탭 파일에 본문 그대로 적혀 있어 본문을 고치면 같이 고친다.
+- Airbnb NYC(airbnb-nyc)의 데이터: `src/data/airbnb-nyc/`에 집계 CSV 7개(`q1_segment_revenue`, `q1_superhost_effect`, `q2_borough_review_trend`, `q2_growth_rates`, `q3_license_risk_distribution`, `q3_unlicensed_by_borough`, `q4_host_cumulative_share`. 분석 결과에서 그대로 복사, 호스트·매물 ID와 제목 열 없음. `q4_host_cumulative_share`는 순위와 누적 비중뿐이다)가 있고 `paperFigures/airbnb-nyc.ts`와 `blueprints/airbnb-nyc/data.ts`가 `?raw`로 읽는다(청사진은 그중 넷을 읽는다). 두 파일의 `console.assert`가 CSV 계산값이 본문의 반올림 값과 같은지 개발 서버에서 확인한다(콘솔에 "airbnb figures"·"airbnb blueprint" 경고가 없는지 본다). 본문에만 있는 숫자는 `airbnb-nyc.ts`의 `BODY` 상수와 청사진 탭 파일에 본문 그대로 적혀 있어 본문을 고치면 같이 고친다.
 - 배경은 다크 토큰 + 표지 hue의 옅은 radial gradient 하나. 진입 페이드는 hero 텍스트만(표지는 전환 대상), reduced-motion에서는 없음.
 
 ## 상세 페이지 디자인 규칙 (모든 프로젝트) (Detail page design rules, all projects)
 새 분석 프로젝트의 종이·청사진을 만들거나 기존 것을 고칠 때 항상 따른다. 위 "상세 페이지" 절의 프로젝트별 설명은 지금 상태의 기록이고, 앞으로의 작업 기준은 이 절이다.
 - 덮기: 본문의 모든 사실은 결과 종이 + 청사진 탭이 합쳐서 덮는다. 글로만 쓰지 않고 그림·장치로 보여 준다.
-- 크기: 쪽/탭마다 큰 것 하나(높이의 약 1/3 이상), 중간 2~3개, 나머지는 작은 조각글. 같은 크기 타일 나열 금지, 큰 것과 같은 내용을 옆 글이 반복하지 않음, 쪽 채움 고르게.
+- 크기: 쪽/탭마다 큰 것 하나(높이의 약 1/3 이상), 중간 2~3개, 나머지는 작은 조각글. 같은 크기 타일 나열 금지, 큰 것과 같은 내용을 옆 글이 반복하지 않음, 쪽 채움 고르게. 강조는 글자 크기를 키워서가 아니라 움직임·조작·도형으로 한다.
 - 글 예산: 종이 쪽은 그림 밖 본문 40단어 이하, 청사진 탭은 80단어 이하, 문장은 12단어 이하. 줄인 사실은 칩·라벨·눌러서 나오는 한 줄에 남긴다.
 - 움직임·인터랙션: 엔진이 지원하는 범위에서 최대한 쓴다. 장식용 움직임 금지.
-  - 지원: 종이 press/toggle/drag와 조작 시 다시 그리기, 청사진 `k.line`·`k.arrow`의 draw 애니메이션(막대 차오름·칸 채움은 굵은 선 draw). 점선에는 draw 금지(점선이 실선이 된다).
-  - 엔진 수정 없이는 불가능: 종이 진입 애니메이션·값 보간, 청사진 숫자 올라감·순서 지연·탭 안 토글. 불가능한 것은 시도하지 말고 보고만 한다.
+  - 지원: 종이 press/toggle/drag와 조작 시 다시 그리기, 청사진 `k.line`·`k.arrow`의 draw 애니메이션(막대 차오름·칸 채움은 굵은 선 draw), 청사진 순서 지연과 숫자 올라감. 점선에는 draw 금지(점선이 실선이 된다).
+  - 순서 지연: draw 자리에 `true` 대신 단계 번호를 준다(`k.arrow(a, b, st, 11, 2)`, `k.line(pts, st, 3)`). 단계마다 0.16초씩 늦게 시작한다(`detail.css` `--bp-step`, `--bp-stagger`). 번호를 주지 않으면 예전과 같다.
+  - 숫자 올라감: 글 옵션에 `count`를 준다(`k.text(x, y, '84.2%', { size, count: true })`, 늦게 시작하려면 `count: 2`). 숫자 토큰만 0에서 목표값까지 올라가고(쉼표·소수 자릿수·부호·단위는 그대로) 끝나면 목표 문자열로 돌아온다. 지연 동안은 투명해서 목표값이 먼저 비치지 않는다. 큰 순수 숫자에만, 왼쪽 맞춤 글에 쓴다(오른쪽·가운데 맞춤은 올라가는 동안 왼쪽으로 붙는다. 한 글 안의 숫자는 모두 함께 올라간다). 구현은 `blueprintKit.ts` `countUp`과 `.bp-count`.
+  - 두 기능 모두 읽기 화면 SVG에만 있고, reduced-motion·책상 위 질감·`bpArt`에서는 처음부터 최종 상태다. SVG는 `aria-hidden`이라 올라가는 중간 숫자는 스크린리더에 읽히지 않는다.
+  - 엔진 수정 없이는 불가능: 종이 진입 애니메이션·값 보간, 청사진 탭 안 토글, draw가 아닌 도형(채운 사각형)의 순서 지연. 불가능한 것은 시도하지 말고 보고만 한다.
 - 접근성: prefers-reduced-motion이면 최종 상태 즉시 표시, 정지 상태에서도 완성, 키보드·스크린리더 경로 유지.
 - 출처: 숫자·문장은 본문 md 또는 집계 CSV에서만. 본문에 없는 문장은 넣지 않는다. 식별 데이터(ID, 제목 단위 등) 금지. 라벨은 명사형.
-- 범위: 엔진 파일(`paperText.ts`, `scene3d.ts`, `blueprint.ts`, `blueprintKit.ts`, `detail.css`)과 다른 프로젝트 파일은 건드리지 않는다.
+- 범위: 엔진 파일(`paperText.ts`, `scene3d.ts`, `blueprint.ts`, `blueprintKit.ts`, `detail.css`)과 다른 프로젝트 파일은 건드리지 않는다. 엔진 파일 수정은 계획이 명시적으로 허용할 때만 한다.
 - 구현 후 게이트: build, tsc, DEV assert, `bpArt` 경고 0, 쪽 채움·단어 수 보고, 본문 사실 대조표로 누락 확인, 기존 프로젝트 변동 없음.
 - 새 프로젝트 파일: `paperFigures/<slug>.ts`, `blueprints/<slug>/*.ts`, `src/data/<slug>/*.csv`, 등록은 `paperFigures/index.ts`와 `blueprints/index.ts`.
 
@@ -150,3 +154,4 @@
 - 2026-12-01: 프로젝트 이름과 슬러그를 바꿨다. nyc-congestion-pricing → nyc-taxi-trips("NYC Taxi Trips" / "뉴욕 택시 트립"). 폴더·파일 이름, 표의 키, 카드 이름, 본문 제목이 함께 바뀌었고 옛 주소의 이동 안내는 없다.
 - 2026-12-01: nyc-taxi-trips 카드의 마크를 뉴욕시 택시 로고 이미지(`public/cover/nyc-taxi-logo.png`)로 바꿨다. 코드로 그린 택시 마크는 폴백으로 남겼다.
 - 2026-12-01: airbnb-nyc의 본문, 데이터(CSV 7개), 종이(짧은 글 + 큰 그림 다섯), 청사진 8탭(TOOLS 탭, 강조색 `#FF385C`)을 적고, 07장 차트 틀의 TODO 캡션을 없앤 것을 반영했다. "상세 페이지 디자인 규칙 (모든 프로젝트)" 절을 새로 넣었다.
+- 2026-12-01: 청사진 엔진에 순서 지연(draw 단계 번호)과 숫자 올라감(`count`)을 옵트인으로 넣고 세 프로젝트 청사진에 적용했다. airbnb-nyc의 남은 본문 사실을 종이와 청사진에 보충하고, 디자인 규칙에 "강조는 글자 크기가 아니라 움직임·조작·도형으로"와 엔진 파일 수정 조건을 더했다.
