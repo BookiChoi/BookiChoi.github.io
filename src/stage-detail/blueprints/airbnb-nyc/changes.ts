@@ -10,9 +10,9 @@ export const changes: BpTab = {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('WHAT CHANGED LATER', '나중에 바뀐 것'));
     // ---- 주인공: 라이선스 분류 2 → 3 ----
-    k.text(44, 284, '2', { size: 190, font: 'mono', w: 700, count: true });
-    k.arrow([176, 222], [316, 222], { ink: 'ink', w: 6 }, 24, 1);
-    k.text(336, 284, '3', { size: 190, font: 'mono', w: 700, count: 2 });
+    k.text(48, 250, '2', { size: 104, font: 'mono', w: 700, count: true });
+    k.arrow([134, 214], [270, 214], { ink: 'ink', w: 6 }, 24, 1);
+    k.text(292, 250, '3', { size: 104, font: 'mono', w: 700, count: 2 });
     k.label(500, 168, L('LICENSE CLASSIFICATION', '라이선스 분류'), { ink: 'ink' });
     k.text(500, 204, L('with or without a license number', '등록 번호가 있는지 없는지'), { size: 18, ink: 'ink2' });
     k.arrow([500, 226], [540, 226], { ink: 'ink', w: 1.8 }, 9, 2);

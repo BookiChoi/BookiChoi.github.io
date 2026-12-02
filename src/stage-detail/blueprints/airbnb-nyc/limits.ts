@@ -10,7 +10,7 @@ export const limits: BpTab = {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('WHAT THIS DOES NOT TELL YOU', '말해주지 못하는 것'));
     // ---- 주인공 ----
-    k.text(46, 232, L('NOT PROOF', '증명이 아님'), { size: L(112, 118), font: L('mono', 'body'), w: 700 });
+    k.text(46, 232, L('NOT PROOF', '증명이 아님'), { size: L(104, 108), font: L('mono', 'body'), w: 700 });
     k.text(52, 268, L('unlicensed = the license number field is empty', '미등록 = 등록 번호 칸이 비어 있음'), { size: 18, w: 600 });
     // ---- 다룬 범위 ----
     const rx = 690;

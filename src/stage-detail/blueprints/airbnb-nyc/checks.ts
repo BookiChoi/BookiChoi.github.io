@@ -10,8 +10,8 @@ export const checks: BpTab = {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('HOW IT WAS CHECKED', '어떻게 검증했나'));
     // ---- 주인공: pytest 27개 = 10 + 7 + 6 + 4 ----
-    k.text(44, 276, '27', { size: 176, font: 'mono', w: 700, count: true });
-    k.text(52, 312, L('pytest tests', 'pytest 테스트'), { size: 22, font: L('mono', 'body'), w: 600 });
+    k.text(48, 250, '27', { size: 104, font: 'mono', w: 700, count: true });
+    k.text(52, 290, L('pytest tests', 'pytest 테스트'), { size: 22, font: L('mono', 'body'), w: 600 });
     const groups: [number, string][] = L(
       [[10, 'analysis functions'], [7, 'loading'], [6, 'cleaning'], [4, 'cross-validation']],
       [[10, '분석 함수'], [7, '불러오기'], [6, '정제'], [4, '교차 검증']],

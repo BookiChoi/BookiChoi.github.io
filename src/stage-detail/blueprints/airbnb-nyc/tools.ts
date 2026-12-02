@@ -9,7 +9,7 @@ export const tools: BpTab = {
   draw(k: Kit) {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('ME AND MY AI TOOLS', '나와 AI 도구'));
-    k.text(46, 232, L('Cursor is my IDE', 'Cursor는 제 IDE'), { size: L(98, 108), w: 700 });
+    k.text(46, 232, L('Cursor is my IDE', 'Cursor는 제 IDE'), { size: L(98, 104), w: 700 });
     chips(k, 52, 286, L(
       ['writing, fixing code', 'code and git', 'documents', 'questions while analyzing'],
       ['코드 쓰고 고치기', '코드와 git 확인', '문서 쓰기', '모르는 것 묻기'],

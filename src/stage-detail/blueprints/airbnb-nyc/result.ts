@@ -15,7 +15,7 @@ export const result: BpTab = {
     k.text(52, 334, L('of the estimated $389M · top 4 of 18 segments', '전체 추정 매출 $389M 중 · 18개 구분 가운데 상위 4개'), { size: 19, font: L('mono', 'body'), w: 600 });
     // ---- 오른쪽: 나머지 세 질문의 숫자 ----
     const rx = 650;
-    const small = (y: number, big: string, label: string) => { k.text(rx, y, big, { size: 30, font: 'mono', w: 700, count: 5 }); k.text(rx, y + 24, label, { size: 16.2, ink: 'ink2', maxW: 298, lh: 20 }); };
+    const small = (y: number, big: string, label: string) => { k.text(rx, y, big, { size: 34, font: 'mono', w: 700, count: 5 }); k.text(rx, y + 25, label, { size: 16.2, ink: 'ink2', maxW: 298, lh: 20 }); };
     k.line([[rx - 22, 132], [rx - 22, 316]], { ink: 'line', w: 1 });
     small(150, `${f1(POST.Manhattan)}% · ${f1(POST.Brooklyn)}%`, L('Manhattan · Brooklyn, a year after COVID', 'Manhattan · Brooklyn, 코로나 후 연 성장률'));
     small(216, `${f1(UNL_MH)}%`, L(`of ${UNL_TOTAL} unlicensed listings, in Manhattan`, `미등록 ${UNL_TOTAL}개 중 Manhattan`));

@@ -31,7 +31,7 @@ export const method: BpTab = {
     cols.forEach(([date, head, items], i) => {
       const x = xs[i];
       k.circle(x + 8, ty, 9, { ink: 'ink', w: 3 }, { ink: i ? 'bg' : 'ink' });
-      k.text(x, ty - 30, date, { size: 46, font: L('mono', 'body'), w: 700 });
+      k.text(x, ty - 30, date, { size: 44, font: L('mono', 'body'), w: 700 });
       let y = k.text(x, ty + 40, head, { size: 16.2, w: 700, maxW: 206, lh: 20 }).y + 6;
       for (const s of items) y = item(k, x, y, '', s, 206, { open: i > 0 }) + 4;
     });

@@ -10,10 +10,10 @@ export const data: BpTab = {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('INSIDE AIRBNB · NEW YORK CITY', 'INSIDE AIRBNB · NEW YORK CITY'));
     // ---- 주인공 ----
-    k.text(44, 268, '30,259', { size: 150, font: 'mono', w: 700, count: true });
-    k.text(610, 186, L('listings', '매물'), { size: 34, w: 700 });
-    k.text(610, 226, L('90 columns', '90열'), { size: 26, font: L('mono', 'body'), w: 600 });
-    k.text(610, 262, L('snapshot, June 14 to 23, 2026', '스냅샷, 2026년 6월 14일~23일 수집'), { size: 16.2, ink: 'ink2', maxW: 330, lh: 20 });
+    k.text(46, 252, '30,259', { size: 104, font: 'mono', w: 700, count: true });
+    k.text(450, 186, L('listings', '매물'), { size: 34, w: 700 });
+    k.text(450, 226, L('90 columns', '90열'), { size: 26, font: L('mono', 'body'), w: 600 });
+    k.text(450, 262, L('snapshot, June 14 to 23, 2026', '스냅샷, 2026년 6월 14일~23일 수집'), { size: 16.2, ink: 'ink2', maxW: 330, lh: 20 });
     // ---- 테이블 셋 ----
     const cards: [string, string, string][] = L(
       [
@@ -37,7 +37,7 @@ export const data: BpTab = {
     // ---- 비어 있는 추정 매출 ----
     const by = 492;
     k.label(52, by - 16, L('NO ESTIMATED REVENUE', '추정 매출이 비어 있는 매물'));
-    k.text(52, by + 44, '28.9%', { size: 52, font: 'mono', w: 700, count: 2 });
+    k.text(52, by + 44, '28.9%', { size: 44, font: 'mono', w: 700, count: 2 });
     k.text(52, by + 70, L('8,744 listings', '8,744개'), { size: 18, font: L('mono', 'body'), w: 600, count: 2 });
     const bx = 260;
     const bw = 688;

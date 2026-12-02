@@ -185,6 +185,9 @@ const chipBox = (k: Kit, x: number, y: number, w: number, h: number, on: boolean
 const asQ = (v: unknown): Q => (QS.includes(v as Q) ? (v as Q) : 'revenue');
 
 /** 01장: 큰 숫자 하나 + 선택 칩 넷(누르면 큰 숫자와 그 아래 두 줄이 바뀐다). 아래에 노트북의 권고 한 줄. 다음 문단(추정치 문장)과 같은 쪽에(withNext) */
+/** 종이의 주인공 글자 크기(em)와 그 글자가 차지하는 높이: 세 프로젝트가 같은 단계를 쓴다(CLAUDE.md 상세 페이지 디자인 규칙) */
+const HERO = 5.5;
+const HERO_UP = 5.0;
 const heroChips = (w: number, em: number) => (narrow(w, em) ? 2 * 3.5 : 2.9) * em + 0.3 * em;
 const hero: PaperFigure = {
   id: 'hero',
@@ -192,7 +195,7 @@ const hero: PaperFigure = {
   at: 0,
   withNext: true,
   init: { q: 'revenue' },
-  height: (w, em) => heroChips(w, em) + 0.27 * w + (narrow(w, em) ? 9.4 : 8.0) * em,
+  height: (w, em) => heroChips(w, em) + HERO_UP * em + (narrow(w, em) ? 9.4 : 8.0) * em,
   draw({ k, x, y, w, em, lang, state }) {
     const n = narrow(w, em);
     const cols = n ? 2 : 4;
@@ -208,12 +211,12 @@ const hero: PaperFigure = {
       cap(k, tx + 0.4 * em, ty + 1.95 * em, T.chip[q][lang][1], em, { ink: on ? 'ink' : 'ink2' });
       return { kind: 'press', key: 'q', value: q, on, label: T.chip[q][lang].join(', '), x: tx, y: ty, w: tw, h: 2.6 * em };
     });
-    const by = y + heroChips(w, em) + 0.27 * w;
-    const bw = k.text(x - 0.012 * w, by, BIG[sel], { size: 0.3 * w, font: 'mono', w: 700 }).w;
+    const by = y + heroChips(w, em) + HERO_UP * em;
+    const bw = k.text(x - 0.012 * w, by, BIG[sel], { size: HERO * em, font: 'mono', w: 700 }).w;
     k.rect(x, by + 0.45 * em, bw - 0.02 * w, 0.32 * em, undefined, { ink: 'ink', c: MARK });
     const l = k.text(x, by + 2.1 * em, T.heroLabel[sel][lang], { size: 0.8 * em, lh: 0.8 * em * 1.3, font: 'mono', w: 700, maxW: w, soft: true });
     k.text(x, by + 2.1 * em + l.lines * 0.8 * em * 1.3 + 0.5 * em, T.heroLine[sel][lang], { size: 0.8 * em, lh: 0.8 * em * 1.35, font: 'body', ink: 'ink2', maxW: w, soft: true });
-    const fy = y + heroChips(w, em) + 0.27 * w + (n ? 9.4 : 8.0) * em;
+    const fy = y + heroChips(w, em) + HERO_UP * em + (n ? 9.4 : 8.0) * em;
     k.rect(x, fy - (n ? 2.6 : 1.8) * em, w, 1, undefined, { ink: 'line' });
     cap(k, x, fy - (n ? 1.6 : 0.8) * em, T.advice[lang], em, { maxW: w });
     return regions;
@@ -222,8 +225,8 @@ const hero: PaperFigure = {
 };
 
 /** 07장 첫 쪽: 큰 "84.2%" + 상위 4개 구분의 매출 비중 막대(하나 선택) + 고른 구분의 슈퍼호스트·일반 매물 평균 매출과 배수 */
-const segRow = (w: number, em: number) => (narrow(w, em) ? 3.4 : 3.2) * em; // 좁은 종이는 누르는 줄을 44px로
-const segTop = (w: number, em: number) => (narrow(w, em) ? 0.15 * w + 1.4 * em : 0.27 * w + 3.8 * em);
+const segRow = (w: number, em: number) => (narrow(w, em) ? 3.4 : 3.9) * em; // 좁은 종이는 누르는 줄을 44px로
+const segTop = (w: number, em: number) => (narrow(w, em) ? 6.0 : HERO_UP + 3.8) * em;
 const segPanel = (w: number, em: number) => (narrow(w, em) ? 4.2 : 5.2) * em;
 const asSeg = (v: unknown) => Math.max(0, Math.min(TOP.length - 1, Math.round(Number(v ?? 0)) || 0));
 const segments: PaperFigure = {
@@ -236,8 +239,8 @@ const segments: PaperFigure = {
     const n = narrow(w, em);
     const sel = asSeg(state.seg);
     // 큰 숫자: 넓은 종이는 위에 크게 + 아래 라벨, 좁은 종이는 숫자 옆에 라벨
-    const size = (n ? 0.17 : 0.3) * w;
-    const by = y + (n ? 0.15 : 0.27) * w;
+    const size = (n ? 5.0 : HERO) * em;
+    const by = y + (n ? 4.6 : HERO_UP) * em;
     const bw = k.text(x - 0.01 * w, by, `${p1(TOP[3].cum)}%`, { size, font: 'mono', w: 700 }).w;
     k.rect(x, by + 0.4 * em, bw - 0.02 * w, 0.3 * em, undefined, { ink: 'ink', c: MARK });
     if (n) cap(k, x + bw + 0.5 * em, by - size * 0.62, `${T.segLabel[lang]} · ${T.segBase[lang]}`, em, { ink: 'ink', w: 700, maxW: w - bw - 0.5 * em });
@@ -250,7 +253,7 @@ const segments: PaperFigure = {
       const on = i === sel;
       cap(k, x, ry + 0.9 * em, s.name, em, { ink: 'ink', w: on ? 700 : 400 });
       cap(k, x + w, ry + 0.9 * em, `${p1(s.share)}%`, em, { ink: 'ink', w: 700, anchor: 'end' });
-      k.rect(x, ry + 1.25 * em, (s.share / max) * w, (n ? 0.8 : 1.2) * em, on ? { ink: 'ink', w: 1.5 } : undefined, on ? { ink: 'ink', c: MARK } : { ink: 'ink', a: 0.28 });
+      k.rect(x, ry + 1.25 * em, (s.share / max) * w, (n ? 0.8 : 1.8) * em, on ? { ink: 'ink', w: 1.5 } : undefined, on ? { ink: 'ink', c: MARK } : { ink: 'ink', a: 0.28 });
       return { kind: 'press', key: 'seg', value: String(i), on, label: s.name, x, y: ry, w, h: rh };
     });
     // 고른 구분: 슈퍼호스트 대 일반
@@ -421,9 +424,9 @@ const hosts: PaperFigure = {
 
 /** 08장: 큰 문장 "증명이 아님" + 작은 칸 여덟(하나 선택). 누르면 그 한계의 한 줄(본문 08장 문장)이 아래에 나온다. 08장의 사실 전체는 청사진 LIMITS 탭에 있다 */
 const asLim = (v: unknown): Lim => (LIMS.includes(v as Lim) ? (v as Lim) : 'unlicensed');
-const proofSize = (w: number, em: number) => (narrow(w, em) ? 0.2 : 0.31) * w;
-const proofRow = (w: number, em: number) => (narrow(w, em) ? 3.4 : 3.3) * em;
-const proofLine = (w: number, em: number) => (narrow(w, em) ? 4.6 : 4.2) * em;
+const proofSize = (w: number, em: number) => (narrow(w, em) ? 5.0 : HERO) * em;
+const proofRow = (w: number, em: number) => (narrow(w, em) ? 3.4 : 4.4) * em;
+const proofLine = (w: number, em: number) => (narrow(w, em) ? 4.6 : 5.4) * em;
 const notProof: PaperFigure = {
   id: 'notProof',
   chapter: '08',
