@@ -39,7 +39,9 @@ const SUPER = TOP.map((s) => { const r = sup.find((x) => `${x.borough} ${x.room_
 const TREND = rows(trendCsv).map((r) => ({ y: +r.review_year, bk: +r.Brooklyn, mh: +r.Manhattan }));
 const yr = (y: number) => TREND.find((r) => r.y === y)!;
 /** 본문에만 있는 숫자(CSV 없음). 본문을 고치면 여기도 같이: 01장 "18개 구분", "$389M", "5,540", "104명", "$7.0M", 07장 "27명은 매출이 0" */
-const BODY = { segments: 18, revenue: '$389M', eligible: 5540, hosts: 104, risk: '$7.0M', noRevenue: 27 };
+const BODY = { segments: 18, revenue: '$389M', eligible: 5540, hosts: 104, risk: '$7.0M', noRevenue: 27,
+  // 08장: "5,540개 중 521개, 367개 중 72개", "28.9%", "약 55%", "약 32%", "18.3%", "약 82%", "5개 연도", "p = 0.041", "2개나 3개", "0.62", "0.63"
+  empty: { eligible: 521, unlicensed: 72 }, emptyPct: 28.9, zeroPct: 55, earnPct: 32, scopePct: 18.3, restPct: 82, years: 5, p: '0.041', gini: ['0.62', '0.63'] };
 
 if (import.meta.env.DEV) {
   console.assert(seg.length === BODY.segments && p1(TOP[3].cum) === '84.2' && TOP.map((s) => p1(s.share)).join() === '39.0,19.3,13.3,12.7', 'airbnb figures: 상위 4개 구분 비중이 본문과 다름', TOP);
@@ -101,6 +103,26 @@ const T = {
   unlTitle: { en: `UNLICENSED LISTINGS BY BOROUGH · ${UNL_TOTAL}`, ko: `자치구별 미등록 매물 · ${UNL_TOTAL}개` },
   hostTitle: { en: 'CUMULATIVE SHARE OF AT-RISK REVENUE, % · HOSTS RANKED BY REVENUE', ko: '위험 매출 누적 비중, % · 매출 순 호스트' },
   hostHandle: { en: 'Number of hosts', ko: '호스트 수' },
+  cEmpty: { en: 'EMPTY REVENUE: LEFT OUT IN Q1, COUNTED AS 0 IN Q3 AND Q4', ko: '빈 매출: Q1은 뺌, Q3·Q4는 0으로 계산' },
+  emptyElig: { en: 'eligible listings', ko: '등록 대상' },
+  emptyUnl: { en: 'unlicensed', ko: '미등록' },
+  cValues: { en: 'REVENUE VALUES', ko: '매출 값' },
+  vEmpty: { en: 'no estimated revenue', ko: '추정 매출이 비어 있음' },
+  vZero: { en: 'of those with a value are 0', ko: '값이 있는 매물 중 0' },
+  vEarn: { en: 'of listings generated revenue', ko: '매출이 발생한 매물' },
+  cScope: { en: 'COVERED: MINIMUM STAY UNDER 30 NIGHTS', ko: '다룬 범위: 최소 숙박 30박 미만' },
+  rest: { en: `the other ${BODY.restPct}% or so: not covered`, ko: `나머지 약 ${BODY.restPct}%: 말하지 않음` },
+  cThin: { en: 'THIN EVIDENCE', ko: '얇은 근거' },
+  years: { en: `${BODY.years} years after COVID (2021–2025)`, ko: `코로나 후 ${BODY.years}개 연도(2021–2025)` },
+  tiny: { en: 'Some segments have only 2 or 3 listings', ko: '일부 구분은 매물이 2개나 3개뿐' },
+  cSnap: { en: 'ONE SNAPSHOT', ko: '한 시점의 스냅샷' },
+  june: { en: 'June 2026', ko: '2026년 6월' },
+  noScript: { en: 'The script that built the SQLite file is not in the repository', ko: 'SQLite 파일을 만든 스크립트는 레포에 없음' },
+  cNotSaid: { en: 'NOT SAID', ko: '하지 않은 말' },
+  notSaid: {
+    en: ['Unlicensed is not proof of being unregistered', 'Contacting hosts is not evidence of registration', 'Becoming a Superhost is not shown to raise revenue', `Gini ${BODY.gini[0]} and ${BODY.gini[1]} are not comparable`],
+    ko: ['미등록은 등록하지 않았다는 증명이 아님', '연락하면 등록이 이뤄진다는 근거가 아님', '슈퍼호스트가 되면 매출이 오른다는 뜻이 아님', `지니계수 ${BODY.gini[0]}와 ${BODY.gini[1]}은 비교할 수 없음`],
+  },
   noRev: { en: `${BODY.noRevenue} hosts with no revenue`, ko: `매출이 0인 ${BODY.noRevenue}명` },
 };
 const times = (v: number, lang: Lang) => `${v.toFixed(1)}${lang === 'ko' ? '배' : 'x'}`; // 본문 표기: en "6.0x", ko "6.0배"
@@ -314,4 +336,101 @@ const hosts: PaperFigure = {
   alt: (state, lang) => `${hostCaption(asN(state.n), lang)}. ${T.noRev[lang]}.`,
 };
 
-export const airbnb: PaperFigure[] = [answers, segments, reviews, unlicensed, hosts];
+// ---- 08장: 한계를 칸 그림으로(두 칸씩 세 줄, 전부 정적). 값과 문장은 본문 08장에서만 ----
+type Cell = { title: (l: Lang) => string; alt: (l: Lang) => string; draw(k: Kit, x: number, y: number, w: number, em: number, lang: Lang): void };
+/** 두 칸 줄: 칸마다 위 선 + 작은 제목, 내용은 draw(칸 x, 제목 아래 y, 칸 폭) */
+const row2 = (id: string, at: PaperFigure['at'], rowH: (w: number, em: number) => number, cells: Cell[]): PaperFigure => ({
+  id,
+  chapter: '08',
+  at,
+  height: (w, em) => rowH(w, em) * em,
+  draw({ k, x, y, w, em, lang }) {
+    const gap = 1.2 * em;
+    const cw = (w - gap) / 2;
+    cells.forEach((c, i) => {
+      const cx = x + i * (cw + gap);
+      k.rect(cx, y, cw, 1, undefined, { ink: 'line' });
+      const t = cap(k, cx, y + 1.0 * em, c.title(lang), em, { maxW: cw });
+      c.draw(k, cx, y + 1.0 * em + (t.lines - 1) * 0.62 * em * 1.3, cw, em, lang);
+    });
+    return [];
+  },
+  alt: (_s, lang) => cells.map((c) => c.alt(lang)).join(' '),
+});
+const body = (k: Kit, x: number, y: number, s: string, em: number, maxW: number, size = 0.7) => k.text(x, y, s, { size: size * em, lh: size * em * 1.35, font: 'body', ink: 'ink2', maxW, soft: true });
+const big = (k: Kit, x: number, y: number, s: string, em: number, size = 1.9) => k.text(x, y, s, { size: size * em, font: 'mono', w: 700 });
+const about = (v: number, lang: Lang) => (lang === 'ko' ? `약 ${v}%` : `about ${v}%`);
+
+const limitsA = row2('limitsA', '1.2', () => 8.0, [
+  { // 빈 매출 처리: Q3·Q4에서 0으로 센 매물(등록 대상 중, 미등록 중)
+    title: (l) => T.cEmpty[l],
+    alt: (l) => `${T.cEmpty[l]}: ${BODY.empty.eligible} / ${num(BODY.eligible)} ${T.emptyElig[l]}, ${BODY.empty.unlicensed} / ${UNL_TOTAL} ${T.emptyUnl[l]}.`,
+    draw(k, x, y, w, em, lang) {
+      ([[BODY.empty.eligible, BODY.eligible, T.emptyElig[lang]], [BODY.empty.unlicensed, UNL_TOTAL, T.emptyUnl[lang]]] as [number, number, string][]).forEach(([n, total, label], i) => {
+        const ey = y + (0.5 + i * 2.3) * em;
+        const nw = k.text(x, ey + 0.95 * em, `${num(n)} / ${num(total)}`, { size: 0.95 * em, font: 'mono', w: 700 }).w;
+        cap(k, x + nw + 0.5 * em, ey + 0.95 * em, label, em);
+        k.rect(x + 0.5, ey + 1.35 * em, w - 1, 0.55 * em, { ink: 'line', w: 1 });
+        k.rect(x, ey + 1.35 * em, (n / total) * w, 0.55 * em, undefined, { ink: 'ink', c: MARK });
+      });
+    },
+  },
+  { // 매출 값의 구성: 본문에 있는 세 숫자만(다른 비율은 계산해 넣지 않는다)
+    title: (l) => T.cValues[l],
+    alt: (l) => `${T.cValues[l]}: ${BODY.emptyPct}% ${T.vEmpty[l]}, ${about(BODY.zeroPct, l)} ${T.vZero[l]}, ${about(BODY.earnPct, l)} ${T.vEarn[l]}.`,
+    draw(k, x, y, w, em, lang) {
+      [[`${BODY.emptyPct}%`, T.vEmpty[lang]], [about(BODY.zeroPct, lang), T.vZero[lang]], [about(BODY.earnPct, lang), T.vEarn[lang]]].forEach(([n, label], i) => {
+        const ey = y + (0.5 + i * 2.0) * em;
+        k.text(x, ey + 0.95 * em, n, { size: 0.95 * em, font: lang === 'ko' && i ? 'body' : 'mono', w: 700 });
+        cap(k, x, ey + 1.75 * em, label, em, { maxW: w });
+      });
+    },
+  },
+]);
+const limitsB = row2('limitsB', '5.3', () => 7.6, [
+  { // 다룬 범위: 18.3% 대 나머지(막대 길이는 18.3 대 81.7, 라벨은 본문의 "약 82%")
+    title: (l) => T.cScope[l],
+    alt: (l) => `${T.cScope[l]}: ${BODY.scopePct}%. ${T.rest[l]}.`,
+    draw(k, x, y, w, em, lang) {
+      big(k, x, y + 2.3 * em, `${BODY.scopePct}%`, em);
+      const a = (BODY.scopePct / 100) * w;
+      k.rect(x, y + 3.0 * em, a, 0.9 * em, undefined, { ink: 'ink' });
+      k.rect(x + a + 1.5, y + 3.0 * em + 0.5, w - a - 2, 0.9 * em - 1, { ink: 'line', w: 1 });
+      cap(k, x + a + 0.4 * em, y + 4.9 * em, T.rest[lang], em, { maxW: w - a - 0.4 * em });
+    },
+  },
+  { // 얇은 근거: 코로나 후 5개 연도(점 5개)의 p값, 매물이 2개·3개뿐인 구분
+    title: (l) => T.cThin[l],
+    alt: (l) => `${T.cThin[l]}: p = ${BODY.p}, ${T.years[l]}. ${T.tiny[l]}.`,
+    draw(k, x, y, w, em, lang) {
+      big(k, x, y + 2.0 * em, `p = ${BODY.p}`, em, 1.45);
+      for (let i = 0; i < BODY.years; i++) k.circle(x + 0.4 * em + i * 1.25 * em, y + 2.9 * em, 0.34 * em, undefined, { ink: 'ink' });
+      cap(k, x, y + 4.0 * em, T.years[lang], em, { maxW: w });
+      body(k, x, y + 5.1 * em, T.tiny[lang], em, w);
+    },
+  },
+]);
+const limitsC = row2('limitsC', 'end', () => 11, [
+  { // 한 시점, 재현 스크립트 없음(빈 네모)
+    title: (l) => T.cSnap[l],
+    alt: (l) => `${T.cSnap[l]}: ${T.june[l]}. ${T.noScript[l]}.`,
+    draw(k, x, y, w, em, lang) {
+      k.text(x, y + 2.0 * em, T.june[lang], { size: 1.45 * em, font: lang === 'ko' ? 'body' : 'mono', w: 700 });
+      k.rect(x + 0.5, y + 3.5 * em - 0.62 * em, 0.7 * em, 0.7 * em, { ink: 'ink', w: 1 });
+      body(k, x + 1.1 * em, y + 3.5 * em, T.noScript[lang], em, w - 1.1 * em, 0.72);
+    },
+  },
+  { // 하지 않은 말: 빈 네모 넷
+    title: (l) => T.cNotSaid[l],
+    alt: (l) => `${T.cNotSaid[l]}: ${T.notSaid[l].join(', ')}.`,
+    draw(k, x, y, w, em, lang) {
+      let ty = y + 1.5 * em;
+      for (const s of T.notSaid[lang]) {
+        k.rect(x + 0.5, ty - 0.62 * em, 0.7 * em, 0.7 * em, { ink: 'ink', w: 1 });
+        ty += body(k, x + 1.1 * em, ty, s, em, w - 1.1 * em, 0.72).lines * 0.72 * em * 1.35 + 0.25 * em;
+      }
+    },
+  },
+]);
+
+export const airbnb: PaperFigure[] = [answers, segments, reviews, unlicensed, hosts, limitsA, limitsB, limitsC];
