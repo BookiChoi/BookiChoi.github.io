@@ -15,7 +15,7 @@ export const changes: BpTab = {
       k.rect(x, 140, 38, 38, { ink: 'ink', w: 1.8 }, i < 7 ? { ink: 'ink', a: 0.85 } : undefined);
       if (i === 7) k.rect(x, 140, 19, 38, undefined, { ink: 'ink', a: 0.35 });
     }
-    k.text(440, 176, L('7 of 8', '8개 중 7개'), { size: 46, w: 700 });
+    k.text(440, 176, L('7 of 8', '8개 중 7개'), { size: L(96, 88), w: 700 });
     k.text(52, 206, L('I accepted 7 of the critic’s 8 points and part of the other. 07 keeps its text and carries the corrections at the end.', 'critic의 지적 8개 중 7개를 받아들이고 1개는 일부만 받아들였습니다. 07은 본문을 그대로 두고 끝에 정정을 붙였습니다.'), { size: 16.2, ink: 'ink2', maxW: 880, lh: 21 });
     // ---- 전 → 후 짝 ----
     let y = 248;

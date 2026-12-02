@@ -16,7 +16,7 @@ export const checks: BpTab = {
     const cols = 31;
     const c = 7.6;
     for (let i = 0; i < N; i++) k.rect(52 + (i % cols) * c, 136 + Math.floor(i / cols) * c, c - 1.6, c - 1.6, undefined, { ink: 'ink', a: 0.5 });
-    k.text(340, 190, L(`${N} checks`, `확인 ${N}건`), { size: 52, w: 700, count: true });
+    k.text(340, 190, L(`${N} checks`, `확인 ${N}건`), { size: 96, w: 700, count: true });
     k.text(340, 226, L('none outside tolerance · overall PASS', '허용 오차를 넘은 것 0건 · 종합 PASS'), { size: 22, w: 600 });
     const v = k.text(340, 260, L('The validator recomputed the results from the 60 raw files with its own DuckDB SQL, its own validity rules and zone list, and its own bootstrap code and seeds.', 'validator가 원본 파일 60개에서 자기 DuckDB SQL, 자기 유효성 규칙과 구역 목록, 자기 bootstrap 코드와 시드로 결과를 다시 계산했습니다.'), { size: 16.2, ink: 'ink2', maxW: 600, lh: 21 });
     item(k, 340, v.y + 6, '', L('For the night question it resampled the same cells as the analyst.', '야간 질문은 analyst와 같은 셀 단위로 다시 뽑았습니다.'), 600, { open: true });
@@ -42,7 +42,7 @@ export const checks: BpTab = {
     });
     const bEnd = y + 68;
     k.label(640, my, L('WHAT I RECOMPUTED MYSELF', '제가 직접 다시 계산한 것'));
-    k.text(640, my + 36, VALID_YELLOW.toLocaleString('en-US'), { size: 28, font: 'mono', w: 700, count: 2 });
+    k.text(640, my + 36, VALID_YELLOW.toLocaleString('en-US'), { size: 34, font: 'mono', w: 700, count: 2 });
     y = k.text(640, my + 58, L('valid trips: the yellow-taxi pickup concentration, with DuckDB.', '유효 운행: DuckDB로 옐로캡 픽업 집중도 하나.'), { size: 16.2, ink: 'ink2', maxW: 300, lh: 20 }).y;
     y = item(k, 640, y + 4, L('169 trips too many', '169건 많게'), L('after merging the files and then applying the date range; counting only each file’s own month matched.', '나왔습니다(파일을 합친 뒤 날짜 범위를 걸었을 때). 파일마다 자기 달만 세도록 고치자 맞았습니다.'), 300);
     // 다섯 가지 결과 중 내가 본 것 하나, 나머지는 validator

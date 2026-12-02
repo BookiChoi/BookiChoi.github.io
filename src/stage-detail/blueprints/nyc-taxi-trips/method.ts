@@ -9,9 +9,9 @@ export const method: BpTab = {
   draw(k: Kit) {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('THE RULE, SET IN ADVANCE', '먼저 정한 규칙'));
-    k.bracket(52, 134, 196, 1, { ink: 'ink', w: 3 }, 16);
-    k.text(84, 162, L('The analysis plan was approved on 13 November 2026.', '분석 계획은 2026년 11월 13일에 승인했고,'), { size: 27, w: 700, maxW: 860 });
-    k.text(84, 192, L('The first results were computed the next day.', '첫 결과는 다음 날 계산됐습니다.'), { size: 27, w: 400, maxW: 860 });
+    k.bracket(52, 134, 204, 1, { ink: 'ink', w: 3 }, 16);
+    k.text(84, 162, L('The analysis plan was approved on 13 November 2026.', '분석 계획은 2026년 11월 13일에 승인했고,'), { size: 32, w: 700, maxW: 860 });
+    k.text(84, 199, L('The first results were computed the next day.', '첫 결과는 다음 날 계산됐습니다.'), { size: 32, w: 400, maxW: 860 });
     // ---- 네 규칙 ----
     const rules: [string, string, string, string][] = L(
       [

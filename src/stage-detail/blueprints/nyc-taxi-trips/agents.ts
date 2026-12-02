@@ -9,7 +9,7 @@ export const agents: BpTab = {
   draw(k: Kit) {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('TWO GATES, SIX AGENTS', '승인 지점 둘, 에이전트 여섯'));
-    k.text(52, 164, L('The pipeline stopped until I approved.', '파이프라인은 제가 승인할 때까지 멈췄습니다.'), { size: L(36, 34), w: 700 });
+    k.text(52, 164, L('The pipeline stopped until I approved.', '파이프라인은 제가 승인할 때까지 멈췄습니다.'), { size: 36, w: 700 });
     // ---- 역할 나눔 ----
     k.text(52, 196, L('AI agents', 'AI 에이전트'), { size: 16.2, font: L('mono', 'body'), w: 700 });
     k.text(172, 196, L('did the research, planning, running, checking and critique.', '조사, 계획, 실행, 검증, 비판을 맡았습니다.'), { size: 16.2, ink: 'ink2' });
