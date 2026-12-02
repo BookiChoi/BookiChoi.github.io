@@ -23,7 +23,7 @@ export const limits: BpTab = {
     // 카드 높이 = 가장 긴 글 아래 + 여백(꺾쇠와 글 사이 PAD_MIN 이상)
     const ends = cards.map(([n, c], i) => {
       const x = 52 + i * 228;
-      k.text(x + 16, 326, n, { size: n.length > 5 ? 34 : 42, font: 'mono', w: 700 });
+      k.text(x + 16, 326, n, { size: n.length > 5 ? 34 : 42, font: 'mono', w: 700, count: i || true }); // 카드 숫자가 차례로 올라간다
       return k.text(x + 16, 358, c, { size: 16.2, ink: 'ink2', maxW: 184, lh: 20 }).y;
     });
     const cardBottom = Math.max(...ends) - 20 + 18;
@@ -55,7 +55,7 @@ export const limits: BpTab = {
     const P = v.map((s, i): Pt => [sx + 104 + i * 30, gy + 40 - ((s - lo) / (hi - lo)) * 48]); // 라벨 오른쪽 옆(글이 이름표 위에서 끝나게)
     k.line(P, { ink: 'ink2', w: 1.6, cap: 'round' }, true);
     const a = HALVES.indexOf('H1 2025');
-    k.line([P[a], P[a + 1]], { ink: 'ink', w: 4, cap: 'round' }, true);
+    k.line([P[a], P[a + 1]], { ink: 'ink', w: 4, cap: 'round' }, 2); // 꺾은선 다음에 점프 구간
     k.circle(P[a + 1][0], P[a + 1][1], 4.5, { ink: 'ink', w: 2 }, { ink: 'bg' });
     const oy = k.text(sx, gy + 70, L('The Sci-Fi & Fantasy rise is one observation.', 'Sci-Fi & Fantasy의 상승은 한 번의 관찰입니다.'), { size: 16.2, w: 600, maxW: 280, lh: 20 }).y;
     k.text(sx, oy + 6, L('Average aligned shift 1.85 pp (95% interval 0.33 to 3.46), resampling titles, not years.', '평균 정렬 이동 1.85pp(95% 구간 0.33~3.46), 연도가 아니라 타이틀을 다시 뽑은 구간입니다.'), { size: 16.2, ink: 'ink2', maxW: 280, lh: 20 });

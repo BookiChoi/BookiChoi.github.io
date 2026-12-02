@@ -11,9 +11,9 @@ export const limits: BpTab = {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     const u = (v: string) => L(`${v} pp`, `${v}pp`);
     k.label(52, 118, L('WHAT IT CAN’T TELL YOU', '말해주지 못하는 것'));
-    k.bracket(52, 134, 212, 1, { ink: 'ink', w: 3 }, 16);
-    const r = k.text(84, 166, L('This compares the same months of 2024 and 2026,', '같은 달을 2024년과 2026년으로 비교했을 뿐이라,'), { size: L(29, 30), w: 700, maxW: 860, lh: 38 });
-    k.text(84, r.y, L('so the effect of the fee cannot be separated out.', '요금의 효과를 따로 떼어낼 수 없습니다.'), { size: L(29, 30), w: 400, maxW: 860, lh: 38 });
+    k.bracket(52, 134, 218, 1, { ink: 'ink', w: 3 }, 16);
+    const r = k.text(84, 166, L('This compares the same months of 2024 and 2026,', '같은 달을 2024년과 2026년으로 비교했을 뿐이라,'), { size: 34, w: 700, maxW: 860, lh: 42 });
+    k.text(84, r.y, L('so the effect of the fee cannot be separated out.', '요금의 효과를 따로 떼어낼 수 없습니다.'), { size: 34, w: 400, maxW: 860, lh: 42 });
     // ---- 왼쪽: 전후 비교 ----
     const lx = 52;
     const lw = 430;

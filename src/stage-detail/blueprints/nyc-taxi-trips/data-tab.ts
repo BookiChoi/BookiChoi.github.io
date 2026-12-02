@@ -58,7 +58,7 @@ export const data: BpTab = {
     const ends = cards.map(([n, c, lead, note], i) => {
       const x = 52 + i * 228;
       if (k.lang === 'en' && (i === 1 || i === 2)) k.label(x + 16, cy + 24, 'ABOUT'); // 본문 어순: "about 105 million … rows". ko는 숫자에 "약"이 들어 있다
-      const t = k.text(x + 16, cy + 54, n, { size: n.length > 5 ? 27 : 36, font: L('mono', 'body'), w: 700 });
+      const t = k.text(x + 16, cy + 54, n, { size: n.length > 5 ? 27 : 36, font: L('mono', 'body'), w: 700, count: /^\d[\d,.]*(?: million|개)?$/.test(n) ? i || true : undefined }); // 순수 숫자인 카드만 올라간다(ko의 "약 1억 500만"은 그대로)
       if (i === 0) { // 72 → 60: 처음 제안한 수에 줄을 긋는다
         const w72 = k.text(x + 16 + t.w + 26, cy + 54, '72', { size: 24, font: 'mono', ink: 'ink2' }).w;
         k.line([[x + 16 + t.w + 22, cy + 46], [x + 16 + t.w + 30 + w72, cy + 46]], { ink: 'ink', w: 1.6 });

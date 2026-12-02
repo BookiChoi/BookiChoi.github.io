@@ -10,13 +10,13 @@ export const changes: BpTab = {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('WHERE THE CRITIC CHANGED THE CONCLUSIONS', '비판으로 결론이 바뀐 곳'));
     k.bracket(52, 136, 212, 1, { ink: 'ink', w: 3 }, 16);
-    const r = k.text(84, 168, L('The critic agreed the numbers were right', 'critic은 숫자는 맞다고 보면서'), { size: 31, w: 700, maxW: 860, lh: 40 });
-    k.text(84, r.y, L('but challenged how they were read.', '해석을 문제 삼았습니다.'), { size: 31, w: 400, maxW: 860, lh: 40 });
+    const r = k.text(84, 168, L('The critic agreed the numbers were right', 'critic은 숫자는 맞다고 보면서'), { size: 36, w: 700, maxW: 860, lh: 42 });
+    k.text(84, r.y, L('but challenged how they were read.', '해석을 문제 삼았습니다.'), { size: 36, w: 400, maxW: 860, lh: 42 });
     k.text(52, 244, L('The insights were revised after it.', '인사이트는 그 뒤에 고쳤습니다.'), { size: 16.2, ink: 'ink2' });
     // ---- 전 → 후 ----
     let y = 262;
-    y = pair(k, 52, y, 380, 452, L('the claim about big titles', '큰 타이틀 주장'), L('cut to one observation', '한 번의 관찰로 줄임')) + 8;
-    y = pair(k, 52, y, 380, 452, L('“recomputed independently”', '“독립 재계산”'), L('“recomputed by the validator” (only the steps after the hours table are independent)', '“validator가 재계산”(시청시간 표 이후 단계만 독립적입니다)')) + 14;
+    y = pair(k, 52, y, 380, 452, L('the claim about big titles', '큰 타이틀 주장'), L('cut to one observation', '한 번의 관찰로 줄임'), 1) + 8;
+    y = pair(k, 52, y, 380, 452, L('“recomputed independently”', '“독립 재계산”'), L('“recomputed by the validator” (only the steps after the hours table are independent)', '“validator가 재계산”(시청시간 표 이후 단계만 독립적입니다)'), 2) + 14;
     y = item(k, 52, y + 14, L('Added:', '더함:'), L('a weak Sci-Fi & Fantasy lead.', 'Sci-Fi & Fantasy의 약한 단서.'), 860) + 26;
     // ---- 받아들인 정도 ----
     k.line([[52, y - 22], [948, y - 22]], { ink: 'line', w: 1 });

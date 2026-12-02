@@ -15,7 +15,7 @@ export const result: BpTab = {
     k.card(52, 138, 896, 190, { ink: 'ink', w: 2.2 }, 'card hero', { fill: { ink: 'ink', a: 0.06 } });
     k.rect(52, 138, 8, 190, undefined, { ink: 'ink' });
     k.label(84, 172, L('Q4 · DID TRIPS MOVE AWAY FROM THE CONGESTION ZONE?', 'Q4 · 운행이 혼잡 구역에서 멀어졌나?'), { ink: 'ink' });
-    const b = k.text(84, 238, `${pp(ZONE.yellow.main)} · ${pp(ZONE.fhvhv.main)}`, { size: 62, w: 700 });
+    const b = k.text(84, 238, `${pp(ZONE.yellow.main)} · ${pp(ZONE.fhvhv.main)}`, { size: 70, w: 700, count: true });
     k.text(84 + b.w + 10, 238, 'pp', { size: 30, w: 700 });
     k.text(84, 264, L('yellow taxis · HVFHV', '옐로캡 · HVFHV'), { size: 17, font: L('mono', 'body'), w: 600 });
     k.text(84, 290, L('It is a before-and-after comparison, so the effect of the fee cannot be separated out.', '전후 비교라서 요금의 효과를 따로 떼어낼 수는 없습니다.'), { size: 16.2, maxW: 470, lh: 21 });

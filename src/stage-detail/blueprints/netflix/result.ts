@@ -39,7 +39,7 @@ export const result: BpTab = {
       k.text(tx, py1 + 26, year, { size: 16.2, font: 'mono', ink: 'ink2', anchor });
       k.text(tx, py1 + 46, L(half, half === 'H1' ? '상반기' : '하반기'), { size: 16.2, font: L('mono', 'body'), ink: 'ink2', anchor });
     });
-    for (const g of GROUPS) if (g !== SCIFI) k.line(SHARE[g].map((v, i): Pt => [X(i), Y(v)]), { ink: 'ink2', w: 1.6, a: 0.5, cap: 'round' }, true);
+    for (const g of GROUPS) if (g !== SCIFI) k.line(SHARE[g].map((v, i): Pt => [X(i), Y(v)]), { ink: 'ink2', w: 1.6, a: 0.5, cap: 'round' }, 1); // 굵은 선 다음에
     const sf = SHARE[SCIFI].map((v, i): Pt => [X(i), Y(v)]);
     k.line(sf, { ink: 'ink', w: 4, cap: 'round' }, true);
     for (const p of sf) k.circle(p[0], p[1], 4.5, { ink: 'ink', w: 2 }, { ink: 'bg' });
@@ -65,7 +65,7 @@ export const result: BpTab = {
     // ---- 아래 왼쪽: 가장 가까웠던 값(게이지 0 ~ 필요한 2 pp). 아래 줄은 시트 폭을 둘로 나눠 쓴다(표제란이 있던 오른쪽 아래까지) ----
     const gy = 500;
     k.label(52, gy, L('THE CLOSEST', '가장 가까웠던 것'));
-    k.text(52, gy + 44, `${pp(CLOSEST.pp)} pp`, { size: 38, font: 'mono', w: 700 });
+    k.text(52, gy + 44, `${pp(CLOSEST.pp)} pp`, { size: 38, font: 'mono', w: 700, count: true });
     const bx = 52;
     const bw = 400;
     const by = gy + 60;
@@ -82,7 +82,7 @@ export const result: BpTab = {
     // ---- 아래 오른쪽: 우연 ----
     const cx = 520;
     k.label(cx, gy, L('CHANCE · FIRST CHECK', '우연 · 첫 번째 검정 기준')); // 아래 두 숫자(5,040가지 순서)는 첫 번째 검정 기준(본문 07장)
-    k.text(cx, gy + 44, '0 / 5,040', { size: 38, font: 'mono', w: 700 });
+    k.text(cx, gy + 44, '0 / 5,040', { size: 38, font: 'mono', w: 700, count: 1 });
     k.text(cx, gy + 72, L('orderings of the half-years pass at 2 pp', '반기 순서 5,040가지 중 2pp 통과'), { size: 16.2, ink: 'ink2', maxW: 420, lh: 20 });
     k.line([[cx, gy + 96], [cx + 420, gy + 96]], { ink: 'line', w: 1, dash: [3, 4] });
     k.text(cx, gy + 126, L('24 pass at 1.5 pp (0.48%)', '1.5pp 통과는 24개(0.48%)'), { size: 18, font: 'mono', w: 600 });

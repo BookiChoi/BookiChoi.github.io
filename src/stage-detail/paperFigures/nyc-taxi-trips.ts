@@ -203,7 +203,7 @@ const answers: PaperFigure = {
   draw({ k, x, y, w, em, lang }) {
     const a = ANS(w, em);
     cap(k, x, y + 0.9 * em, T.ansTitle[lang], em, { maxW: w });
-    const sz = Math.min(2.5 * em, w / (16 * 0.62));
+    const sz = Math.min(5.5 * em, w / (16 * 0.62)); // 종이 주인공 단계 5.5em까지, 폭이 허용하는 만큼
     const by0 = y + 1.5 * em + sz * 0.8;
     const w1 = mono(k, x, by0, pp(RES.fhvhv.main), sz).w;
     const w2 = mono(k, x + w1, by0, ' / ', sz, { w: 400, ink: 'ink2' }).w;

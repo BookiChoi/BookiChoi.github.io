@@ -78,22 +78,52 @@
 ## 상세 페이지 (`src/pages/[lang]/projects/[slug].astro`, 스타일 `src/styles/detail.css`)
 - 3D 책상은 위 "렌더링 제약" 참고. 아래 네 줄(챕터, 첫 화면, 본문, 하단 nav)은 폴백(세로 읽기: JS 꺼짐·WebGL 실패·모듈 실패) 화면의 설명이고, 3D 모드의 읽기는 그 아래 "결과 종이 읽기"부터다. 챕터는 마크다운 h2 10개(고정 순서): `entry.rendered.html`을 h2에서 나눠 `section.chapter`로 감싸고, id는 마크다운 heading id 그대로(목차 앵커와 일치), 제목 앞에 mono 번호(01~10). 본문 `<p>TODO: 내 확인 필요</p>`에는 `class="todo"`만 붙여(문구 그대로) 점선 mono 라벨로 보인다. summary·meta 값이 TODO일 때도 같은 표시.
 - 첫 화면: 데스크톱은 왼쪽 표지(`src/components/ProjectCover.astro`: hue 색 블록 canvas에 `coverArt.drawCover`로 그림, JS 꺼짐이면 색 블록만), 오른쪽 h1 + summary + 챕터 1(한 줄 결론) + meta. 900px 미만은 위아래 스택.
-- 본문: 왼쪽 sticky 목차 레일(`nav`, IntersectionObserver 화면 중앙선 기준으로 `aria-current`), 읽기 칸 최대 720px. 900px 미만은 레일 대신 상단 진행 막대(JS가 `hidden`을 풂). 챕터 7 끝에 차트 자리(`figure.chart-slot`, 캡션은 TODO), 챕터 10 끝에 frontmatter attribution(IMDb 문구 등 그대로).
+- 본문: 왼쪽 sticky 목차 레일(`nav`, IntersectionObserver 화면 중앙선 기준으로 `aria-current`), 읽기 칸 최대 720px. 900px 미만은 레일 대신 상단 진행 막대(JS가 `hidden`을 풂). 챕터 7 끝에 차트 자리(`figure.chart-slot`, 빈 틀만 있고 캡션은 없앴다), 챕터 10 끝에 frontmatter attribution(IMDb 문구 등 그대로).
 - 하단 `nav`: 이전/다음 프로젝트(같은 언어 order 순 순환, i18n `prevProject`/`nextProject`)와 `/{lang}/#projects`로 가는 `back`. 목차 레일 라벨은 i18n `contents`.
 - 결과 종이 읽기(3D 전용, `src/stage-detail/scene3d.ts`): 카메라는 A4 한 장이 통째로 들어오는 탑뷰에 맞춘다(`paperMetrics`, 여백·글자 크기는 `desk.config.ts` `paperTour`: 위아래 24px, 종이가 "책상으로" 버튼 칸에 걸리는 좁은 화면은 100px, 글자 = 종이 높이 × 18/852, 최소 13px). 종이에 싣는 장은 `desk.config.ts` `sheets.pages`(01, 07, 08, 10)이고 나머지 장은 청사진 탭에서 읽는다. 글은 쪽 단위로 종이 질감에 그린다(`paperArt.ts` `drawPaperPage`). 질감은 묶음의 4장을 넘김 횟수로 돌려 쓰고(`desk3d.ts` `paper.rotate`), 필요한 쪽만 그때 그린다. 쪽 넘김: 휠은 제스처 하나에 한 쪽(`pageWheel`, 새 제스처 판정과 잠금 값은 `desk.config.ts` `page`), 키(Space·PageDown·→·↓ 다음, Shift+Space·PageUp·←·↑ 이전), 터치 세로 스와이프(`bindSwipe`), 알약 `[←] n / N [→]`. 양쪽 순환, reduced-motion은 즉시 교체. 확대·이동은 청사진과 같은 코드(`bindPan`, `clampView`, `stepView`): 핀치·ctrl+휠·+/− 로 확대(상한 = min(`paperTour.maxZoom`, 2 × 질감 폭 ÷ (종이 화면 폭 × 렌더 DPR))), 확대 상태에서는 휠·드래그·방향키가 이동이고 쪽 넘김은 알약과 0(전체 보기)만, 쪽이 바뀌면 전체 보기로 돌아간다. 쪽 위 링크와 그림의 컨트롤은 dialog 안의 실제 요소(`placeRegions`: 투명 `<a>`, `button`, `role="slider"`)를 종이 자리에 겹쳐 놓고 확대·이동을 같은 transform으로 따라간다(`followPaper`). 옮겨 온 HTML 종이(`.pp-sheet`)는 시각적으로 숨기고 스크린리더가 지금 쪽이 속한 장을 읽는다(`data-page` = 장 순번, 그 안의 링크는 tabindex −1). 마지막으로 보던 쪽은 slug별 메모리에 기억한다(쪽 수가 달라지면 같은 장의 첫 쪽). 쉴 때 렌더 0 규칙은 그대로다.
 - 쪽 나누기(`src/stage-detail/paperText.ts`, three 없음): `readPaper`(본문 DOM → 글) → `paginate`(쪽에 담기) → `pageOps`(그릴 때 그림의 명령·영역을 더함). 단위는 읽기 화면 CSS px. 모델: 블록 = 줄의 묶음(문단은 줄 단위로 쪽을 넘고, 불릿 항목·그림·표제부는 쪼개지 않는다), 쪽 = 명령 + 영역(`Region`: link, press, toggle, drag) + 그림 자리. 규칙: 장은 새 종이에서 시작, 첫 장은 표제부(제목·메타·표지)와 같은 쪽, 장 제목과 출처 라벨은 다음 블록과 같은 쪽, 쪽 맨 위 여백은 버림, 첫 쪽을 뺀 모든 쪽에 러닝 헤더(쪽 번호 + 제목). 그림의 자리 `at`: `'top'`(장 제목 아래), `'chart'`(본문의 차트 자리를 대체), `'end'`, `n`(본문 블록 n 뒤), `'n.i'`(불릿 목록 n의 항목 i 뒤). `withPrev`는 바로 앞 글 블록과, `withNext`는 바로 다음 글 블록 전체와 같은 쪽에 둔다(붙임은 사슬로 이어진다). 프로젝트 이름은 엔진에 없다.
 - 종이 그림(`src/stage-detail/paperFigures/index.ts`, `netflix.ts`): `figuresFor(slug)`가 프로젝트의 그림 목록을 준다(표에 없는 프로젝트는 글만). 그림 하나는 `{ id, chapter, at, height, draw, alt, init, withPrev, withNext }`이고 높이는 상태와 무관해야 한다(만져도 쪽 나누기가 바뀌지 않게). `draw`가 돌려주는 영역이 컨트롤이 된다: press(여러 개 중 하나), toggle, drag(한 축, 범위·step·달라붙는 값). 상태는 slug별 메모리에만 두고(`scene3d.ts` `figStates`), 값이 바뀌면 그 쪽이 올라 있는 질감 한 장만 프레임당 한 번 다시 그린다(`setFig` → `figDirty`). 그림마다 대체 텍스트(`role="img"`)가 있고 값이 바뀌면 그 요약을 `aria-live`로 알린다. Netflix의 그림: 01장 큰 결론(`no`)과 그룹 타일(`tiles`, press), 07장 숫자 띠(`strip`), 우연 분포와 끄는 기준선(`hist`, drag 0~3pp, 1.5·2·3에 달라붙음), 점유율 선 그래프와 "상위 10개 제외" 토글(`lines`, toggle), 예측 그림(`predict`), 08장 칸 그림 세 줄(`limitsA`~`limitsC`, 정적). 종이 위 강조색은 도형에만 `#E50914`(netflix 표지 마크 색, 청사진 강조색과 같다), 글자는 종이 잉크색. 그림 안 라벨은 `netflix.ts`의 `T`(영·한), 일반 조작 안내는 i18n(`deskHintDrag`, `deskHintToggle`).
 - 뉴욕 택시 트립(nyc-taxi-trips)의 종이(`paperFigures/nyc-taxi-trips.ts`): 그림 여섯. 01장 구역 비중 변화와 답 타일(`answers`, 정적), 07장 순위별 픽업 누적 비중과 세로로 끄는 기준선(`cum`, drag 10~95%, 5 단위, 50·80에 달라붙음), 공항 × 서비스 표(`airports`), 12개월 띠(`months`), 구역 비중 월별 선과 서비스 고르기(`zone`, press), 08장 비교 기간 띠(`timeline`). 강조색은 도형에만 `#F7B731`(표지 택시 마크, 청사진 강조색과 같은 값. 크림색 종이 위 대비는 약 1.5:1로 낮아 글자에는 쓰지 않는다). 그림마다 주인공 하나를 크게 두고, 본문과 같은 문장·숫자를 그림에서 되풀이하지 않는다.
-- 종이 전용 짧은 글(선택, `paperFigures/index.ts`의 `PaperCopy`, `withCopy`): 프로젝트가 장 번호 → 블록(문자열 = 문단, 문자열 배열 = 불릿, `**…**` = 굵게)을 등록하면 `scene3d.ts`가 `readPaper` 뒤에 그 장의 글을 바꿔 끼운다. 등록한 장만 바뀌고, 본문 md·폴백 화면·스크린리더용 HTML 종이는 그대로다. 그림의 `at`은 바뀐 블록 순서로 센다. 지금은 nyc만 쓴다(`nycCopy`, 01·07·08장): 종이에는 본문을 줄인 짧은 글을 싣고, 본문의 사실 전체는 청사진 8탭에 둔다. 짧은 글은 본문 문장을 줄인 것만 쓰고(새 숫자 없음), 본문을 고치면 손으로 같이 고친다(문장 대조 스크립트는 없다). netflix는 등록하지 않아 본문이 그대로 실린다.
-- 청사진(`src/stage-detail/blueprint.ts`, `blueprintKit.ts`, 프로젝트별 `src/stage-detail/blueprints/<slug>/`): `blueprints/index.ts`의 표에 slug → `{ tabs, name, accent? }`를 등록한다. 폴더는 `index.ts`(탭 순서, 이름표), `data.ts`(CSV 읽기와 DEV 확인), 탭 파일, 작은 도우미 `kit.ts`(칩, 표식 줄, 전 → 후 짝)다. 표에 없는 프로젝트는 표제란만 있는 기본 청사진이다. 같은 그리기 명령을 읽기 화면의 SVG와 책상 위 질감(canvas)으로 그린다.
-  - 탭 수: 프로젝트당 8개까지 쓴다(탭 수를 제한하는 규칙은 없다). netflix와 nyc는 RESULT · DECISION · DATA · METHOD · CHECKS · AGENTS · CHANGES · LIMITS 8탭이다.
+- 종이 전용 짧은 글(선택, `paperFigures/index.ts`의 `PaperCopy`, `withCopy`): 프로젝트가 장 번호 → 블록(문자열 = 문단, 문자열 배열 = 불릿, `**…**` = 굵게)을 등록하면 `scene3d.ts`가 `readPaper` 뒤에 그 장의 글을 바꿔 끼운다. 등록한 장만 바뀌고, 본문 md·폴백 화면·스크린리더용 HTML 종이는 그대로다. 그림의 `at`은 바뀐 블록 순서로 센다. nyc(`nycCopy`)와 airbnb-nyc(`airbnbCopy`)가 쓴다(둘 다 01·07·08장): 종이에는 본문을 줄인 짧은 글을 싣고, 본문의 사실 전체는 청사진 8탭에 둔다. 짧은 글은 본문 문장을 줄인 것만 쓰고(새 숫자 없음), 본문을 고치면 손으로 같이 고친다(문장 대조 스크립트는 없다). netflix는 등록하지 않아 본문이 그대로 실린다.
+- Airbnb NYC(airbnb-nyc)의 종이(`paperFigures/airbnb-nyc.ts`): 종이 전용 짧은 글 + 그림 다섯, 쪽마다 큰 것 하나. 1440 폭에서 6쪽(01장 1, 07장 3, 08장 1, 10장 1), 390 폭에서 7쪽이다.
+  - 01장 `hero`: 큰 숫자 하나와 칩 넷(press). 칩을 누르면 큰 숫자(84.2% / 17.1% / 85.8% / 51.3%), 그 아래 라벨과 한 줄이 바뀐다. 아래에 노트북의 권고 한 줄.
+  - 07장 `segments`: 큰 "84.2%"와 상위 4개 구분 막대(press) → 고른 구분의 슈퍼호스트·일반 매물 평균 매출과 배수.
+  - 07장 `reviews`: 자치구 칩 둘(press) → 코로나 후 성장률과 p값, 큰 꺾은선(고른 자치구가 굵은 선, 2020·2026 띠, 2024년 표시).
+  - 07장 `hosts`: 호스트 누적 비중 곡선과 끄는 세로선(drag 1~77명, 15·35·77에 달라붙음), 큰 읽기 값, 아래 작은 미등록 막대.
+  - 08장 `notProof`: 큰 문장 "증명이 아님"과 작은 칸 여덟(press) → 그 한계의 한 줄. 08장의 사실 전체는 청사진 LIMITS 탭에 있다.
+  - 그림 높이는 종이 폭의 배수로 준다(상태와 무관). 강조색은 도형에만 `#FF385C`(종이색 위 대비 2.91:1, 청사진 강조색과 같은 값. 표지 카드의 마크 색 `#e7a6bc`와는 다르다). 고른 것은 색과 함께 잉크 테두리·굵은 글자로도 표시한다. 열릴 때의 움직임은 없다(아래 "상세 페이지 디자인 규칙").
+- 청사진(`src/stage-detail/blueprint.ts`, `blueprintKit.ts`, 프로젝트별 `src/stage-detail/blueprints/<slug>/`): `blueprints/index.ts`의 표에 slug → `{ tabs, name, accent? }`를 등록한다. 폴더는 `index.ts`(탭 순서, 이름표), `data.ts`(CSV 읽기와 DEV 확인), 탭 파일, 작은 도우미 `kit.ts`(칩, 표식 줄, 전 → 후 짝, airbnb-nyc는 차오르는 막대 `grow`도)다. 표에 없는 프로젝트는 표제란만 있는 기본 청사진이다. 같은 그리기 명령을 읽기 화면의 SVG와 책상 위 질감(canvas)으로 그린다.
+  - 탭 수: 프로젝트당 8개까지 쓴다(탭 수를 제한하는 규칙은 없다). netflix와 nyc는 RESULT · DECISION · DATA · METHOD · CHECKS · AGENTS · CHANGES · LIMITS 8탭이다. airbnb-nyc는 AGENTS 자리에 TOOLS를 둔 8탭이다(RESULT · DECISION · DATA · METHOD · CHECKS · TOOLS · CHANGES · LIMITS. 본문 09장이 에이전트가 아니라 도구 이야기라서). 탭 이름과 수는 프로젝트의 `tabs` 배열이 정한다.
   - 탭이 7개 이상일 때: 시트 위 탭 띠는 탭 폭이 150 미만이면 번호를 그리지 않는다(`blueprint.ts` `tabStrip`, 번호는 읽기 화면 탭 바에 있다). 모바일(세로 화면) 읽기 화면의 탭 바는 4개씩 두 줄로 접히고(`scene3d.ts`가 `bp-tabs-wrap`을 붙인다, `detail.css`), 처음 한 번 뜨는 안내 알약은 그만큼 위로 올라간다. 6개 이하는 한 줄 그대로다.
   - 그림 규칙: 글자 최소 16.2(시트 폭 1000 기준, `MIN_TEXT`), 이름표 폭 ≤ 시트 폭 10%, 탭마다 주인공 하나를 크게 두고 나머지는 작게, 확대경·모달·펼치는 장치 없음. 숫자와 문장은 en.md·ko.md 본문과 `src/data/<slug>/*.csv`에 있는 것만 쓴다(새 사실·계산해서 만든 숫자를 넣지 않는다). AI가 한 일(실행, 집계, 검증, 비판)은 "I"로 쓰지 않고, 사용자가 한 일(정함, 고름, 승인)만 "I"로 쓴다.
-  - 색: 청사진 잉크 변수(`detail.css` `--bp-*`)만 쓴다. 예외 하나로 프로젝트별 선택 강조색(`BpProject.accent`)이 있다. 값을 주면 시트 탭 띠의 고른 탭 선과 오른쪽 아래 이름표 테두리만 그 색으로 그린다(도형의 직접 색 `c`, 탭 내용과 글자는 잉크 그대로). netflix는 `#E50914`, nyc는 `#F7B731`, 그 밖의 프로젝트는 값이 없어 잉크만 쓴다.
+  - 색: 청사진 잉크 변수(`detail.css` `--bp-*`)만 쓴다. 예외 하나로 프로젝트별 선택 강조색(`BpProject.accent`)이 있다. 값을 주면 시트 탭 띠의 고른 탭 선과 오른쪽 아래 이름표 테두리만 그 색으로 그린다(도형의 직접 색 `c`, 탭 내용과 글자는 잉크 그대로). netflix는 `#E50914`, nyc는 `#F7B731`, airbnb-nyc는 `#FF385C`, 그 밖의 프로젝트는 값이 없어 잉크만 쓴다.
   - 검사: `?debug`에서 `__desk3d.bpArt(i)`가 탭 i의 경고(작은 글자, 탭 이름 폭, 이름표 크기·침범)와 글 상자·카드 테두리를 준다. 글 겹침, 시트 밖, 카드 안쪽 여백, 글과 선의 겹침, 오른쪽 여백을 세는 스크립트는 레포에 없다(아래 TODO).
+  - 움직임: 세 프로젝트(netflix, nyc-taxi-trips, airbnb-nyc) 모두 화살표·선·막대는 단계 번호로 차례로 그려지고 큰 순수 숫자는 올라간다(아래 "상세 페이지 디자인 규칙"의 순서 지연·숫자 올라감). netflix와 nyc는 글·좌표·배치를 바꾸지 않고 표시만 더했다. airbnb-nyc는 탭마다 큰 숫자가 먼저 올라가고 막대·화살표·타임라인·칸이 그 뒤를 잇는다.
 - 데이터와 숫자 확인: `src/data/netflix/`에 분석 결과의 집계 CSV 5개(`shares_c1`, `shares_c2`, `check_matrix`, `shift_bars`, `perm_null_c1`. 제목·ID 열 없음)가 있고 `blueprints/netflix/data.ts`와 `paperFigures/netflix.ts`가 `?raw`로 읽는다. 두 파일의 `console.assert`가 CSV 계산값이 본문의 반올림 값과 같은지 개발 서버에서 확인한다(실행: `npm run dev`로 Netflix 상세 페이지를 열고 콘솔에 "netflix data"·"netflix figures" 경고가 없는지 본다). 본문에만 있는 숫자는 `netflix.ts`의 `BODY` 상수에 있어 본문을 고치면 같이 고친다. 종이·청사진의 모든 숫자를 본문·CSV와 대조하는 점검 스크립트는 레포에 없다(TODO: 레포에 넣을지 미정).
 - 뉴욕 택시 트립(nyc-taxi-trips)의 데이터: `src/data/nyc-taxi-trips/`에 집계 CSV 7개(`q1_cumulative_share`, `q1_concentration`, `q2_airport_top5_vs_overall`, `q3_monthly_decision_primary`, `q3_pooled_regression`, `q4_share_results`, `q4_monthly_share`. 분석 결과에서 그대로 복사, 운행 한 건 단위 행 없음)가 있고 `paperFigures/nyc-taxi-trips.ts`와 `blueprints/nyc-taxi-trips/data.ts`가 `?raw`로 읽는다. 두 파일의 `console.assert`가 CSV 계산값이 본문의 반올림 값과 같은지 개발 서버에서 확인한다(콘솔에 "nyc figures"·"nyc blueprint" 경고가 없는지 본다).
+- Airbnb NYC(airbnb-nyc)의 데이터: `src/data/airbnb-nyc/`에 집계 CSV 7개(`q1_segment_revenue`, `q1_superhost_effect`, `q2_borough_review_trend`, `q2_growth_rates`, `q3_license_risk_distribution`, `q3_unlicensed_by_borough`, `q4_host_cumulative_share`. 분석 결과에서 그대로 복사, 호스트·매물 ID와 제목 열 없음. `q4_host_cumulative_share`는 순위와 누적 비중뿐이다)가 있고 `paperFigures/airbnb-nyc.ts`와 `blueprints/airbnb-nyc/data.ts`가 `?raw`로 읽는다(청사진은 그중 넷을 읽는다). 두 파일의 `console.assert`가 CSV 계산값이 본문의 반올림 값과 같은지 개발 서버에서 확인한다(콘솔에 "airbnb figures"·"airbnb blueprint" 경고가 없는지 본다). 본문에만 있는 숫자는 `airbnb-nyc.ts`의 `BODY` 상수와 청사진 탭 파일에 본문 그대로 적혀 있어 본문을 고치면 같이 고친다.
 - 배경은 다크 토큰 + 표지 hue의 옅은 radial gradient 하나. 진입 페이드는 hero 텍스트만(표지는 전환 대상), reduced-motion에서는 없음.
+
+## 상세 페이지 디자인 규칙 (모든 프로젝트) (Detail page design rules, all projects)
+새 분석 프로젝트의 종이·청사진을 만들거나 기존 것을 고칠 때 항상 따른다. 위 "상세 페이지" 절의 프로젝트별 설명은 지금 상태의 기록이고, 앞으로의 작업 기준은 이 절이다.
+- 덮기: 본문의 모든 사실은 결과 종이 + 청사진 탭이 합쳐서 덮는다. 글로만 쓰지 않고 그림·장치로 보여 준다.
+- 크기: 쪽/탭마다 큰 것 하나(높이의 약 1/3 이상), 중간 2~3개, 나머지는 작은 조각글. 같은 크기 타일 나열 금지, 큰 것과 같은 내용을 옆 글이 반복하지 않음, 쪽 채움 고르게. 강조는 글자 크기를 키워서가 아니라 움직임·조작·도형으로 한다.
+- 글자 크기 단계: 주인공은 한 탭·한 쪽에 하나, 크기는 1단계(첫 화면)와 2단계(그 밖) 값으로 고정하고, 더 세게 보이게 하려면 크기가 아니라 움직임·조작·도형을 쓴다.
+  - 청사진(좌표 1000 × 707): 1단계 = 첫 탭 RESULT의 주인공 하나(지금 값을 줄이지 않는다: netflix 200·ko 128, airbnb-nyc 184, nyc-taxi-trips 70), 2단계 = 나머지 탭의 주인공 숫자·4단어 이하 짧은 구 104(96~112), 4단어를 넘는 큰 문장 40(36~42), 중간 숫자 38(34~44).
+  - 종이: 주인공 5.5em(5.0~6.0em). 폭에 맞춰 줄어드는 글(nyc-taxi-trips 01장)은 허용 범위 안에서 폭이 허락하는 만큼.
+  - 키우면 옆 글·도형과 겹치거나 프레임·종이를 넘는 글은 그 글만 맞는 크기까지 줄인다(예: netflix "30 rows PASS" 84, nyc-taxi-trips "7 of 8"의 ko 88). 종이 쪽 수가 바뀌면 그 프로젝트 종이는 되돌린다.
+- 글 예산: 종이 쪽은 그림 밖 본문 40단어 이하, 청사진 탭은 80단어 이하, 문장은 12단어 이하. 줄인 사실은 칩·라벨·눌러서 나오는 한 줄에 남긴다.
+- 움직임·인터랙션: 엔진이 지원하는 범위에서 최대한 쓴다. 장식용 움직임 금지.
+  - 지원: 종이 press/toggle/drag와 조작 시 다시 그리기, 청사진 `k.line`·`k.arrow`의 draw 애니메이션(막대 차오름·칸 채움은 굵은 선 draw), 청사진 순서 지연과 숫자 올라감. 점선에는 draw 금지(점선이 실선이 된다).
+  - 순서 지연: draw 자리에 `true` 대신 단계 번호를 준다(`k.arrow(a, b, st, 11, 2)`, `k.line(pts, st, 3)`). 단계마다 0.16초씩 늦게 시작한다(`detail.css` `--bp-step`, `--bp-stagger`). 번호를 주지 않으면 예전과 같다.
+  - 숫자 올라감: 글 옵션에 `count`를 준다(`k.text(x, y, '84.2%', { size, count: true })`, 늦게 시작하려면 `count: 2`). 숫자 토큰만 0에서 목표값까지 올라가고(쉼표·소수 자릿수·부호·단위는 그대로) 끝나면 목표 문자열로 돌아온다. 지연 동안은 투명해서 목표값이 먼저 비치지 않는다. 큰 순수 숫자에만, 왼쪽 맞춤 글에 쓴다(오른쪽·가운데 맞춤은 올라가는 동안 왼쪽으로 붙는다. 한 글 안의 숫자는 모두 함께 올라간다). 구현은 `blueprintKit.ts` `countUp`과 `.bp-count`.
+  - 두 기능 모두 읽기 화면 SVG에만 있고, reduced-motion·책상 위 질감·`bpArt`에서는 처음부터 최종 상태다. SVG는 `aria-hidden`이라 올라가는 중간 숫자는 스크린리더에 읽히지 않는다.
+  - 엔진 수정 없이는 불가능: 종이 진입 애니메이션·값 보간, 청사진 탭 안 토글, draw가 아닌 도형(채운 사각형)의 순서 지연. 불가능한 것은 시도하지 말고 보고만 한다.
+- 접근성: prefers-reduced-motion이면 최종 상태 즉시 표시, 정지 상태에서도 완성, 키보드·스크린리더 경로 유지.
+- 출처: 숫자·문장은 본문 md 또는 집계 CSV에서만. 본문에 없는 문장은 넣지 않는다. 식별 데이터(ID, 제목 단위 등) 금지. 라벨은 명사형.
+- 범위: 엔진 파일(`paperText.ts`, `scene3d.ts`, `blueprint.ts`, `blueprintKit.ts`, `detail.css`)과 다른 프로젝트 파일은 건드리지 않는다. 엔진 파일 수정은 계획이 명시적으로 허용할 때만 한다.
+- 구현 후 게이트: build, tsc, DEV assert, `bpArt` 경고 0, 쪽 채움·단어 수 보고, 본문 사실 대조표로 누락 확인, 기존 프로젝트 변동 없음.
+- 새 프로젝트 파일: `paperFigures/<slug>.ts`, `blueprints/<slug>/*.ts`, `src/data/<slug>/*.csv`, 등록은 `paperFigures/index.ts`와 `blueprints/index.ts`.
 
 ## 모바일·세로 화면 점검 (2026-11-17, 390×844 / 768×1024 / 1280×720)
 - 가로 스크롤 없음, S0~S5 제목·본문이 뷰포트 밖으로 넘치지 않음, 터치에서 S0 자동 스윕 보임.
@@ -112,9 +142,10 @@
 - 옛 사이트 파일(루트 `index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `assets/**`, `resume-source/**`)은 Astro 빌드에 들어가지 않아 더 이상 서비스되지 않지만 레포에 그대로 남아 있다. 수정 금지 규칙은 유지한다.
 
 ## 남은 일 (TODO)
-- 프로젝트 상세 본문: netflix와 nyc-taxi-trips은 en·ko 모두 채워졌다. airbnb-nyc와 online-retail은 본문이 `TODO: 내 확인 필요`이고 제목이 "(working title)"이다(종이 그림과 청사진도 없다). 챕터 제목(h2)은 en 영어, ko 한국어.
+- 프로젝트 상세 본문: netflix, nyc-taxi-trips, airbnb-nyc는 en·ko 모두 채워졌다(종이 그림과 청사진도 있다). online-retail은 본문이 `TODO: 내 확인 필요`이고 제목이 "(working title)"이다(종이 그림과 청사진도 없다). 챕터 제목(h2)은 en 영어, ko 한국어.
 - 프로젝트 summary는 네 프로젝트 모두 frontmatter에 있다(상세 페이지 description이 나온다). 해결됨.
-- 종이 그림·청사진·폴더 카드의 새 문구(그림 안 라벨, nyc 종이 전용 짧은 글, 청사진에 새로 붙인 라벨, 카드 이름, i18n 조작 안내)는 내 확인 전이다.
+- 종이 그림·청사진·폴더 카드의 새 문구(그림 안 라벨, nyc·airbnb-nyc 종이 전용 짧은 글, 청사진에 새로 붙인 라벨, 카드 이름, i18n 조작 안내)는 내 확인 전이다.
+- airbnb-nyc 종이 그림의 조작은 디버그 경로로만 확인했다(실제 포인터 끌기·누르기·키보드·스크린리더는 확인 전).
 - 숫자 점검 스크립트(종이·청사진의 숫자 ↔ 본문·CSV)와 청사진 그림 검사 스크립트(겹침, 여백 등)를 레포에 넣을지 미정.
 - 연락처 링크(사이트에 아직 없음).
 - 이력서 링크: 옛 `/assets/resume.pdf` 주소는 지금 배포에서 404.
@@ -126,3 +157,6 @@
 - 2026-11-30: 프로젝트 색을 바꿨다. netflix `#E50914`, nyc `#F7B731`(표지 마크, 종이 그림 강조색, 청사진 강조색).
 - 2026-12-01: 프로젝트 이름과 슬러그를 바꿨다. nyc-congestion-pricing → nyc-taxi-trips("NYC Taxi Trips" / "뉴욕 택시 트립"). 폴더·파일 이름, 표의 키, 카드 이름, 본문 제목이 함께 바뀌었고 옛 주소의 이동 안내는 없다.
 - 2026-12-01: nyc-taxi-trips 카드의 마크를 뉴욕시 택시 로고 이미지(`public/cover/nyc-taxi-logo.png`)로 바꿨다. 코드로 그린 택시 마크는 폴백으로 남겼다.
+- 2026-12-01: airbnb-nyc의 본문, 데이터(CSV 7개), 종이(짧은 글 + 큰 그림 다섯), 청사진 8탭(TOOLS 탭, 강조색 `#FF385C`)을 적고, 07장 차트 틀의 TODO 캡션을 없앤 것을 반영했다. "상세 페이지 디자인 규칙 (모든 프로젝트)" 절을 새로 넣었다.
+- 2026-12-01: 청사진 엔진에 순서 지연(draw 단계 번호)과 숫자 올라감(`count`)을 옵트인으로 넣고 세 프로젝트 청사진에 적용했다. airbnb-nyc의 남은 본문 사실을 종이와 청사진에 보충하고, 디자인 규칙에 "강조는 글자 크기가 아니라 움직임·조작·도형으로"와 엔진 파일 수정 조건을 더했다.
+- 2026-12-01: 세 프로젝트의 청사진·종이 주인공 글자 크기를 두 단계(첫 화면 / 그 밖)로 맞추고 디자인 규칙에 "글자 크기 단계"를 더했다.
