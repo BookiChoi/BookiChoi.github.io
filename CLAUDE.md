@@ -96,12 +96,13 @@
   - 탭 수: 프로젝트당 8개까지 쓴다(탭 수를 제한하는 규칙은 없다). netflix와 nyc는 RESULT · DECISION · DATA · METHOD · CHECKS · AGENTS · CHANGES · LIMITS 8탭이다. airbnb-nyc는 AGENTS 자리에 TOOLS를 둔 8탭이다(RESULT · DECISION · DATA · METHOD · CHECKS · TOOLS · CHANGES · LIMITS. 본문 09장이 에이전트가 아니라 도구 이야기라서). 탭 이름과 수는 프로젝트의 `tabs` 배열이 정한다.
   - 탭이 7개 이상일 때: 시트 위 탭 띠는 탭 폭이 150 미만이면 번호를 그리지 않는다(`blueprint.ts` `tabStrip`, 번호는 읽기 화면 탭 바에 있다). 모바일(세로 화면) 읽기 화면의 탭 바는 4개씩 두 줄로 접히고(`scene3d.ts`가 `bp-tabs-wrap`을 붙인다, `detail.css`), 처음 한 번 뜨는 안내 알약은 그만큼 위로 올라간다. 6개 이하는 한 줄 그대로다.
   - 그림 규칙: 글자 최소 16.2(시트 폭 1000 기준, `MIN_TEXT`), 이름표 폭 ≤ 시트 폭 10%, 탭마다 주인공 하나를 크게 두고 나머지는 작게, 확대경·모달·펼치는 장치 없음. 숫자와 문장은 en.md·ko.md 본문과 `src/data/<slug>/*.csv`에 있는 것만 쓴다(새 사실·계산해서 만든 숫자를 넣지 않는다). AI가 한 일(실행, 집계, 검증, 비판)은 "I"로 쓰지 않고, 사용자가 한 일(정함, 고름, 승인)만 "I"로 쓴다.
-  - 색: 청사진 잉크 변수(`detail.css` `--bp-*`)만 쓴다. 예외 하나로 프로젝트별 선택 강조색(`BpProject.accent`)이 있다. 값을 주면 시트 탭 띠의 고른 탭 선과 오른쪽 아래 이름표 테두리만 그 색으로 그린다(도형의 직접 색 `c`, 탭 내용과 글자는 잉크 그대로). netflix는 `#E50914`, nyc는 `#F7B731`, airbnb-nyc는 `#FF385C`, 그 밖의 프로젝트는 값이 없어 잉크만 쓴다.
+  - 색: 청사진 잉크 변수(`detail.css` `--bp-*`)만 쓴다. 예외 하나로 프로젝트별 선택 강조색(`BpProject.accent`)이 있다. 값을 주면 시트 탭 띠의 고른 탭 선과 오른쪽 아래 이름표 테두리만 그 색으로 그린다(도형의 직접 색 `c`, 탭 내용과 글자는 잉크 그대로). netflix는 `#E50914`, nyc는 `#F7B731`, airbnb-nyc는 `#FF385C`, online-retail은 `#E8BE72`, 그 밖의 프로젝트는 값이 없어 잉크만 쓴다.
   - 검사: `?debug`에서 `__desk3d.bpArt(i)`가 탭 i의 경고(작은 글자, 탭 이름 폭, 이름표 크기·침범)와 글 상자·카드 테두리를 준다. 글 겹침, 시트 밖, 카드 안쪽 여백, 글과 선의 겹침, 오른쪽 여백을 세는 스크립트는 레포에 없다(아래 TODO).
   - 움직임: 세 프로젝트(netflix, nyc-taxi-trips, airbnb-nyc) 모두 화살표·선·막대는 단계 번호로 차례로 그려지고 큰 순수 숫자는 올라간다(아래 "상세 페이지 디자인 규칙"의 순서 지연·숫자 올라감). netflix와 nyc는 글·좌표·배치를 바꾸지 않고 표시만 더했다. airbnb-nyc는 탭마다 큰 숫자가 먼저 올라가고 막대·화살표·타임라인·칸이 그 뒤를 잇는다.
 - 데이터와 숫자 확인: `src/data/netflix/`에 분석 결과의 집계 CSV 5개(`shares_c1`, `shares_c2`, `check_matrix`, `shift_bars`, `perm_null_c1`. 제목·ID 열 없음)가 있고 `blueprints/netflix/data.ts`와 `paperFigures/netflix.ts`가 `?raw`로 읽는다. 두 파일의 `console.assert`가 CSV 계산값이 본문의 반올림 값과 같은지 개발 서버에서 확인한다(실행: `npm run dev`로 Netflix 상세 페이지를 열고 콘솔에 "netflix data"·"netflix figures" 경고가 없는지 본다). 본문에만 있는 숫자는 `netflix.ts`의 `BODY` 상수에 있어 본문을 고치면 같이 고친다. 종이·청사진의 모든 숫자를 본문·CSV와 대조하는 점검 스크립트는 레포에 없다(TODO: 레포에 넣을지 미정).
 - 뉴욕 택시 트립(nyc-taxi-trips)의 데이터: `src/data/nyc-taxi-trips/`에 집계 CSV 7개(`q1_cumulative_share`, `q1_concentration`, `q2_airport_top5_vs_overall`, `q3_monthly_decision_primary`, `q3_pooled_regression`, `q4_share_results`, `q4_monthly_share`. 분석 결과에서 그대로 복사, 운행 한 건 단위 행 없음)가 있고 `paperFigures/nyc-taxi-trips.ts`와 `blueprints/nyc-taxi-trips/data.ts`가 `?raw`로 읽는다. 두 파일의 `console.assert`가 CSV 계산값이 본문의 반올림 값과 같은지 개발 서버에서 확인한다(콘솔에 "nyc figures"·"nyc blueprint" 경고가 없는지 본다).
 - Airbnb NYC(airbnb-nyc)의 데이터: `src/data/airbnb-nyc/`에 집계 CSV 7개(`q1_segment_revenue`, `q1_superhost_effect`, `q2_borough_review_trend`, `q2_growth_rates`, `q3_license_risk_distribution`, `q3_unlicensed_by_borough`, `q4_host_cumulative_share`. 분석 결과에서 그대로 복사, 호스트·매물 ID와 제목 열 없음. `q4_host_cumulative_share`는 순위와 누적 비중뿐이다)가 있고 `paperFigures/airbnb-nyc.ts`와 `blueprints/airbnb-nyc/data.ts`가 `?raw`로 읽는다(청사진은 그중 넷을 읽는다). 두 파일의 `console.assert`가 CSV 계산값이 본문의 반올림 값과 같은지 개발 서버에서 확인한다(콘솔에 "airbnb figures"·"airbnb blueprint" 경고가 없는지 본다). 본문에만 있는 숫자는 `airbnb-nyc.ts`의 `BODY` 상수와 청사진 탭 파일에 본문 그대로 적혀 있어 본문을 고치면 같이 고친다.
+- Online Retail(online-retail): 데이터는 `src/data/online-retail/`의 집계 CSV 5개(`q1_top_countries`, `q2_monthly_revenue`, `q3_product_segments`, `q4_order_value_thresholds`, `q5_group_seasonality`. 사용자가 확인한 집계값이고 영국 매출액 칸은 본문에 £8.7M으로만 있어 비워 둠)다. 분석 레포의 상품 이름이 든 파일과 고객 번호가 든 파일은 가져오지 않는다. `paperFigures/online-retail.ts`와 `blueprints/online-retail/data.ts`가 `?raw`로 읽고 `console.assert`로 본문 반올림 값과 맞춘다(콘솔에 "online-retail figures"·"online-retail blueprint" 경고가 없는지 본다). 본문에만 있는 숫자는 `online-retail.ts`의 `BODY` 상수와 탭 파일에 본문 그대로 적는다. 강조색은 표지 마크 색 `#E8BE72`(크림 종이 위 대비가 낮아 종이에서는 도형에만 쓰고 글자에는 쓰지 않는다). 종이는 짧은 글(`retailCopy`, 01·07·08장) + 그림 일곱(01 `hero` 칩 다섯, 07 `where` 나라 고르기, `when` 2011-12(9일치) 토글, `what` 상위 20% / 80%까지 고르기, `much` 주문 금액 기준선 끌기(£500·£1,000·£5,000·£10,000에만 선다), `who` VIP / 나머지 고르기, 08 `causes` 한계 칩 열둘과 상품 구간 점 넷)이고 1440 폭 8쪽, 390 폭 9쪽이다. 청사진은 8탭(TOOLS 탭, 이름표 `RETAIL`: "ONLINE RETAIL"은 이름표 폭 상한을 넘는다)이고 `kit.ts`는 airbnb-nyc의 도우미를 그대로 다시 내보낸다. 본문 원칙: 11월 급등, VIP의 11월 피크, 큰 주문이 도매로 보인다는 설명은 검정하지 않았으므로 그림·탭에서도 원인이나 사실처럼 쓰지 않는다.
 - 배경은 다크 토큰 + 표지 hue의 옅은 radial gradient 하나. 진입 페이드는 hero 텍스트만(표지는 전환 대상), reduced-motion에서는 없음.
 
 ## 상세 페이지 디자인 규칙 (모든 프로젝트) (Detail page design rules, all projects)
@@ -142,10 +143,10 @@
 - 옛 사이트 파일(루트 `index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `assets/**`, `resume-source/**`)은 Astro 빌드에 들어가지 않아 더 이상 서비스되지 않지만 레포에 그대로 남아 있다. 수정 금지 규칙은 유지한다.
 
 ## 남은 일 (TODO)
-- 프로젝트 상세 본문: netflix, nyc-taxi-trips, airbnb-nyc는 en·ko 모두 채워졌다(종이 그림과 청사진도 있다). online-retail은 본문이 `TODO: 내 확인 필요`이고 제목이 "(working title)"이다(종이 그림과 청사진도 없다). 챕터 제목(h2)은 en 영어, ko 한국어.
+- 프로젝트 상세 본문: 네 프로젝트(netflix, nyc-taxi-trips, airbnb-nyc, online-retail) 모두 en·ko가 채워졌다(종이 그림과 청사진도 있다). 챕터 제목(h2)은 en 영어, ko 한국어.
 - 프로젝트 summary는 네 프로젝트 모두 frontmatter에 있다(상세 페이지 description이 나온다). 해결됨.
 - 종이 그림·청사진·폴더 카드의 새 문구(그림 안 라벨, nyc·airbnb-nyc 종이 전용 짧은 글, 청사진에 새로 붙인 라벨, 카드 이름, i18n 조작 안내)는 내 확인 전이다.
-- airbnb-nyc 종이 그림의 조작은 디버그 경로로만 확인했다(실제 포인터 끌기·누르기·키보드·스크린리더는 확인 전).
+- airbnb-nyc와 online-retail 종이 그림의 조작은 디버그 경로로만 확인했다(실제 포인터 끌기·누르기·키보드·스크린리더는 확인 전).
 - 숫자 점검 스크립트(종이·청사진의 숫자 ↔ 본문·CSV)와 청사진 그림 검사 스크립트(겹침, 여백 등)를 레포에 넣을지 미정.
 - 연락처 링크(사이트에 아직 없음).
 - 이력서 링크: 옛 `/assets/resume.pdf` 주소는 지금 배포에서 404.
@@ -160,3 +161,4 @@
 - 2026-12-01: airbnb-nyc의 본문, 데이터(CSV 7개), 종이(짧은 글 + 큰 그림 다섯), 청사진 8탭(TOOLS 탭, 강조색 `#FF385C`)을 적고, 07장 차트 틀의 TODO 캡션을 없앤 것을 반영했다. "상세 페이지 디자인 규칙 (모든 프로젝트)" 절을 새로 넣었다.
 - 2026-12-01: 청사진 엔진에 순서 지연(draw 단계 번호)과 숫자 올라감(`count`)을 옵트인으로 넣고 세 프로젝트 청사진에 적용했다. airbnb-nyc의 남은 본문 사실을 종이와 청사진에 보충하고, 디자인 규칙에 "강조는 글자 크기가 아니라 움직임·조작·도형으로"와 엔진 파일 수정 조건을 더했다.
 - 2026-12-01: 세 프로젝트의 청사진·종이 주인공 글자 크기를 두 단계(첫 화면 / 그 밖)로 맞추고 디자인 규칙에 "글자 크기 단계"를 더했다.
+- 2026-12-02: online-retail의 본문, 데이터(CSV 5개), 종이(짧은 글 + 그림 일곱), 청사진 8탭(강조색 `#E8BE72`)을 적었다.
