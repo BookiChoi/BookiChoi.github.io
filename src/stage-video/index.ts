@@ -11,6 +11,8 @@ const T_SMOOTH = 10; // 영상 시간이 목표 시간을 따라가는 세기(1/
 const FRAME = 1 / 24; // 목표와 이보다 덜 차이 나면 seek하지 않는다
 const PPS = 500; // 영상 1초당 스크롤 px(정지점 사이 거리 = Δt × PPS)
 const IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
+/** 세로 화면이면 모바일 영상(세로 1080×1920)과 앵커, 아니면 데스크톱 영상. 로드 때 한 번만 고르고 회전·리사이즈로 다시 고르지 않는다(같으면 가로) */
+const PORTRAIT = innerHeight > innerWidth;
 
 /**
  * 기본 홈: 영상 가이드 여정(?classic이면 Stage.astro가 이 모듈 대신 점 구름 홈을 연다). 섹션 사이에 투명 런웨이를 넣어
@@ -23,11 +25,11 @@ export function initVideo(fallback: () => void): void {
   const root = document.documentElement;
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
   const mobile = isMobile(); // 3D 책 Opts.mobile(index.ts의 mobile || touch)과 같은 기준
-  const cfg = timeline.desktop; // 모바일 앵커(timeline.mobile)는 모바일 영상이 생기면 쓴다
+  const cfg = PORTRAIT ? timeline.mobile : timeline.desktop;
   const anchors: Anchor[] = cfg.anchors; // 앵커마다 점 하나 = 가이드 정지점 하나
   const sections = IDS.map((id) => document.getElementById(id));
-  // 모바일 영상은 아직 없다: 요청(404)과 대기 없이 바로 점 구름 홈
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || saveData || mobile) return fallback();
+  // 기기 종류와 상관없이 영상이 기본: 동작 줄이기·데이터 절약일 때만 요청 없이 바로 점 구름 홈
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || saveData) return fallback();
   if (!sections.every((s): s is HTMLElement => !!s) || !layout(anchors, sections.map(() => 1), 1, PPS)) return fallback();
   if (DEBUG) checkTimeline(timeline.desktop.anchors);
 
