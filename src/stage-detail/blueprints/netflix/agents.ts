@@ -10,7 +10,7 @@ export const agents: BpTab = {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     // ---- 주인공: 두 번 멈춤 ----
     k.label(52, 118, L('THE GATES', '승인 지점(게이트)'));
-    k.text(52, 156, L('The pipeline stopped until I acted.', '파이프라인은 제가 움직일 때까지 멈췄습니다.'), { size: L(27, 25), w: 700, maxW: 580 });
+    k.text(52, 156, L('The pipeline stopped until I acted.', '파이프라인은 제가 움직일 때까지 멈췄습니다.'), { size: L(30, 25), w: 700, maxW: 580 });
     const by = 212;
     const bh = 70;
     const blocks: [number, number][] = [[52, 150], [262, 150], [472, 132]];
@@ -63,7 +63,7 @@ export const agents: BpTab = {
 
     const cx = 352;
     k.label(cx, gy, L('WHAT THE PROCESS CAUGHT', '과정이 잡은 것'));
-    k.text(cx, gy + 52, '2', { size: 50, font: 'mono', w: 700 });
+    k.text(cx, gy + 52, '2', { size: 44, font: 'mono', w: 700 });
     k.text(cx + 42, gy + 26, L('claims the cited pages did not support (one link returned 404)', '인용된 페이지가 뒷받침하지 않는 주장 2건(링크 하나는 404)'), { size: 16.2, maxW: 230, lh: 20 });
     chip(k, cx, gy + 96, L('both were marked “do not use”', '둘 다 “사용 금지”로 표시'));
     k.text(cx, gy + 132, L('The analyst stopped twice, as the plan required.', 'analyst는 계획대로 두 번 멈췄습니다.'), { size: 16.2, ink: 'ink2', maxW: 270, lh: 20 });

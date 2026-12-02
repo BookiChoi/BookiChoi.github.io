@@ -9,7 +9,7 @@ export const decision: BpTab = {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     // ---- 주인공: 질문 ----
     k.label(52, 118, L('THE DECISION', '결정'));
-    let y = k.text(52, 158, L('Should the second-half genre mix differ from the first half?', '하반기 장르 비중을 상반기와 다르게 볼까?'), { size: 28, w: 700, maxW: 540, lh: 34 }).y;
+    let y = k.text(52, 158, L('Should the second-half genre mix differ from the first half?', '하반기 장르 비중을 상반기와 다르게 볼까?'), { size: 34, w: 700, maxW: 540, lh: 40 }).y;
     y = k.text(52, y + 2, L('Content planning and release leads, July to December plan', '콘텐츠 기획·편성 담당, 하반기(7~12월) 공개·라이선스 계획'), { size: 17, ink: 'ink2', maxW: 540, lh: 21 }).y;
 
     // ---- 분기도 ----

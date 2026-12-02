@@ -11,7 +11,7 @@ export const checks: BpTab = {
     k.label(52, 118, L('HOW IT WAS CHECKED', '어떻게 검증했나'));
     // ---- 주인공: 30행 모두 PASS ----
     for (let i = 0; i < 30; i++) k.rect(52 + (i % 10) * 26, 138 + Math.floor(i / 10) * 26, 21, 21, undefined, { ink: 'ink', a: 0.6 });
-    k.text(340, 178, L('30 rows PASS', '30행 PASS'), { size: 48, w: 700, count: true });
+    k.text(340, 178, L('30 rows PASS', '30행 PASS'), { size: 84, w: 700, count: true });
     k.text(340, 210, L('0 FAIL · overall PASS', 'FAIL 0 · 종합 PASS'), { size: 22, w: 600 });
     let y = k.text(340, 240, L('An AI validator recomputed the numbers with its own code.', 'AI validator가 자기 코드로 숫자를 다시 계산했습니다.'), { size: 16.2, ink: 'ink2', maxW: 600, lh: 21 }).y;
     y = item(k, 340, y + 4, '', L('It reused the analyst’s cleaning, title-key and matching code, so only the steps after the hours table are independent.', 'analyst의 정제·키·매칭 코드를 재사용해서, 시청시간 표 이후 단계만 독립적입니다.'), 600) + 4;
@@ -50,7 +50,7 @@ export const checks: BpTab = {
     k.label(sx, my, L('STATISTICS', '통계'), { ink: 'ink' });
     y = k.text(sx, my + 28, L('Bootstrap intervals that resample titles, not years.', '연도가 아니라 타이틀을 다시 뽑는 bootstrap 구간.'), { size: 16.2, ink: 'ink2', maxW: 224, lh: 20 }).y;
     k.label(sx, y + 20, L('RE-MATCH', '재매칭'), { ink: 'ink' });
-    k.text(sx, y + 54, L('351 of 358', '358건 중 351건'), { size: 26, w: 700 });
+    k.text(sx, y + 54, L('351 of 358', '358건 중 351건'), { size: L(34, 30), w: 700 });
     const rw = 220;
     const ra = (rw * 351) / 358;
     k.rect(sx, y + 66, ra - 2, 10, undefined, { ink: 'ink', a: 0.6 });

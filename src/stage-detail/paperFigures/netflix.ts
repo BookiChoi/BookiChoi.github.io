@@ -97,10 +97,10 @@ const no: PaperFigure = {
   chapter: '01',
   at: 0,
   withNext: true,
-  height: (_w, em) => 5.3 * em,
+  height: (_w, em) => 6.3 * em,
   draw({ k, x, y, em, lang }) {
-    k.text(x - 0.05 * em, y + 3.5 * em, T.no[lang], { size: (lang === 'ko' ? 3.6 : 4.4) * em, font: 'body', w: 700 });
-    k.text(x, y + 5.0 * em, T.noSub[lang], { size: 0.95 * em, font: 'mono', w: 700 });
+    k.text(x - 0.05 * em, y + 4.5 * em, T.no[lang], { size: 5.5 * em, font: 'body', w: 700 }); // 종이 주인공 단계 5.5em
+    k.text(x, y + 6.0 * em, T.noSub[lang], { size: 0.95 * em, font: 'mono', w: 700 });
     return [];
   },
   alt: (_s, lang) => `${T.no[lang]}. ${T.noSub[lang]}.`,
