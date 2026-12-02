@@ -1,6 +1,7 @@
 // 프로젝트별 청사진(손으로 그린 탭 그림, 자동 배치 없음). 프로젝트를 추가하면 blueprints/<slug>/를 만들고 아래 표에 넣는다.
 // 표에 없는 프로젝트는 표제란만 있는 기본 청사진(blueprint.ts). 좌표는 SVG 단위(폭 1000, 높이 707, 안쪽 테두리 28)
 import type { Kit } from '../blueprintKit';
+import { airbnb } from './airbnb-nyc';
 import { netflix } from './netflix';
 import { nyc } from './nyc-taxi-trips';
 
@@ -14,4 +15,4 @@ export interface BpProject {
   accent?: string;
 }
 
-export const BLUEPRINTS: Record<string, BpProject> = { netflix, 'nyc-taxi-trips': nyc };
+export const BLUEPRINTS: Record<string, BpProject> = { netflix, 'nyc-taxi-trips': nyc, 'airbnb-nyc': airbnb };
