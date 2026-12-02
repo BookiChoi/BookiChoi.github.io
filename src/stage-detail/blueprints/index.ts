@@ -4,6 +4,7 @@ import type { Kit } from '../blueprintKit';
 import { airbnb } from './airbnb-nyc';
 import { netflix } from './netflix';
 import { nyc } from './nyc-taxi-trips';
+import { retail } from './online-retail';
 
 /** 탭 하나: 이름(en·ko)과 그리기(탭 띠 아래, 오른쪽 아래 이름표를 피해서) */
 export interface BpTab { label: { en: string; ko: string }; draw(k: Kit): void }
@@ -15,4 +16,4 @@ export interface BpProject {
   accent?: string;
 }
 
-export const BLUEPRINTS: Record<string, BpProject> = { netflix, 'nyc-taxi-trips': nyc, 'airbnb-nyc': airbnb };
+export const BLUEPRINTS: Record<string, BpProject> = { netflix, 'nyc-taxi-trips': nyc, 'airbnb-nyc': airbnb, 'online-retail': retail };
