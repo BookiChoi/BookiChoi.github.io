@@ -223,7 +223,7 @@ const hero: PaperFigure = {
 
 /** 07장 첫 쪽: 큰 "84.2%" + 상위 4개 구분의 매출 비중 막대(하나 선택) + 고른 구분의 슈퍼호스트·일반 매물 평균 매출과 배수 */
 const segRow = (w: number, em: number) => (narrow(w, em) ? 3.4 : 3.2) * em; // 좁은 종이는 누르는 줄을 44px로
-const segTop = (w: number, em: number) => (narrow(w, em) ? 0.15 * w + 1.4 * em : 0.27 * w + 3.0 * em);
+const segTop = (w: number, em: number) => (narrow(w, em) ? 0.15 * w + 1.4 * em : 0.27 * w + 3.8 * em);
 const segPanel = (w: number, em: number) => (narrow(w, em) ? 4.2 : 5.2) * em;
 const asSeg = (v: unknown) => Math.max(0, Math.min(TOP.length - 1, Math.round(Number(v ?? 0)) || 0));
 const segments: PaperFigure = {
@@ -241,7 +241,7 @@ const segments: PaperFigure = {
     const bw = k.text(x - 0.01 * w, by, `${p1(TOP[3].cum)}%`, { size, font: 'mono', w: 700 }).w;
     k.rect(x, by + 0.4 * em, bw - 0.02 * w, 0.3 * em, undefined, { ink: 'ink', c: MARK });
     if (n) cap(k, x + bw + 0.5 * em, by - size * 0.62, `${T.segLabel[lang]} · ${T.segBase[lang]}`, em, { ink: 'ink', w: 700, maxW: w - bw - 0.5 * em });
-    else { const lw = cap(k, x, by + 1.7 * em, T.segLabel[lang], em, { ink: 'ink', w: 700 }).w; cap(k, x + lw + 0.8 * em, by + 1.7 * em, T.segBase[lang], em); tag(k, x + w - 5.2 * em, y + 0.9 * em, T.choose[lang], em); }
+    else { cap(k, x, by + 1.7 * em, T.segLabel[lang], em, { ink: 'ink', w: 700 }); cap(k, x, by + 2.6 * em, T.segBase[lang], em, { maxW: w }); /* 두 줄 라벨: 옆에 두면 종이 오른쪽으로 넘친다 */ tag(k, x + w - 5.2 * em, y + 0.9 * em, T.choose[lang], em); }
     const rh = segRow(w, em);
     const y0 = y + segTop(w, em);
     const max = Math.max(...TOP.map((s) => s.share));
