@@ -61,8 +61,8 @@ export const method: BpTab = {
     const int = k.text(bx + 12, iy + 22, L('Intended reading: yellow taxis pass 12 of 12 months and HVFHV 11 of 12. I chose it after seeing both results.', '의도한 해석: 옐로캡 12개월, HVFHV 11개월이 통과합니다. 두 결과를 본 뒤에 제가 골랐습니다.'), { size: 16.2, w: 700, maxW: 552, lh: 20 });
     const lh2 = int.lines * 20 + 14;
     k.rect(bx, iy, 576, lh2, { ink: 'ink', w: 2 }, { ink: 'ink', a: 0.06 });
-    k.arrow([312, ry + rh / 2], [bx - 6, ry + lh1 / 2], { ink: 'line', w: 1.4 }, 8, true);
-    k.arrow([312, ry + rh / 2], [bx - 6, iy + lh2 / 2], { ink: 'ink', w: 1.8 }, 9, true);
+    k.arrow([312, ry + rh / 2], [bx - 6, ry + lh1 / 2], { ink: 'line', w: 1.4 }, 8, 1);
+    k.arrow([312, ry + rh / 2], [bx - 6, iy + lh2 / 2], { ink: 'ink', w: 1.8 }, 9, 2);
     k.text(52, Math.max(ry + rh, iy + lh2) + 22, L('The main result, by pickup date, does not depend on this choice.', '주 결과(픽업한 날짜 기준)는 이 선택과 무관합니다.'), { size: 16.2, maxW: 780 });
   },
 };

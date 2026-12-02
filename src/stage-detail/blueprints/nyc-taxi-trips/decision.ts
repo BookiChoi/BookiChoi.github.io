@@ -40,7 +40,7 @@ export const decision: BpTab = {
       k.text(52, y, String(i + 1), { size: 20, font: 'mono', w: 700 });
       const a = k.text(84, y, q, { size: 16.2, ink: 'ink2', maxW: 410, lh: 20 });
       const mid = y - 6 + ((a.lines - 1) * 20) / 2;
-      k.arrow([510, mid], [588, mid], { ink: 'ink', w: 1.8 }, 10, true);
+      k.arrow([510, mid], [588, mid], { ink: 'ink', w: 1.8 }, 10, i + 1); // 질문 → 결정이 차례로
       k.text(604, y, d, { size: 16.2, w: 700, maxW: 336, lh: 20 });
     });
     // 고쳐진 곳: 넷째 질문은 원래 대기 시간 질문이었다
