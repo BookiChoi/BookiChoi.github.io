@@ -13,8 +13,8 @@ export const decision: BpTab = {
       [['Q1 Where', 'country revenue'], ['Q2 When', 'monthly trend'], ['Q3 What', 'top products'], ['Q4 How much', 'order values'], ['Q5 Who', 'valuable customers']],
       [['Q1 어디서', '국가별 매출'], ['Q2 언제', '월별 추이'], ['Q3 무엇이', '상위 상품'], ['Q4 얼마에', '주문 금액'], ['Q5 누가', '가치 있는 고객']],
     );
-    const cw = 172;
-    const X = (i: number) => 52 + i * (cw + 9);
+    const cw = 176;
+    const X = (i: number) => 52 + i * (cw + 4);
     qs.forEach(([a, b], i) => {
       k.rect(X(i), 262, cw, 58, { ink: 'ink', w: 1.6 });
       k.text(X(i) + 10, 286, a, { size: 17, w: 700 });
@@ -36,7 +36,7 @@ export const decision: BpTab = {
         COUNTRY.slice(0, 4).forEach((c, j) => k.text(X(i) + 10, 446 + j * 22, `${L(['Netherlands', 'Ireland', 'Germany', 'France'], ['네덜란드', '아일랜드', '독일', '프랑스'])[j]} ${f1(c.share)}%`, { size: 16.2, font: 'mono', ink: 'ink2' }));
       } else k.text(X(i) + 10, 392, L('no use stated', '쓰임 없음'), { size: 16.2, ink: 'ink2' });
     }
-    k.text(X(4) + 10, 524, L('wholesale? seasonal?', '도매? 시즌?'), { size: 16.2, ink: 'ink2' });
+    k.text(X(4) + 10, 524, L('wholesale/seasonal?', '도매? 시즌?'), { size: 16.2, ink: 'ink2' });
     k.text(X(2) + 10, 524, L('frequency first', '빈도부터 확인'), { size: 16.2, w: 700 });
     // ---- 아래 ----
     k.line([[52, 572], [948, 572]], { ink: 'line', w: 1 });

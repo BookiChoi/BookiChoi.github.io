@@ -14,8 +14,9 @@ export const tools: BpTab = {
     k.text(204, 232, L('Nov–Dec commits written with Claude · ● 7 on Dec 1', '11–12월 Claude와 함께 쓴 커밋 · ● 12월 1일 7개'), { size: 16.2, w: 700 });
     k.text(204, 254, L('analysis commits (Jul 6–Aug 3): no note', '분석 커밋(7월 6일–8월 3일): 표기 없음'), { size: 16.2, ink: 'ink2' });
     // ---- 오른쪽: 커밋 내용 ----
-    k.label(560, 150, L('WHAT THE 14 DID', '14개 커밋이 한 일'));
-    chips(k, 560, 184, L(['.gitignore · README refs', 'no logs, title/ID outputs', 'customer IDs → ranks', 'customer files local'], ['.gitignore · README 참조', '로그·제목/ID 출력 막기', '고객 ID → 순위', '고객 파일 로컬 전용']), 948);
+    // 칩 영역은 왼쪽 줄(오른쪽 끝 약 602)에서 12 이상 띄운다
+    k.label(620, 150, L('WHAT THE 14 DID', '14개 커밋이 한 일'));
+    chips(k, 620, 184, L(['.gitignore · README refs', 'no logs, title/ID outputs', 'customer IDs → ranks', 'customer files local'], ['.gitignore · README 참조', '로그·제목/ID 출력 막기', '고객 ID → 순위', '고객 파일 로컬 전용']), 948);
     // ---- 누가 무엇을(질문 고르기와 정제 규칙의 역할은 METHOD 탭에) ----
     k.line([[52, 300], [948, 300]], { ink: 'line', w: 1 });
     let y = item(k, 52, 336, L('Chat:', '채팅:'), L('GPT, Gemini, Claude, always.', 'GPT, Gemini, Claude, 항상.'), 430);

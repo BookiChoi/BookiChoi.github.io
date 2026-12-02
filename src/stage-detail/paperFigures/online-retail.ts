@@ -470,7 +470,8 @@ const much: PaperFigure = {
     k.rect(tx - 1.25, top - 0.4 * em, 2.5, base - top + 0.4 * em, undefined, { ink: 'ink' });
     k.rect(tx - 0.7 * em, top - 0.85 * em, 1.4 * em, 0.9 * em, { ink: 'ink', w: 1 }, { ink: 'ink', c: MARK });
     // 표식: 축 위 작은 삼각형 + 아래 줄로 내린 이름
-    const marks: [number, string][] = [[BODY.median, T.median[lang]], [BODY.mean, T.mean[lang]], [BODY.p99, T.p99[lang]], [BODY.maxOrder, T.max[lang]]];
+    // 줄 순서: mean이 첫 줄, median이 둘째 줄(mean 점선이 첫 줄에서 끝나 median 라벨을 지나지 않는다)
+    const marks: [number, string][] = [[BODY.mean, T.mean[lang]], [BODY.median, T.median[lang]], [BODY.p99, T.p99[lang]], [BODY.maxOrder, T.max[lang]]];
     marks.forEach(([v, s], j) => {
       const mx = X(v);
       const ly = base + (1.6 + (j === 3 ? 0 : j) * 1.0) * em; // 최대는 오른쪽 끝이라 첫 줄에
