@@ -11,7 +11,7 @@ export const data: BpTab = {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     // ---- 주인공: 최종 범위 ----
     k.label(52, 118, L('THE FINAL SCOPE', '최종 범위'));
-    k.text(48, 222, '4,398', { size: 104, font: 'mono', w: 700 });
+    k.text(48, 222, '4,398', { size: 104, font: 'mono', w: 700, count: true });
     k.text(52, 264, L('keys', '키'), { size: 22, font: L('mono', 'body'), w: 600 });
     k.text(52, 292, L('A movie and a show with the same title count separately.', '제목이 같은 영화와 시리즈는 따로 셉니다.'), { size: 16.2, ink: 'ink2', maxW: 340, lh: 20 });
     // 커버리지 띠: 0~100% 막대 위 80.4~85.6% 구간
@@ -45,8 +45,8 @@ export const data: BpTab = {
     });
     const tx = rx + sw + 44;
     const tY = 180;
-    k.arrow([rx + sw, 172], [tx - 4, tY + 22], { ink: 'ink', w: 1.6 }, 9, true);
-    k.arrow([rx + sw, 252], [tx - 4, tY + 42], { ink: 'ink', w: 1.6 }, 9, true);
+    k.arrow([rx + sw, 172], [tx - 4, tY + 22], { ink: 'ink', w: 1.6 }, 9, 1);
+    k.arrow([rx + sw, 252], [tx - 4, tY + 42], { ink: 'ink', w: 1.6 }, 9, 2);
     k.card(tx, tY, 948 - tx, 64, { ink: 'ink', w: 2.5 }, 'fixed table');
     k.text(tx + 12, tY + 26, L('8 genre groups', '장르 그룹 8개'), { size: 16.2, font: L('mono', 'body'), w: 700 });
     k.text(tx + 12, tY + 48, L('fixed table', '고정 매핑표'), { size: 16.2, ink: 'ink2' });

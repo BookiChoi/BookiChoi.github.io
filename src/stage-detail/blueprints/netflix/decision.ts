@@ -37,7 +37,7 @@ export const decision: BpTab = {
     // 노드와 두 갈래
     const ny = (a.top + a.h / 2 + b.top + b.h / 2) / 2;
     k.circle(66, ny, 8, undefined, { ink: 'ink' });
-    k.line([[66, ny], [66, a.top + a.h / 2], [bx, a.top + a.h / 2]], { ink: 'line', w: 1.5 }, true);
+    k.line([[66, ny], [66, a.top + a.h / 2], [bx, a.top + a.h / 2]], { ink: 'line', w: 1.5 }, 1); // 실제로 일어난 쪽(굵은 선) 다음에
     k.line([[66, ny], [66, b.top + b.h / 2], [bx, b.top + b.h / 2]], { ink: 'ink', w: 3 }, true);
     k.text(bx, b.top + b.h + 22, L('Either way, report the result.', '어느 쪽이든 결과를 보고합니다.'), { size: 16.2, font: L('mono', 'body'), ink: 'ink2' });
 
