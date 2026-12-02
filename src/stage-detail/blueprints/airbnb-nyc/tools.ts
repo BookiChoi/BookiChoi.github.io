@@ -22,7 +22,7 @@ export const tools: BpTab = {
     k.circle(548, ty, 9, { ink: 'ink', w: 3 }, { ink: 'bg' });
     k.text(52, ty - 26, L('November', '11월'), { size: 40, w: 700 });
     k.text(540, ty - 26, L('December', '12월'), { size: 40, w: 700 });
-    k.text(52, ty + 104, '3', { size: 96, font: 'mono', w: 700 });
+    k.text(52, ty + 104, '3', { size: 96, font: 'mono', w: 700, count: 2 });
     k.text(52, ty + 146, L('commits written together with Claude', 'Claude와 함께 쓴 커밋'), { size: 16.2, w: 700 });
     let y = ty + 40;
     for (const s of L(

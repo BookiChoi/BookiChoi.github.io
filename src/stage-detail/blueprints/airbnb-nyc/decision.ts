@@ -27,9 +27,9 @@ export const decision: BpTab = {
       const y = 142 + i * 104;
       k.text(52, y + 62, `Q${i + 1}`, { size: 64, font: 'mono', w: 700 });
       k.text(156, y + 50, q, { size: 25, w: 700, maxW: 330, lh: 30 });
-      k.arrow([500, y + 44], [584, y + 44], { ink: 'ink', w: 2.2 }, 11, true);
+      k.arrow([500, y + 44], [584, y + 44], { ink: 'ink', w: 2.2 }, 11, i + 1); // Q1 → Q4 차례로
       k.text(600, y + 34, d, { size: 16.2, ink: 'ink2', maxW: 348, lh: 21 });
-      if (i < 3) k.line([[86, y + 76], [86, y + 104 + 14]], { ink: 'ink', w: 2.2 }, true); // 네 질문은 한 줄로 이어진다
+      if (i < 3) k.line([[86, y + 76], [86, y + 104 + 14]], { ink: 'ink', w: 2.2 }, i + 1); // 네 질문은 한 줄로 이어진다
     });
     k.line([[52, 566], [948, 566]], { ink: 'line', w: 1 });
     k.text(52, 598, L('The four questions form one line.', '네 질문은 한 줄로 이어집니다.'), { size: 20, w: 700 });

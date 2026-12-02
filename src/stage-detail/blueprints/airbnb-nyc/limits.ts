@@ -16,8 +16,8 @@ export const limits: BpTab = {
     const rx = 690;
     const rw = 258;
     k.label(rx, 148, L('COVERED', '다룬 범위'));
-    k.text(rx, 196, '18.3%', { size: 44, font: 'mono', w: 700 });
-    grow(k, rx, 210, rw * 0.183, 18);
+    k.text(rx, 196, '18.3%', { size: 44, font: 'mono', w: 700, count: true });
+    grow(k, rx, 210, rw * 0.183, 18, 1, 1);
     k.rect(rx, 210, rw, 18, { ink: 'ink', w: 1.4 });
     k.text(rx, 252, L('minimum stay under 30 nights', '최소 숙박 30박 미만'), { size: 16.2, ink: 'ink2' });
     k.text(rx, 272, L('the other 82% or so: not covered', '나머지 약 82%: 말하지 않음'), { size: 16.2, ink: 'ink2' });

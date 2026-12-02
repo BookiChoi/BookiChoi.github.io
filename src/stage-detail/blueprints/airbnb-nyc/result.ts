@@ -11,11 +11,11 @@ export const result: BpTab = {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('THE ANSWER FIRST', '결론부터'));
     // ---- 주인공 ----
-    k.text(44, 296, `${f1(TOP4)}%`, { size: 184, font: 'mono', w: 700 });
+    k.text(44, 296, `${f1(TOP4)}%`, { size: 184, font: 'mono', w: 700, count: true });
     k.text(52, 334, L('of the estimated $389M · top 4 of 18 segments', '전체 추정 매출 $389M 중 · 18개 구분 가운데 상위 4개'), { size: 19, font: L('mono', 'body'), w: 600 });
     // ---- 오른쪽: 나머지 세 질문의 숫자 ----
     const rx = 650;
-    const small = (y: number, big: string, label: string) => { k.text(rx, y, big, { size: 30, font: 'mono', w: 700 }); k.text(rx, y + 24, label, { size: 16.2, ink: 'ink2', maxW: 298, lh: 20 }); };
+    const small = (y: number, big: string, label: string) => { k.text(rx, y, big, { size: 30, font: 'mono', w: 700, count: 5 }); k.text(rx, y + 24, label, { size: 16.2, ink: 'ink2', maxW: 298, lh: 20 }); };
     k.line([[rx - 22, 132], [rx - 22, 316]], { ink: 'line', w: 1 });
     small(150, `${f1(POST.Manhattan)}% · ${f1(POST.Brooklyn)}%`, L('Manhattan · Brooklyn, a year after COVID', 'Manhattan · Brooklyn, 코로나 후 연 성장률'));
     small(216, `${f1(UNL_MH)}%`, L(`of ${UNL_TOTAL} unlicensed listings, in Manhattan`, `미등록 ${UNL_TOTAL}개 중 Manhattan`));
@@ -27,7 +27,7 @@ export const result: BpTab = {
     const bh = 40;
     const X = (pct: number) => bx + (bw * pct) / 100;
     k.label(bx, by - 14, L('SHARE OF REVENUE BY SEGMENT, %', '구분별 매출 비중, %'));
-    grow(k, bx, by, X(TOP4) - bx, bh);
+    SEGS.slice(0, 4).forEach((s, i) => grow(k, X(s.cum - s.share), by, X(s.cum) - X(s.cum - s.share), bh, 1, i + 1)); // 상위 4개가 차례로 차오른다
     k.rect(bx, by, bw, bh, { ink: 'ink', w: 1.6 });
     SEGS.forEach((s, i) => {
       if (i < 3) k.line([[X(s.cum), by], [X(s.cum), by + bh]], { ink: 'bg', w: 3 });

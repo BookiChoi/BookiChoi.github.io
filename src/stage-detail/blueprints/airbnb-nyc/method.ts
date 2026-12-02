@@ -13,7 +13,7 @@ export const method: BpTab = {
     // ---- 타임라인(순서만: 간격은 날짜 수와 비례하지 않는다) ----
     const ty = 300;
     const xs = [52, 282, 512, 742];
-    k.line([[52, ty], [948, ty]], { ink: 'ink', w: 3 }, true);
+    xs.forEach((x, i) => k.line([[x, ty], [xs[i + 1] ?? 948, ty]], { ink: 'ink', w: 3 }, i + 1)); // 날짜 구간이 차례로 그려진다
     const cols: [string, string, string[]][] = L(
       [
         ['Jul 29', 'code started: already there', ['4 question topics', 'eligibility: under 30 nights', 'host revenue ranking, cumulative share']],

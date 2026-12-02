@@ -10,7 +10,7 @@ export const checks: BpTab = {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('HOW IT WAS CHECKED', '어떻게 검증했나'));
     // ---- 주인공: pytest 27개 = 10 + 7 + 6 + 4 ----
-    k.text(44, 276, '27', { size: 176, font: 'mono', w: 700 });
+    k.text(44, 276, '27', { size: 176, font: 'mono', w: 700, count: true });
     k.text(52, 312, L('pytest tests', 'pytest 테스트'), { size: 22, font: L('mono', 'body'), w: 600 });
     const groups: [number, string][] = L(
       [[10, 'analysis functions'], [7, 'loading'], [6, 'cleaning'], [4, 'cross-validation']],
@@ -20,9 +20,9 @@ export const checks: BpTab = {
     const cell = 34;
     groups.forEach(([n, name], i) => {
       const y = 142 + i * 44;
-      grow(k, gx, y, n * cell - 6, 28, 0.85);
+      grow(k, gx, y, n * cell - 6, 28, 0.85, i + 1); // 10 · 7 · 6 · 4 줄이 차례로 채워진다
       for (let c = 1; c < n; c++) k.line([[gx + c * cell - 3, y - 1], [gx + c * cell - 3, y + 29]], { ink: 'bg', w: 6 }); // 막대를 칸으로 자른다
-      k.text(gx + 10 * cell + 14, y + 21, String(n), { size: 22, font: 'mono', w: 700 });
+      k.text(gx + 10 * cell + 14, y + 21, String(n), { size: 22, font: 'mono', w: 700, count: i + 1 });
       k.text(gx + 10 * cell + 52, y + 21, name, { size: 18, ink: 'ink2' });
     });
     // ---- 아래 세 칸 ----

@@ -10,15 +10,16 @@ export const changes: BpTab = {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('WHAT CHANGED LATER', '나중에 바뀐 것'));
     // ---- 주인공: 라이선스 분류 2 → 3 ----
-    k.text(44, 284, '2', { size: 190, font: 'mono', w: 700 });
-    k.arrow([176, 222], [316, 222], { ink: 'ink', w: 6 }, 24, true);
-    k.text(336, 284, '3', { size: 190, font: 'mono', w: 700 });
+    k.text(44, 284, '2', { size: 190, font: 'mono', w: 700, count: true });
+    k.arrow([176, 222], [316, 222], { ink: 'ink', w: 6 }, 24, 1);
+    k.text(336, 284, '3', { size: 190, font: 'mono', w: 700, count: 2 });
     k.label(500, 168, L('LICENSE CLASSIFICATION', '라이선스 분류'), { ink: 'ink' });
     k.text(500, 204, L('with or without a license number', '등록 번호가 있는지 없는지'), { size: 18, ink: 'ink2' });
-    k.arrow([500, 226], [540, 226], { ink: 'ink', w: 1.8 }, 9, true);
+    k.arrow([500, 226], [540, 226], { ink: 'ink', w: 1.8 }, 9, 2);
     k.text(552, 232, L('unlicensed · exempt · licensed', '미등록 · 면제 · 등록'), { size: 24, w: 700 });
     // ---- 전 → 후 ----
     let y = 320;
+    let step = 3; // 전 → 후 화살표는 큰 화살표 뒤에 차례로
     for (const [a, b] of L(
       [
         ['Q1: the Superhost effect', 'revenue concentration, with Superhost as a sub-analysis'],
@@ -32,7 +33,7 @@ export const changes: BpTab = {
         ['차트의 호스트 ID', '순위'],
         ['어긋난 곳: 결측률, 85.8%의 뜻', '분석 레포 문서에서 고침'],
       ],
-    )) y = pair(k, 52, y, 380, 452, a, b) + 12;
+    )) y = pair(k, 52, y, 380, 452, a, b, step++) + 12;
     // ---- 아래 ----
     const w1 = chip(k, 52, 644, L('0.05 · 50% · 80%: same day as the results', '0.05 · 50% · 80%: 결과와 같은 날'), { strong: true });
     chip(k, 52 + w1 + 8, 644, L('top 4 and COVID periods: constants on August 2', '상위 4개와 코로나 전후 구간: 8월 2일 상수'));
