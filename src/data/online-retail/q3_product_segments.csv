@@ -1,0 +1,5 @@
+segment,products
+upper_right_high_revenue_high_frequency,1996
+upper_left_high_revenue_low_frequency,2
+lower_right_low_revenue_high_frequency,1854
+lower_left_low_revenue_low_frequency,167
