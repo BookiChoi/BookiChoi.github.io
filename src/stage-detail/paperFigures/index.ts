@@ -3,7 +3,7 @@
 // 높이는 상태와 무관해야 한다(만져도 쪽 나누기가 바뀌지 않게). 좌표는 쪽 좌표(읽기 화면 CSS px), em = 종이 글자 크기
 import type { Kit } from '../blueprintKit';
 import type { PaperDoc, Region } from '../paperText';
-import { airbnb } from './airbnb-nyc';
+import { airbnb, airbnbCopy } from './airbnb-nyc';
 import { netflix } from './netflix';
 import { nyc, nycCopy } from './nyc-taxi-trips';
 
@@ -40,7 +40,7 @@ export const figuresFor = (slug: string): PaperFigure[] => FIGURES[slug] ?? [];
  * 등록한 장만 종이에서 이 글로 바뀐다(본문 md, 폴백 화면, 스크린리더용 HTML 종이는 그대로). 그림의 at은 이 블록 순서를 기준으로 센다
  */
 export type PaperCopy = Record<string, (string | string[])[]>;
-const COPY: Record<string, Record<Lang, PaperCopy>> = { 'nyc-taxi-trips': nycCopy };
+const COPY: Record<string, Record<Lang, PaperCopy>> = { 'nyc-taxi-trips': nycCopy, 'airbnb-nyc': airbnbCopy };
 type Blocks = PaperDoc['chapters'][number]['blocks'];
 type Inl = Extract<Blocks[number], { t: 'p' }>['inl'];
 const inl = (s: string): Inl => s.split('**').map((t, i): Inl[number] => [t, i % 2 ? 'b' : 'n']).filter(([t]) => t);

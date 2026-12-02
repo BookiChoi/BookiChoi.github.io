@@ -1,6 +1,7 @@
 // Airbnb NYC 결과 종이의 그림. 숫자는 src/data/airbnb-nyc/*.csv(분석 결과의 집계값만: 호스트·매물 ID, 제목 열 없음)와 본문(en.md·ko.md)에서만 온다.
 //   q4_host_cumulative_share.csv = 매출 순으로 줄 세운 호스트의 순위(position)와 누적 비중뿐(호스트를 가리키는 값 없음)
 // 표기는 본문을 따른다(소수 첫째 자리: 13.25 → 13.3, 51.27 → 51.3). 그림 안 라벨(새 문구)은 이 파일의 T에 영·한으로 둔다(본문 문장을 줄인 것만)
+// 종이에는 종이 전용 짧은 글(airbnbCopy)과 큰 그림을 싣는다. 열릴 때의 움직임은 없다(종이는 조작할 때만 다시 그려진다)
 import segCsv from '../../data/airbnb-nyc/q1_segment_revenue.csv?raw';
 import superCsv from '../../data/airbnb-nyc/q1_superhost_effect.csv?raw';
 import trendCsv from '../../data/airbnb-nyc/q2_borough_review_trend.csv?raw';
@@ -9,7 +10,7 @@ import unlCsv from '../../data/airbnb-nyc/q3_unlicensed_by_borough.csv?raw';
 import hostCsv from '../../data/airbnb-nyc/q4_host_cumulative_share.csv?raw';
 import type { Kit, Pt } from '../blueprintKit';
 import type { Region } from '../paperText';
-import type { Lang, PaperFigure } from './index';
+import type { Lang, PaperCopy, PaperFigure } from './index';
 
 const MARK = '#FF385C'; // 강조색(도형만, 글자에는 쓰지 않는다). 종이색 #efe9dc 위 대비 2.91:1
 const rows = (csv: string) => {
@@ -54,83 +55,104 @@ if (import.meta.env.DEV) {
   console.assert(BODY.hosts - 77 === BODY.noRevenue && CUM[77] === 100 && CUM[104] === 100, 'airbnb figures: 매출이 0인 호스트 수가 본문과 다름');
 }
 
-// ---- 문구(새 라벨, 영·한). 질문 이름은 본문 01장 불릿의 이름 그대로 ----
+/** 성장률(연 %), p값, 유의 여부: 코로나 전(2010–2019)·후(2021–2025) */
+const G = (period: 'Pre' | 'Post', b: string) => { const r = growth.find((x) => x.period.startsWith(period) && x.borough === b)!; return { pct: +r.annual_growth_pct, p: +r.p_value, sig: r.significant === 'True' }; };
+const LIFT = { min: Math.min(...SUPER.map((s) => s.lift)), max: Math.max(...SUPER.map((s) => s.lift)) };
+
+if (import.meta.env.DEV) {
+  console.assert(p1(G('Pre', 'Brooklyn').pct) === '76.6' && p1(G('Pre', 'Manhattan').pct) === '71.9' && G('Pre', 'Brooklyn').sig && G('Pre', 'Manhattan').sig, 'airbnb figures: 코로나 전 성장률이 본문과 다름');
+  console.assert(G('Post', 'Manhattan').p.toFixed(3) === '0.041' && G('Post', 'Brooklyn').p.toFixed(3) === '0.583' && G('Post', 'Manhattan').sig && !G('Post', 'Brooklyn').sig, 'airbnb figures: 코로나 후 p값이 본문과 다름');
+  console.assert(LIFT.min.toFixed(1) === '2.8' && LIFT.max.toFixed(1) === '6.0', 'airbnb figures: 슈퍼호스트 배수 범위가 본문과 다름', LIFT);
+}
+
+// ---- 종이 전용 짧은 글(01·07·08장): 본문(en.md·ko.md) 문장을 줄인 것만, 새 숫자 없이. 그림에 나오는 숫자는 글에서 뺐다. 본문을 고치면 여기도 같이.
+// 그림의 at은 이 블록 순서를 센다(01장 첫 문단 뒤, 07장 문단마다 뒤, 08장 문단 뒤). 줄인 사실은 그림의 칩·눌러서 나오는 한 줄과 청사진 탭에 있다 ----
+export const airbnbCopy: Record<Lang, PaperCopy> = {
+  en: {
+    '01': ['Revenue is concentrated in a few segments and a few hosts. That held for three of the four questions.', 'Revenue is an estimate for the last 365 days. Chapter 08 covers the limits.'],
+    '07': [
+      '**Revenue is concentrated in a few segments.** Superhost listings earned more on average in all 4.',
+      '**Manhattan has led growth since 2024.** Review counts are a proxy for demand.',
+      '**The hosts to contact first are few.** Unlicensed listings are few, and most are in Manhattan.',
+    ],
+    '08': ['Revenue is an estimate, not actual payouts. It is a snapshot from one point in June 2026.'],
+  },
+  ko: {
+    '01': ['매출은 소수의 자치구·숙소 유형과 소수의 호스트에 몰려 있었습니다. 네 질문 중 셋에서 그랬습니다.', '매출은 데이터에 들어 있는 최근 365일 추정치입니다. 한계는 08장에 적었습니다.'],
+    '07': [
+      '**매출은 소수의 구분에 몰려 있습니다.** 상위 4개 구분 모두에서 슈퍼호스트 매물의 평균 매출이 더 높았습니다.',
+      '**성장은 2024년부터 Manhattan이 앞섭니다.** 리뷰 수는 수요의 대리 지표입니다.',
+      '**먼저 접촉할 호스트는 소수입니다.** 미등록 매물은 적고, 대부분 Manhattan에 있습니다.',
+    ],
+    '08': ['매출은 추정치이고 실제 정산액이 아닙니다. 2026년 6월 한 시점의 스냅샷입니다.'],
+  },
+};
+
+// ---- 문구(새 라벨, 영·한). 본문 문장을 줄인 것만 ----
 type Q = 'revenue' | 'growth' | 'risk' | 'hosts';
 const QS: Q[] = ['revenue', 'growth', 'risk', 'hosts'];
+type Lim = 'unlicensed' | 'estimate' | 'empty' | 'scope' | 'advice' | 'superhost' | 'thin' | 'snapshot';
+const LIMS: Lim[] = ['unlicensed', 'estimate', 'empty', 'scope', 'advice', 'superhost', 'thin', 'snapshot'];
 const T = {
-  q: {
-    revenue: { en: 'Where is the revenue', ko: '매출은 어디에 있나' },
-    growth: { en: 'Is the growth real', ko: '성장은 진짜인가' },
-    risk: { en: 'Who carries regulatory risk', ko: '규제 위험은 누구에게 있나' },
-    hosts: { en: 'Whom to contact first', ko: '누구부터 접촉하나' },
-  },
-  unit: {
-    revenue: { en: 'top 4 segments', ko: '상위 4개 구분' },
-    growth: { en: 'Manhattan', ko: 'Manhattan' },
-    risk: { en: 'in Manhattan', ko: 'Manhattan' },
-    hosts: { en: '15 hosts', ko: '15명' },
-  },
-  /** 타일을 누르면 나오는 한 줄 답: 본문 01장 불릿을 줄인 문장 */
-  answer: {
-    revenue: {
-      en: `The top 4 of ${BODY.segments} segments hold ${p1(TOP[3].cum)}% of the estimated ${BODY.revenue} in revenue.`,
-      ko: `${BODY.segments}개 구분 가운데 상위 4개가 전체 추정 매출 ${BODY.revenue}의 ${p1(TOP[3].cum)}%입니다.`,
-    },
-    growth: {
-      en: `After COVID (2021–2025), Manhattan grew a significant ${p1(POST('Manhattan'))}% a year, while Brooklyn's ${p1(POST('Brooklyn'))}% a year was not significant.`,
-      ko: `코로나 후(2021–2025)에는 Manhattan이 연 ${p1(POST('Manhattan'))}%로 유의하게 늘었고, Brooklyn은 연 ${p1(POST('Brooklyn'))}%로 유의하지 않았습니다.`,
-    },
-    risk: {
-      en: `Of the ${num(BODY.eligible)} eligible listings, ${UNL_TOTAL} are unlicensed, and ${p1(UNL[0].pct)}% of those (${UNL[0].n}) are in Manhattan.`,
-      ko: `등록 대상 ${num(BODY.eligible)}개 중 미등록은 ${UNL_TOTAL}개이고, 그중 ${p1(UNL[0].pct)}%(${UNL[0].n}개)가 Manhattan에 있습니다.`,
-    },
-    hosts: {
-      en: `Of the ${BODY.hosts} at-risk hosts, 15 account for more than half (${p1(CUM[15])}%) of the ${BODY.risk} in at-risk revenue.`,
-      ko: `위험 호스트 ${BODY.hosts}명 중 15명이 위험 매출 ${BODY.risk}의 절반 넘게(${p1(CUM[15])}%)를 차지합니다.`,
-    },
-  },
   choose: { en: 'choose', ko: '고르기' },
-  segTitle: { en: 'SHARE OF ESTIMATED REVENUE, % · TOP 4 SEGMENTS', ko: '추정 매출 비중, % · 상위 4개 구분' },
-  top4: { en: 'top 4 together', ko: '상위 4개 합계' },
+  /** 01장 칩: 위 줄 = 질문(줄인 이름), 아래 줄 = 큰 숫자가 가리키는 대상 */
+  chip: {
+    revenue: { en: ['Revenue', 'top 4 segments'], ko: ['매출', '상위 4개 구분'] },
+    growth: { en: ['Growth', 'Manhattan, a year'], ko: ['성장', 'Manhattan, 연'] },
+    risk: { en: ['Regulatory risk', 'in Manhattan'], ko: ['규제 위험', 'Manhattan 비중'] },
+    hosts: { en: ['First contact', 'top 15 hosts'], ko: ['먼저 접촉', '상위 15명'] },
+  },
+  /** 큰 숫자 바로 아래: 그 숫자가 무엇인지 */
+  heroLabel: {
+    revenue: { en: `of the estimated ${BODY.revenue} · top 4 of ${BODY.segments} segments`, ko: `전체 추정 매출 ${BODY.revenue} 중 · ${BODY.segments}개 구분 가운데 상위 4개` },
+    growth: { en: 'a year in Manhattan · after COVID (2021–2025)', ko: 'Manhattan의 연 성장률 · 코로나 후(2021–2025)' },
+    risk: { en: `of the ${UNL_TOTAL} unlicensed listings · in Manhattan`, ko: `미등록 ${UNL_TOTAL}개 중 · Manhattan` },
+    hosts: { en: `of the ${BODY.risk} in at-risk revenue · 15 of ${BODY.hosts} hosts`, ko: `위험 매출 ${BODY.risk} 중 · 위험 호스트 ${BODY.hosts}명 중 15명` },
+  },
+  /** 그 아래 한 줄: 큰 숫자를 되풀이하지 않고 같은 불릿의 나머지를 */
+  heroLine: {
+    revenue: { en: `Superhost listings there averaged ${LIFT.min.toFixed(1)} to ${LIFT.max.toFixed(1)} times regular listings.`, ko: `이 4개에서 슈퍼호스트 매물의 평균 매출은 일반 매물의 ${LIFT.min.toFixed(1)}배에서 ${LIFT.max.toFixed(1)}배였습니다.` },
+    growth: { en: `Brooklyn's ${p1(POST('Brooklyn'))}% a year was not significant.`, ko: `Brooklyn은 연 ${p1(POST('Brooklyn'))}%로 유의하지 않았습니다.` },
+    risk: { en: `Eligible listings are ${BODY.scopePct}% of all listings.`, ko: `등록 대상 매물은 전체의 ${BODY.scopePct}%입니다.` },
+    hosts: { en: `35 hosts account for 80%. 77 of the ${BODY.hosts} have revenue.`, ko: `35명이 80%를 차지합니다. ${BODY.hosts}명 중 매출이 있는 호스트는 77명입니다.` },
+  },
+  advice: { en: 'NOTEBOOK RECOMMENDATION · START WITH ROUGHLY THE TOP 35 HOSTS', ko: '노트북의 권고 · 상위 약 35명부터' },
+  segLabel: { en: `of the total ${BODY.revenue} · top 4 of ${BODY.segments} segments`, ko: `전체 ${BODY.revenue} 중 · ${BODY.segments}개 구분 가운데 상위 4개` },
   superTitle: { en: 'AVERAGE REVENUE PER LISTING', ko: '매물당 평균 매출' },
   superhost: { en: 'Superhost', ko: '슈퍼호스트' },
   regular: { en: 'Regular', ko: '일반' },
   pAll: { en: 'p < 0.001 in all four segments', ko: '네 구분 모두 p < 0.001' },
   revTitle: { en: 'REVIEWS PER YEAR', ko: '연도별 리뷰 수' },
+  after: { en: 'a year after COVID (2021–2025)', ko: '코로나 후(2021–2025) 연 성장률' },
+  sig: { en: 'significant', ko: '유의함' },
+  notSig: { en: 'not significant', ko: '유의하지 않음' },
+  before: { en: 'before COVID (2010–2019)', ko: '코로나 전(2010–2019)' },
+  aYear: { en: 'a year', ko: '연' },
   y2020: { en: '2020 left out of the growth rates', ko: '2020년은 성장률 계산에서 뺌' },
   y2026: { en: '2026 covers only part of the year', ko: '2026년은 연중까지만' },
   lead: { en: 'Manhattan ahead from 2024', ko: '2024년부터 Manhattan이 앞섬' },
-  unlTitle: { en: `UNLICENSED LISTINGS BY BOROUGH · ${UNL_TOTAL}`, ko: `자치구별 미등록 매물 · ${UNL_TOTAL}개` },
   hostTitle: { en: 'CUMULATIVE SHARE OF AT-RISK REVENUE, % · HOSTS RANKED BY REVENUE', ko: '위험 매출 누적 비중, % · 매출 순 호스트' },
   hostHandle: { en: 'Number of hosts', ko: '호스트 수' },
-  cEmpty: { en: 'EMPTY REVENUE: LEFT OUT IN Q1, COUNTED AS 0 IN Q3 AND Q4', ko: '빈 매출: Q1은 뺌, Q3·Q4는 0으로 계산' },
-  emptyElig: { en: 'eligible listings', ko: '등록 대상' },
-  emptyUnl: { en: 'unlicensed', ko: '미등록' },
-  cValues: { en: 'REVENUE VALUES', ko: '매출 값' },
-  vEmpty: { en: 'no estimated revenue', ko: '추정 매출이 비어 있음' },
-  vZero: { en: 'of those with a value are 0', ko: '값이 있는 매물 중 0' },
-  vEarn: { en: 'of listings generated revenue', ko: '매출이 발생한 매물' },
-  cScope: { en: 'COVERED: MINIMUM STAY UNDER 30 NIGHTS', ko: '다룬 범위: 최소 숙박 30박 미만' },
-  rest: { en: `the other ${BODY.restPct}% or so: not covered`, ko: `나머지 약 ${BODY.restPct}%: 말하지 않음` },
-  cThin: { en: 'THIN EVIDENCE', ko: '얇은 근거' },
-  years: { en: `${BODY.years} years after COVID (2021–2025)`, ko: `코로나 후 ${BODY.years}개 연도(2021–2025)` },
-  tiny: { en: 'Some segments have only 2 or 3 listings', ko: '일부 구분은 매물이 2개나 3개뿐' },
-  cSnap: { en: 'ONE SNAPSHOT', ko: '한 시점의 스냅샷' },
-  june: { en: 'June 2026', ko: '2026년 6월' },
-  noScript: { en: 'The script that built the SQLite file is not in the repository', ko: 'SQLite 파일을 만든 스크립트는 레포에 없음' },
-  cNotSaid: { en: 'NOT SAID', ko: '하지 않은 말' },
-  notSaid: {
-    en: ['Unlicensed is not proof of being unregistered', 'Contacting hosts is not evidence of registration', 'Becoming a Superhost is not shown to raise revenue', `Gini ${BODY.gini[0]} and ${BODY.gini[1]} are not comparable`],
-    ko: ['미등록은 등록하지 않았다는 증명이 아님', '연락하면 등록이 이뤄진다는 근거가 아님', '슈퍼호스트가 되면 매출이 오른다는 뜻이 아님', `지니계수 ${BODY.gini[0]}와 ${BODY.gini[1]}은 비교할 수 없음`],
-  },
+  hostsWord: { en: 'hosts', ko: '명' },
+  ofRisk: { en: `of the ${BODY.risk} at risk`, ko: `위험 매출 ${BODY.risk} 중` },
   noRev: { en: `${BODY.noRevenue} hosts with no revenue`, ko: `매출이 0인 ${BODY.noRevenue}명` },
+  unlTitle: { en: `UNLICENSED LISTINGS BY BOROUGH · ${UNL_TOTAL}`, ko: `자치구별 미등록 매물 · ${UNL_TOTAL}개` },
+  notProof: { en: ['NOT', 'PROOF'], ko: ['증명이', '아님'] },
+  /** 08장 작은 칸: 이름(명사)과 눌러서 나오는 한 줄(본문 08장 문장) */
+  lim: {
+    unlicensed: { en: ['Unlicensed', 'Unlicensed means the license number field is empty. It does not prove the listing is unregistered.'], ko: ['미등록', '미등록은 등록 번호 칸이 비어 있다는 뜻입니다. 실제로 등록하지 않았다는 증명은 아닙니다.'] },
+    estimate: { en: ['Estimate', 'Revenue is an estimate included in the data, not actual payouts.'], ko: ['추정치', '매출은 데이터에 들어 있는 추정치이고 실제 정산액이 아닙니다.'] },
+    empty: { en: ['Empty revenue', `Q1 excluded listings with empty revenue. Q3 and Q4 counted them as 0.`], ko: ['빈 매출', 'Q1은 매출이 빈 매물을 뺐고, Q3와 Q4는 0으로 계산했습니다.'] },
+    scope: { en: [`${BODY.scopePct}%`, `Only listings with a minimum stay under 30 nights are covered. Nothing is said about the other ${BODY.restPct}% or so.`], ko: [`${BODY.scopePct}%`, `최소 숙박 30박 미만인 매물만 다룹니다. 나머지 약 ${BODY.restPct}%에 대해서는 말하지 않습니다.`] },
+    advice: { en: ['Recommendation', 'No evidence that contacting hosts leads to registration.'], ko: ['권고', '연락하면 등록이 이뤄진다는 근거는 아닙니다.'] },
+    superhost: { en: ['Superhost', 'It does not mean that becoming a Superhost raises revenue.'], ko: ['슈퍼호스트', '슈퍼호스트가 되면 매출이 오른다는 뜻은 아닙니다.'] },
+    thin: { en: [`p = ${BODY.p}`, `The post-COVID period has ${BODY.years} years, so this is thin evidence.`], ko: [`p = ${BODY.p}`, `코로나 후 구간은 ${BODY.years}개 연도라서 얇은 근거입니다.`] },
+    snapshot: { en: ['Snapshot', 'It is a snapshot from one point in June 2026.'], ko: ['스냅샷', '2026년 6월 한 시점의 스냅샷입니다.'] },
+  },
 };
+const BIG: Record<Q, string> = { revenue: `${p1(TOP[3].cum)}%`, growth: `${p1(POST('Manhattan'))}%`, risk: `${p1(UNL[0].pct)}%`, hosts: `${p1(CUM[15])}%` };
 const times = (v: number, lang: Lang) => `${v.toFixed(1)}${lang === 'ko' ? '배' : 'x'}`; // 본문 표기: en "6.0x", ko "6.0배"
 const pct = (v: number) => (v >= 100 ? '100' : p1(v));
-const hostCaption = (n: number, lang: Lang) => (lang === 'ko'
-  ? `상위 ${n}명: 위험 매출 ${BODY.risk}의 ${pct(CUM[n])}%`
-  : `Top ${n} ${n === 1 ? 'host' : 'hosts'}: ${pct(CUM[n])}% of the ${BODY.risk} in at-risk revenue`);
-const BIG: Record<Q, string> = { revenue: `${p1(TOP[3].cum)}%`, growth: `${p1(POST('Manhattan'))}%`, risk: `${p1(UNL[0].pct)}%`, hosts: `${p1(CUM[15])}%` };
 
 // ---- 그리기 도우미(netflix.ts와 같은 모양) ----
 const cap = (k: Kit, x: number, y: number, s: string, em: number, o: { anchor?: 'start' | 'middle' | 'end'; maxW?: number; w?: 400 | 700; ink?: 'ink' | 'ink2' } = {}) =>
@@ -144,293 +166,276 @@ const tag = (k: Kit, x: number, y: number, s: string, em: number) => {
 };
 /** 좁은 종이(모바일): 옆에 두던 것을 아래로 내리고 줄을 나눈다 */
 const narrow = (w: number, em: number) => w < 26 * em;
+/** 누르는 칩(칸): 고른 것은 잉크 테두리 + 강조색 바탕 */
+const chipBox = (k: Kit, x: number, y: number, w: number, h: number, on: boolean) => k.rect(x, y, w, h, { ink: on ? 'ink' : 'line', w: on ? 1.5 : 1 }, on ? { ink: 'ink', c: MARK, a: 0.25 } : { ink: 'ink', a: 0.03 });
 const asQ = (v: unknown): Q => (QS.includes(v as Q) ? (v as Q) : 'revenue');
 
-/** 01장 권고 문단 뒤: 질문 넷의 타일(하나 선택), 타일마다 큰 숫자 하나. 누르면 그 질문의 한 줄 답. 바로 다음 문단("매출은 … 추정치입니다")과 같은 쪽에 놓인다(withNext) */
-const TILE_H = 5.9;
-const ANS = { size: 0.78, lh: 0.78 * 1.35 };
-const ansLines = (w: number, em: number) => (narrow(w, em) ? 3 : 2);
-const answers: PaperFigure = {
-  id: 'answers',
+/** 01장: 큰 숫자 하나 + 선택 칩 넷(누르면 큰 숫자와 그 아래 두 줄이 바뀐다). 아래에 노트북의 권고 한 줄. 다음 문단(추정치 문장)과 같은 쪽에(withNext) */
+const heroChips = (w: number, em: number) => (narrow(w, em) ? 2 * 3.5 : 2.9) * em + 0.3 * em;
+const hero: PaperFigure = {
+  id: 'hero',
   chapter: '01',
-  at: 2,
+  at: 0,
   withNext: true,
   init: { q: 'revenue' },
-  height: (w, em) => ((narrow(w, em) ? 2 : 1) * (TILE_H + 0.3) + 0.9 + ansLines(w, em) * ANS.lh) * em,
+  height: (w, em) => heroChips(w, em) + 0.27 * w + (narrow(w, em) ? 9.4 : 8.0) * em,
   draw({ k, x, y, w, em, lang, state }) {
-    const cols = narrow(w, em) ? 2 : 4;
+    const n = narrow(w, em);
+    const cols = n ? 2 : 4;
     const gap = 0.3 * em;
     const tw = (w - gap * (cols - 1)) / cols;
-    const h = TILE_H * em;
     const sel = asQ(state.q);
     const regions: Region[] = QS.map((q, i) => {
       const tx = x + (i % cols) * (tw + gap);
-      const ty = y + Math.floor(i / cols) * (h + gap);
+      const ty = y + Math.floor(i / cols) * (n ? 3.5 : 2.9) * em;
       const on = q === sel;
-      k.rect(tx, ty, tw, h, { ink: on ? 'ink' : 'line', w: on ? 1.5 : 1 }, on ? { ink: 'ink', c: MARK, a: 0.22 } : { ink: 'ink', a: 0.03 });
-      cap(k, tx + 0.4 * em, ty + 1.0 * em, T.q[q][lang], em, { maxW: tw - 0.8 * em, ink: 'ink', w: on ? 700 : 400 });
-      k.text(tx + 0.4 * em, ty + 3.75 * em, BIG[q], { size: 1.35 * em, font: 'mono', w: 700 });
-      cap(k, tx + 0.4 * em, ty + 4.65 * em, T.unit[q][lang], em, { maxW: tw - 0.8 * em });
-      if (q === 'growth') cap(k, tx + 0.4 * em, ty + 5.45 * em, `Brooklyn ${p1(POST('Brooklyn'))}%`, em, { maxW: tw - 0.8 * em });
-      return { kind: 'press', key: 'q', value: q, on, label: T.q[q][lang], x: tx, y: ty, w: tw, h };
+      chipBox(k, tx, ty, tw, 2.6 * em, on);
+      cap(k, tx + 0.4 * em, ty + 1.05 * em, T.chip[q][lang][0], em, { ink: 'ink', w: 700 });
+      cap(k, tx + 0.4 * em, ty + 1.95 * em, T.chip[q][lang][1], em, { ink: on ? 'ink' : 'ink2' });
+      return { kind: 'press', key: 'q', value: q, on, label: T.chip[q][lang].join(', '), x: tx, y: ty, w: tw, h: 2.6 * em };
     });
-    const ay = y + Math.ceil(QS.length / cols) * (h + gap) + 0.9 * em;
-    k.text(x, ay, T.answer[sel][lang], { size: ANS.size * em, lh: ANS.lh * em, font: 'body', maxW: w, soft: true });
+    const by = y + heroChips(w, em) + 0.27 * w;
+    const bw = k.text(x - 0.012 * w, by, BIG[sel], { size: 0.3 * w, font: 'mono', w: 700 }).w;
+    k.rect(x, by + 0.45 * em, bw - 0.02 * w, 0.32 * em, undefined, { ink: 'ink', c: MARK });
+    const l = k.text(x, by + 2.1 * em, T.heroLabel[sel][lang], { size: 0.8 * em, lh: 0.8 * em * 1.3, font: 'mono', w: 700, maxW: w, soft: true });
+    k.text(x, by + 2.1 * em + l.lines * 0.8 * em * 1.3 + 0.5 * em, T.heroLine[sel][lang], { size: 0.8 * em, lh: 0.8 * em * 1.35, font: 'body', ink: 'ink2', maxW: w, soft: true });
+    const fy = y + heroChips(w, em) + 0.27 * w + (n ? 9.4 : 8.0) * em;
+    k.rect(x, fy - (n ? 2.6 : 1.8) * em, w, 1, undefined, { ink: 'line' });
+    cap(k, x, fy - (n ? 1.6 : 0.8) * em, T.advice[lang], em, { maxW: w });
     return regions;
   },
-  alt: (state, lang) => { const q = asQ(state.q); return `${T.q[q][lang]}: ${T.answer[q][lang]}`; },
+  alt: (state, lang) => { const q = asQ(state.q); return `${T.chip[q][lang][0]}: ${BIG[q]} ${T.heroLabel[q][lang]}. ${T.heroLine[q][lang]} ${T.advice[lang]}.`; },
 };
 
-/** 07장 "평균이고 … p < 0.001" 문단 뒤: 상위 4개 구분의 매출 비중 막대(하나 선택). 누르면 그 구분의 슈퍼호스트·일반 매물 평균 매출과 배수 */
-const segRow = (w: number, em: number) => (narrow(w, em) ? 3.4 : 2.6); // 줄끼리 누르는 칸(44px)이 겹치지 않게 좁은 종이는 높인다
+/** 07장 첫 쪽: 큰 "84.2%" + 상위 4개 구분의 매출 비중 막대(하나 선택) + 고른 구분의 슈퍼호스트·일반 매물 평균 매출과 배수 */
+const segRow = (w: number, em: number) => (narrow(w, em) ? 3.4 : 3.2) * em; // 좁은 종이는 누르는 줄을 44px로
+const segTop = (w: number, em: number) => (narrow(w, em) ? 0.15 * w + 1.4 * em : 0.27 * w + 3.0 * em);
+const segPanel = (w: number, em: number) => (narrow(w, em) ? 4.2 : 5.2) * em;
 const asSeg = (v: unknown) => Math.max(0, Math.min(TOP.length - 1, Math.round(Number(v ?? 0)) || 0));
 const segments: PaperFigure = {
   id: 'segments',
   chapter: '07',
-  at: 2,
+  at: 0,
   init: { seg: '0' },
-  height: (w, em) => (1.6 + TOP.length * segRow(w, em) + 1.9 + 5.4) * em,
+  height: (w, em) => segTop(w, em) + TOP.length * segRow(w, em) + 0.6 * em + segPanel(w, em) + 0.2 * em,
   draw({ k, x, y, w, em, lang, state }) {
+    const n = narrow(w, em);
     const sel = asSeg(state.seg);
-    const tw = cap(k, x, y + 0.9 * em, T.segTitle[lang], em).w;
-    if (x + tw + 6.5 * em < x + w) tag(k, x + tw + 0.8 * em, y + 0.9 * em, T.choose[lang], em);
-    const rh = segRow(w, em) * em;
+    // 큰 숫자: 넓은 종이는 위에 크게 + 아래 라벨, 좁은 종이는 숫자 옆에 라벨
+    const size = (n ? 0.17 : 0.3) * w;
+    const by = y + (n ? 0.15 : 0.27) * w;
+    const bw = k.text(x - 0.01 * w, by, `${p1(TOP[3].cum)}%`, { size, font: 'mono', w: 700 }).w;
+    k.rect(x, by + 0.4 * em, bw - 0.02 * w, 0.3 * em, undefined, { ink: 'ink', c: MARK });
+    if (n) cap(k, x + bw + 0.5 * em, by - size * 0.5, T.segLabel[lang], em, { ink: 'ink', w: 700, maxW: w - bw - 0.5 * em });
+    else { cap(k, x, by + 1.7 * em, T.segLabel[lang], em, { ink: 'ink', w: 700 }); tag(k, x + w - 5.2 * em, y + 0.9 * em, T.choose[lang], em); }
+    const rh = segRow(w, em);
+    const y0 = y + segTop(w, em);
     const max = Math.max(...TOP.map((s) => s.share));
     const regions: Region[] = TOP.map((s, i) => {
-      const ry = y + 1.6 * em + i * rh;
+      const ry = y0 + i * rh;
       const on = i === sel;
       cap(k, x, ry + 0.9 * em, s.name, em, { ink: 'ink', w: on ? 700 : 400 });
       cap(k, x + w, ry + 0.9 * em, `${p1(s.share)}%`, em, { ink: 'ink', w: 700, anchor: 'end' });
-      k.rect(x, ry + 1.25 * em, (s.share / max) * w, 0.8 * em, on ? { ink: 'ink', w: 1.5 } : undefined, on ? { ink: 'ink', c: MARK } : { ink: 'ink', a: 0.28 });
+      k.rect(x, ry + 1.25 * em, (s.share / max) * w, (n ? 0.8 : 1.2) * em, on ? { ink: 'ink', w: 1.5 } : undefined, on ? { ink: 'ink', c: MARK } : { ink: 'ink', a: 0.28 });
       return { kind: 'press', key: 'seg', value: String(i), on, label: s.name, x, y: ry, w, h: rh };
     });
-    const y0 = y + 1.6 * em + TOP.length * rh;
-    k.rect(x, y0 + 0.25 * em, w, 1, undefined, { ink: 'line' });
-    const bw = k.text(x, y0 + 1.4 * em, `${p1(TOP[3].cum)}%`, { size: 0.95 * em, font: 'mono', w: 700 }).w;
-    cap(k, x + bw + 0.5 * em, y0 + 1.4 * em, T.top4[lang], em);
-    // 선택한 구분: 슈퍼호스트 대 일반
-    const py = y0 + 1.9 * em;
+    // 고른 구분: 슈퍼호스트 대 일반
+    const py = y0 + TOP.length * rh + 0.6 * em;
     const s = SUPER[sel];
-    k.rect(x, py, w, 5.2 * em, { ink: 'line', w: 1 });
-    cap(k, x + 0.6 * em, py + 1.0 * em, `${TOP[sel].name} · ${T.superTitle[lang]}`, em, { ink: 'ink', w: 700 });
-    const bx = x + 0.6 * em + 5.6 * em;
-    const full = w - 1.2 * em - 5.6 * em - 4.5 * em - 5.5 * em;
-    const top = Math.max(...SUPER.map((v) => v.sh));
-    ([[T.superhost[lang], s.sh, true], [T.regular[lang], s.reg, false]] as [string, number, boolean][]).forEach(([label, v, hot], i) => {
-      const ry = py + (1.75 + i * 1.2) * em;
-      cap(k, x + 0.6 * em, ry + 0.62 * em, label, em, { ink: 'ink' });
-      k.rect(bx, ry, (v / top) * full, 0.8 * em, hot ? { ink: 'ink', w: 1 } : undefined, hot ? { ink: 'ink', c: MARK } : { ink: 'ink', a: 0.28 });
-      cap(k, bx + (v / top) * full + 0.4 * em, ry + 0.62 * em, usd(v), em, { ink: 'ink', w: 700 });
-    });
-    k.text(x + w - 0.6 * em, py + 3.3 * em, times(s.lift, lang), { size: 1.7 * em, font: 'mono', w: 700, anchor: 'end' });
-    cap(k, x + 0.6 * em, py + 4.6 * em, T.pAll[lang], em);
+    k.rect(x, py, w, segPanel(w, em), { ink: 'line', w: 1 });
+    cap(k, x + 0.6 * em, py + 1.0 * em, n ? T.superTitle[lang] : `${TOP[sel].name} · ${T.superTitle[lang]}`, em, { ink: 'ink', w: 700 });
+    if (n) {
+      cap(k, x + 0.6 * em, py + 2.2 * em, `${T.superhost[lang]} ${usd(s.sh)}`, em, { ink: 'ink', w: 700 });
+      cap(k, x + 0.6 * em, py + 3.1 * em, `${T.regular[lang]} ${usd(s.reg)}`, em, { ink: 'ink' });
+      cap(k, x + w - 0.6 * em, py + 3.7 * em, T.pAll[lang], em, { anchor: 'end' });
+      k.text(x + w - 0.6 * em, py + 2.7 * em, times(s.lift, lang), { size: 1.6 * em, font: 'mono', w: 700, anchor: 'end' });
+    } else {
+      const bx = x + 6.2 * em;
+      const full = w - 1.2 * em - 5.6 * em - 4.5 * em - 5.5 * em;
+      const top = Math.max(...SUPER.map((v) => v.sh));
+      ([[T.superhost[lang], s.sh, true], [T.regular[lang], s.reg, false]] as [string, number, boolean][]).forEach(([label, v, hot], i) => {
+        const ry = py + (1.75 + i * 1.2) * em;
+        cap(k, x + 0.6 * em, ry + 0.62 * em, label, em, { ink: 'ink' });
+        k.rect(bx, ry, (v / top) * full, 0.8 * em, hot ? { ink: 'ink', w: 1 } : undefined, hot ? { ink: 'ink', c: MARK } : { ink: 'ink', a: 0.28 });
+        cap(k, bx + (v / top) * full + 0.4 * em, ry + 0.62 * em, usd(v), em, { ink: 'ink', w: 700 });
+      });
+      k.text(x + w - 0.6 * em, py + 3.3 * em, times(s.lift, lang), { size: 1.7 * em, font: 'mono', w: 700, anchor: 'end' });
+      cap(k, x + 0.6 * em, py + 4.6 * em, T.pAll[lang], em);
+    }
     return regions;
   },
-  alt: (state, lang) => { const i = asSeg(state.seg); const s = SUPER[i]; return `${TOP[i].name}: ${p1(TOP[i].share)}%. ${T.superTitle[lang]}: ${T.superhost[lang]} ${usd(s.sh)}, ${T.regular[lang]} ${usd(s.reg)} (${times(s.lift, lang)}). ${T.pAll[lang]}.`; },
+  alt: (state, lang) => { const i = asSeg(state.seg); const s = SUPER[i]; return `${p1(TOP[3].cum)}% ${T.segLabel[lang]}. ${TOP[i].name}: ${p1(TOP[i].share)}%. ${T.superTitle[lang]}: ${T.superhost[lang]} ${usd(s.sh)}, ${T.regular[lang]} ${usd(s.reg)} (${times(s.lift, lang)}). ${T.pAll[lang]}.`; },
 };
 
-/** 07장 성장 문단 뒤: Brooklyn(점선)·Manhattan(굵은 선) 연도별 리뷰 수. 2020(성장률에서 뺀 해)과 2026(연중까지)은 세로 띠, 2024년부터 Manhattan이 앞서는 지점 표시. 정적 */
+/** 07장 둘째 쪽: 자치구(하나 선택)의 코로나 후 성장률 + 큰 꺾은선(고른 자치구가 굵은 선). 2020(성장률에서 뺀 해)·2026(연중까지)은 세로 띠, 2024년부터 Manhattan이 앞서는 지점 표시 */
+type B = 'Manhattan' | 'Brooklyn';
+const BS: B[] = ['Manhattan', 'Brooklyn'];
+const asB = (v: unknown): B => (v === 'Brooklyn' ? 'Brooklyn' : 'Manhattan');
+const revChip = (w: number, em: number) => (narrow(w, em) ? 3.4 : 2.8) * em;
+const revNum = (w: number, em: number) => (narrow(w, em) ? 3.2 : 4.2) * em;
+const revChart = (w: number, em: number) => (narrow(w, em) ? 0.45 : 0.74) * w;
+const growthAlt = (b: B, lang: Lang) => { const g = G('Post', b); return `${b}: ${p1(g.pct)}% ${T.after[lang]}, p = ${g.p.toFixed(3)}, ${(g.sig ? T.sig : T.notSig)[lang]}. ${T.before[lang]} ${p1(G('Pre', b).pct)}% ${T.aYear[lang]}.`; };
 const reviews: PaperFigure = {
   id: 'reviews',
   chapter: '07',
-  at: 3,
-  height: (_w, em) => 13.1 * em,
-  draw({ k, x, y, w, em, lang }) {
-    cap(k, x, y + 0.9 * em, T.revTitle[lang], em);
-    // 범례
-    const gy = y + 2.0 * em;
-    k.line([[x, gy - 0.25 * em], [x + 1.6 * em, gy - 0.25 * em]], { ink: 'ink', w: 2.5 });
-    const mw = cap(k, x + 1.9 * em, gy, 'Manhattan', em, { ink: 'ink' }).w;
-    k.line([[x + 2.9 * em + mw, gy - 0.25 * em], [x + 4.5 * em + mw, gy - 0.25 * em]], { ink: 'ink', w: 1.5, dash: [4, 3] });
-    cap(k, x + 4.8 * em + mw, gy, 'Brooklyn', em, { ink: 'ink' });
+  at: 1,
+  withPrev: true,
+  init: { borough: 'Manhattan' },
+  height: (w, em) => revChip(w, em) + revNum(w, em) + 2.2 * em + revChart(w, em) + 3.5 * em,
+  draw({ k, x, y, w, em, lang, state }) {
+    const sel = asB(state.borough);
+    const ch = revChip(w, em);
+    const cw = 6.6 * em;
+    const regions: Region[] = BS.map((b, i) => {
+      const on = b === sel;
+      chipBox(k, x + i * (cw + 0.3 * em), y, cw, ch, on);
+      const cx = x + i * (cw + 0.3 * em);
+      cap(k, cx + cw / 2, y + ch / 2 + 0.05 * em, b, em, { ink: 'ink', w: on ? 700 : 400, anchor: 'middle' });
+      k.line([[cx + cw * 0.3, y + ch - 0.5 * em], [cx + cw * 0.7, y + ch - 0.5 * em]], on ? { ink: 'ink', w: 2.8 } : { ink: 'ink', w: 1.5, dash: [4, 3] }); // 칩 안의 선 표본이 범례
+      return { kind: 'press', key: 'borough', value: b, on, label: b, x: x + i * (cw + 0.3 * em), y, w: cw, h: ch };
+    });
+    if (!narrow(w, em)) tag(k, x + 2 * cw + 1.0 * em, y + ch / 2 + 0.22 * em, T.choose[lang], em);
+    // 고른 자치구의 성장률(코로나 후)과 옆 세 줄
+    const g = G('Post', sel);
+    const size = revNum(w, em);
+    const ny = y + ch + size * 0.95 + 0.3 * em;
+    const nw = k.text(x - 0.01 * w, ny, `${p1(g.pct)}%`, { size, font: 'mono', w: 700 }).w;
+    k.rect(x, ny + 0.35 * em, nw - 0.02 * w, 0.26 * em, undefined, { ink: 'ink', c: MARK });
+    const lx = x + nw + 0.6 * em;
+    cap(k, lx, ny - 1.9 * em, T.after[lang], em, { ink: 'ink', w: 700 });
+    cap(k, lx, ny - 1.0 * em, `p = ${g.p.toFixed(3)} · ${(g.sig ? T.sig : T.notSig)[lang]}`, em, { ink: 'ink' });
+    cap(k, lx, ny - 0.1 * em, `${T.before[lang]} ${p1(G('Pre', sel).pct)}%`, em);
+    // 꺾은선
     const left = x + 3.4 * em;
-    const top = y + 3.1 * em;
-    const base = y + 9.7 * em;
+    const top = y + ch + size + 2.2 * em;
+    const base = top + revChart(w, em);
     const y0 = TREND[0].y;
     const step = (x + w - left - 0.9 * em) / (TREND.length - 1);
     const X = (year: number) => left + 0.4 * em + (year - y0) * step;
     const Y = (v: number) => base - (v / 60000) * (base - top);
+    cap(k, left, top - 0.6 * em, T.revTitle[lang], em);
     for (const year of [2020, 2026]) k.rect(X(year) - step * 0.45, top, step * 0.9, base - top, undefined, { ink: 'ink', a: 0.08 });
     for (const v of [0, 20000, 40000, 60000]) { k.rect(left, Y(v), x + w - left, 1, undefined, { ink: 'ink', a: v ? 0.08 : 0.3 }); cap(k, left - 0.4 * em, Y(v) + 0.22 * em, num(v), em, { anchor: 'end' }); }
     for (const year of [2010, 2015, 2020, 2025]) cap(k, X(year), base + 1.05 * em, String(year), em, { anchor: 'middle' });
     cap(k, X(2020), base + 2.1 * em, T.y2020[lang], em, { anchor: 'middle' });
     cap(k, x + w, base + 3.0 * em, T.y2026[lang], em, { anchor: 'end' });
-    k.line(TREND.map((r): Pt => [X(r.y), Y(r.bk)]), { ink: 'ink', w: 1.5, dash: [4, 3] });
-    k.line(TREND.filter((r) => r.y >= 2024).map((r): Pt => [X(r.y), Y(r.mh)]), { ink: 'ink', w: 8, c: MARK, a: 0.6, cap: 'round' }); // 굵은 바탕 띠(검은 선 아래)
-    k.line(TREND.map((r): Pt => [X(r.y), Y(r.mh)]), { ink: 'ink', w: 2.5 });
+    const pts = (b: B) => TREND.map((r): Pt => [X(r.y), Y(b === 'Manhattan' ? r.mh : r.bk)]);
+    const other: B = sel === 'Manhattan' ? 'Brooklyn' : 'Manhattan';
+    k.line(pts(other), { ink: 'ink', w: 1.5, dash: [4, 3] });
+    k.line(pts(sel), { ink: 'ink', w: 9, c: MARK, a: 0.55, cap: 'round' }); // 굵은 바탕 띠(검은 선 아래)
+    k.line(pts(sel), { ink: 'ink', w: 2.8 });
     // 2024: Manhattan이 앞서기 시작한 해
     const m = yr(2024);
-    k.line([[X(2024), Y(m.mh)], [X(2024), gy + 0.3 * em]], { ink: 'ink', w: 1 });
-    k.circle(X(2024), Y(m.mh), 0.28 * em, { ink: 'ink', w: 1.5 }, { ink: 'ink', c: MARK });
-    cap(k, x + w, gy, T.lead[lang], em, { anchor: 'end', ink: 'ink', w: 700 }); // 범례 줄 오른쪽(선과 겹치지 않는 자리)
-    return [];
+    k.line([[X(2024), Y(m.mh)], [X(2024), base - 1.5 * em]], { ink: 'ink', w: 1 });
+    k.circle(X(2024), Y(m.mh), 0.3 * em, { ink: 'ink', w: 1.5 }, { ink: 'ink', c: MARK });
+    cap(k, X(2024) + 0.4 * em, base - 0.6 * em, T.lead[lang], em, { anchor: 'end', ink: 'ink', w: 700 });
+    return regions;
   },
-  alt: (_s, lang) => `${T.revTitle[lang]}, 2023 → 2024 → 2025: Brooklyn ${[2023, 2024, 2025].map((v) => num(yr(v).bk)).join(' → ')}, Manhattan ${[2023, 2024, 2025].map((v) => num(yr(v).mh)).join(' → ')}. ${T.lead[lang]}. ${T.y2020[lang]}. ${T.y2026[lang]}.`,
+  alt: (state, lang) => `${growthAlt(asB(state.borough), lang)} ${T.lead[lang]}. ${T.y2020[lang]}. ${T.y2026[lang]}.`,
 };
 
-/** 07장 미등록 문단 뒤: 자치구별 미등록 매물 수 막대(Manhattan 강조). 정적 */
-const unlicensed: PaperFigure = {
-  id: 'unlicensed',
-  chapter: '07',
-  at: 4,
-  height: (_w, em) => (1.5 + UNL.length * 1.35 + 0.3) * em,
-  draw({ k, x, y, w, em, lang }) {
-    cap(k, x, y + 0.9 * em, T.unlTitle[lang], em);
-    const lw = 5.6 * em;
-    const full = w - lw - 6.6 * em;
-    UNL.forEach((r, i) => {
-      const ry = y + (1.5 + i * 1.35) * em;
-      const bw = Math.max(2, (r.n / UNL[0].n) * full);
-      cap(k, x + lw - 0.4 * em, ry + 0.85 * em, r.borough, em, { anchor: 'end', ink: 'ink', w: i ? 400 : 700 });
-      k.rect(x + lw, ry + 0.2 * em, bw, 0.85 * em, i ? undefined : { ink: 'ink', w: 1 }, i ? { ink: 'ink', a: 0.28 } : { ink: 'ink', c: MARK });
-      cap(k, x + lw + bw + 0.4 * em, ry + 0.85 * em, `${r.n} (${p1(r.pct)}%)`, em, { ink: 'ink', w: 700 });
-    });
-    return [];
-  },
-  alt: (_s, lang) => `${T.unlTitle[lang]}: ${UNL.map((r) => `${r.borough} ${r.n} (${p1(r.pct)}%)`).join(', ')}.`,
-};
-
-/** 07장의 주인공(차트 자리): 매출 순 호스트의 누적 비중 곡선 + 끌 수 있는 세로선(1~77명, 15·35·77에 달라붙음). 77명에서 100에 닿고 104명까지 평평하다 */
+/** 07장 셋째 쪽(장의 주인공): 매출 순 호스트의 누적 비중 곡선 + 끌 수 있는 세로선(1~77명, 15·35·77에 달라붙음)과 큰 읽기 값. 아래에 작은 미등록 막대 */
 const HOST = { min: 1, max: 77, step: 1, snaps: [15, 35, 77], marks: [15, 35, 77] };
 const asN = (v: unknown) => Math.max(HOST.min, Math.min(HOST.max, Math.round(Number(v ?? 35)) || 35));
+const hostRead = (w: number, em: number) => (narrow(w, em) ? 6.6 : 7.4) * em;
+const hostChart = (w: number, em: number) => (narrow(w, em) ? 0.42 : 0.66) * w;
+const hostCaption = (n: number, lang: Lang) => (lang === 'ko'
+  ? `상위 ${n}명: 위험 매출 ${BODY.risk}의 ${pct(CUM[n])}%`
+  : `Top ${n} ${n === 1 ? 'host' : 'hosts'}: ${pct(CUM[n])}% of the ${BODY.risk} in at-risk revenue`);
 const hosts: PaperFigure = {
   id: 'hosts',
   chapter: '07',
-  at: 'chart',
-  withPrev: true, // 호스트 문단과 같은 쪽에
+  at: 2,
+  withPrev: true,
   init: { n: 35 },
-  height: (_w, em) => 15.5 * em,
+  height: (w, em) => hostRead(w, em) + 1.7 * em + hostChart(w, em) + 5.3 * em,
   draw({ k, x, y, w, em, lang, state, hint }) {
     const n = asN(state.n);
     const t = cap(k, x, y + 0.9 * em, T.hostTitle[lang], em, { maxW: w });
     tag(k, x, y + 1.3 * em + t.lines * 0.62 * em * 1.3, hint.drag, em);
+    // 큰 읽기 값: 호스트 수 → 누적 비중
+    const ry = y + hostRead(w, em);
+    const size = (narrow(w, em) ? 3.0 : 3.8) * em;
+    const a = k.text(x + w, ry, `${pct(CUM[n])}%`, { size, font: 'mono', w: 700, anchor: 'end' }).w;
+    const b = cap(k, x + w - a - 0.6 * em, ry, T.ofRisk[lang], em, { anchor: 'end' }).w;
+    const c = cap(k, x + w - a - b - 1.2 * em, ry, T.hostsWord[lang], em, { anchor: 'end', ink: 'ink', w: 700 }).w;
+    k.text(x + w - a - b - c - 1.5 * em, ry, String(n), { size: size * 0.62, font: 'mono', w: 700, anchor: 'end' });
+    k.rect(x + w - a + 0.02 * w, ry + 0.35 * em, a - 0.02 * w, 0.26 * em, undefined, { ink: 'ink', c: MARK });
     const left = x + 2.4 * em;
     const right = x + w - 0.5 * em;
-    const top = y + 4.7 * em; // 그래프 위(세로선 손잡이·라벨 자리 포함)
-    const base = y + 11.7 * em;
+    const top = ry + 1.7 * em; // 그래프 위(세로선 손잡이 자리 포함)
+    const base = top + hostChart(w, em);
     const X = (i: number) => left + (i / BODY.hosts) * (right - left);
     const Y = (v: number) => base - (v / 100) * (base - top - 1.2 * em);
     k.rect(X(77), Y(100), X(BODY.hosts) - X(77), base - Y(100), undefined, { ink: 'ink', a: 0.07 }); // 매출이 0인 호스트 구간
     for (const v of [0, 100]) { k.rect(left, Y(v), right - left, 1, undefined, { ink: 'ink', a: v ? 0.08 : 0.3 }); cap(k, left - 0.4 * em, Y(v) + 0.22 * em, String(v), em, { anchor: 'end' }); }
     for (const i of [1, ...HOST.marks, BODY.hosts]) cap(k, X(i), base + 1.1 * em, String(i), em, { anchor: 'middle' });
     k.path([[[X(0), base], ...CUM.slice(0, n + 1).map((v, i): Pt => [X(i), Y(v)]), [X(n), base]]], undefined, { ink: 'ink', c: MARK, a: 0.3 }, { close: true });
-    k.line(CUM.map((v, i): Pt => [X(i), Y(v)]), { ink: 'ink', w: 2.5 });
+    k.line(CUM.map((v, i): Pt => [X(i), Y(v)]), { ink: 'ink', w: 2.8 });
     for (const i of HOST.marks) {
       // 표시한 점: 축까지 점선을 내리고 값은 세로축에 적는다(점 옆에 적으면 좁은 종이에서 서로 겹친다)
       if (i < 77) { k.line([[left, Y(CUM[i])], [X(i), Y(CUM[i])], [X(i), base]], { ink: 'ink', w: 1, dash: [2, 3], a: 0.6 }); cap(k, left - 0.4 * em, Y(CUM[i]) + 0.22 * em, pct(CUM[i]), em, { anchor: 'end', ink: 'ink', w: 700 }); }
-      k.circle(X(i), Y(CUM[i]), 0.24 * em, { ink: 'ink', w: 1.5 }, { ink: 'bg' });
+      k.circle(X(i), Y(CUM[i]), 0.26 * em, { ink: 'ink', w: 1.5 }, { ink: 'bg' });
     }
     cap(k, X(77) + 0.4 * em, Y(100) + 1.6 * em, T.noRev[lang], em, { maxW: X(BODY.hosts) - X(77) - 0.6 * em });
     // 세로선(끌기)
     const lx = X(n);
     k.rect(lx - 1.25, top, 2.5, base - top, undefined, { ink: 'ink', c: MARK });
     k.rect(lx - 0.7 * em, top - 0.45 * em, 1.4 * em, 0.9 * em, { ink: 'ink', w: 1 }, { ink: 'ink', c: MARK });
-    const toRight = lx + 6 * em < x + w;
-    k.text(lx + (toRight ? 0.95 : -0.95) * em, top + 0.28 * em, `${n} · ${pct(CUM[n])}%`, { size: 0.78 * em, font: 'mono', w: 700, anchor: toRight ? 'start' : 'end' });
-    // 아래 한 줄
-    const cy = y + 13.3 * em;
-    k.rect(x, cy, w, 2.2 * em, { ink: 'line', w: 1 });
-    cap(k, x + 0.6 * em, cy + 0.95 * em, hostCaption(n, lang), em, { maxW: w - 1.2 * em, ink: 'ink' });
+    // 아래 작은 조각: 자치구별 미등록 매물(한 줄 막대)
+    const uy = base + 2.6 * em;
+    cap(k, x, uy, T.unlTitle[lang], em);
+    let ux = x;
+    UNL.forEach((r, i) => {
+      const bw = (r.n / UNL_TOTAL) * w;
+      k.rect(ux, uy + 0.45 * em, Math.max(1.5, bw - 1.5), 0.8 * em, i ? undefined : { ink: 'ink', w: 1 }, i ? { ink: 'ink', a: 0.6 - i * 0.14 } : { ink: 'ink', c: MARK });
+      ux += bw;
+    });
+    cap(k, x, uy + 2.2 * em, `${UNL[0].borough} ${UNL[0].n}`, em, { ink: 'ink', w: 700 });
+    cap(k, x + w, uy + 2.2 * em, UNL.slice(1).map((r) => `${r.borough} ${r.n}`).join(' · '), em, { anchor: 'end', ink: 'ink' });
     return [{ kind: 'drag', key: 'n', axis: 'x', min: HOST.min, max: HOST.max, step: HOST.step, snaps: HOST.snaps, value: n, valueText: hostCaption(n, lang), label: T.hostHandle[lang], x: X(HOST.min), y: top - 0.45 * em, w: X(HOST.max) - X(HOST.min), h: base - top + 0.45 * em }];
   },
-  alt: (state, lang) => `${hostCaption(asN(state.n), lang)}. ${T.noRev[lang]}.`,
+  alt: (state, lang) => `${hostCaption(asN(state.n), lang)}. ${T.noRev[lang]}. ${T.unlTitle[lang]}: ${UNL.map((r) => `${r.borough} ${r.n}`).join(', ')}.`,
 };
 
-// ---- 08장: 한계를 칸 그림으로(두 칸씩 세 줄, 전부 정적). 값과 문장은 본문 08장에서만 ----
-type Cell = { title: (l: Lang) => string; alt: (l: Lang) => string; draw(k: Kit, x: number, y: number, w: number, em: number, lang: Lang): void };
-/** 두 칸 줄: 칸마다 위 선 + 작은 제목, 내용은 draw(칸 x, 제목 아래 y, 칸 폭) */
-const row2 = (id: string, at: PaperFigure['at'], rowH: (w: number, em: number) => number, cells: Cell[]): PaperFigure => ({
-  id,
+/** 08장: 큰 문장 "증명이 아님" + 작은 칸 여덟(하나 선택). 누르면 그 한계의 한 줄(본문 08장 문장)이 아래에 나온다. 08장의 사실 전체는 청사진 LIMITS 탭에 있다 */
+const asLim = (v: unknown): Lim => (LIMS.includes(v as Lim) ? (v as Lim) : 'unlicensed');
+const proofSize = (w: number, em: number) => (narrow(w, em) ? 0.2 : 0.31) * w;
+const proofRow = (w: number, em: number) => (narrow(w, em) ? 3.4 : 3.3) * em;
+const proofLine = (w: number, em: number) => (narrow(w, em) ? 4.6 : 4.2) * em;
+const notProof: PaperFigure = {
+  id: 'notProof',
   chapter: '08',
-  at,
-  height: (w, em) => rowH(w, em) * em,
-  draw({ k, x, y, w, em, lang }) {
-    const gap = 1.2 * em;
-    const cw = (w - gap) / 2;
-    cells.forEach((c, i) => {
-      const cx = x + i * (cw + gap);
-      k.rect(cx, y, cw, 1, undefined, { ink: 'line' });
-      const t = cap(k, cx, y + 1.0 * em, c.title(lang), em, { maxW: cw });
-      c.draw(k, cx, y + 1.0 * em + (t.lines - 1) * 0.62 * em * 1.3, cw, em, lang);
+  at: 0,
+  withPrev: true,
+  init: { lim: 'unlicensed' },
+  height: (w, em) => 1.84 * proofSize(w, em) + 1.4 * em + 2 * proofRow(w, em) + 0.4 * em + proofLine(w, em),
+  draw({ k, x, y, w, em, lang, state }) {
+    const sel = asLim(state.lim);
+    const size = proofSize(w, em);
+    const font = lang === 'ko' ? 'body' : 'mono';
+    k.text(x - 0.01 * w, y + size * 0.86, T.notProof[lang][0], { size, font, w: 700 });
+    const bw = k.text(x - 0.01 * w, y + size * 1.78, T.notProof[lang][1], { size, font, w: 700 }).w;
+    k.rect(x, y + 1.84 * size + 0.2 * em, bw - 0.02 * w, 0.32 * em, undefined, { ink: 'ink', c: MARK });
+    const cy = y + 1.84 * size + 1.4 * em;
+    const gap = 0.3 * em;
+    const tw = (w - 3 * gap) / 4;
+    const rh = proofRow(w, em);
+    const regions: Region[] = LIMS.map((l, i) => {
+      const tx = x + (i % 4) * (tw + gap);
+      const ty = cy + Math.floor(i / 4) * rh;
+      const on = l === sel;
+      chipBox(k, tx, ty, tw, rh - gap, on);
+      const t = T.lim[l][lang][0];
+      cap(k, tx + tw / 2, ty + (rh - gap) / 2 + 0.22 * em, t, em, { ink: 'ink', w: on ? 700 : 400, anchor: 'middle' });
+      return { kind: 'press', key: 'lim', value: l, on, label: t, x: tx, y: ty, w: tw, h: rh - gap };
     });
-    return [];
+    const ly = cy + 2 * rh + 0.4 * em;
+    k.rect(x, ly, 0.32 * em, proofLine(w, em) - 0.6 * em, undefined, { ink: 'ink', c: MARK });
+    k.text(x + 0.9 * em, ly + 1.0 * em, T.lim[sel][lang][1], { size: 0.82 * em, lh: 0.82 * em * 1.35, font: 'body', maxW: w - 0.9 * em, soft: true });
+    return regions;
   },
-  alt: (_s, lang) => cells.map((c) => c.alt(lang)).join(' '),
-});
-const body = (k: Kit, x: number, y: number, s: string, em: number, maxW: number, size = 0.7) => k.text(x, y, s, { size: size * em, lh: size * em * 1.35, font: 'body', ink: 'ink2', maxW, soft: true });
-const big = (k: Kit, x: number, y: number, s: string, em: number, size = 1.9) => k.text(x, y, s, { size: size * em, font: 'mono', w: 700 });
-const about = (v: number, lang: Lang) => (lang === 'ko' ? `약 ${v}%` : `about ${v}%`);
+  alt: (state, lang) => { const l = asLim(state.lim); return `${T.notProof[lang].join(' ')}. ${T.lim[l][lang][0]}: ${T.lim[l][lang][1]}`; },
+};
 
-const limitsA = row2('limitsA', '1.2', () => 8.0, [
-  { // 빈 매출 처리: Q3·Q4에서 0으로 센 매물(등록 대상 중, 미등록 중)
-    title: (l) => T.cEmpty[l],
-    alt: (l) => `${T.cEmpty[l]}: ${BODY.empty.eligible} / ${num(BODY.eligible)} ${T.emptyElig[l]}, ${BODY.empty.unlicensed} / ${UNL_TOTAL} ${T.emptyUnl[l]}.`,
-    draw(k, x, y, w, em, lang) {
-      ([[BODY.empty.eligible, BODY.eligible, T.emptyElig[lang]], [BODY.empty.unlicensed, UNL_TOTAL, T.emptyUnl[lang]]] as [number, number, string][]).forEach(([n, total, label], i) => {
-        const ey = y + (0.5 + i * 2.3) * em;
-        const nw = k.text(x, ey + 0.95 * em, `${num(n)} / ${num(total)}`, { size: 0.95 * em, font: 'mono', w: 700 }).w;
-        cap(k, x + nw + 0.5 * em, ey + 0.95 * em, label, em);
-        k.rect(x + 0.5, ey + 1.35 * em, w - 1, 0.55 * em, { ink: 'line', w: 1 });
-        k.rect(x, ey + 1.35 * em, (n / total) * w, 0.55 * em, undefined, { ink: 'ink', c: MARK });
-      });
-    },
-  },
-  { // 매출 값의 구성: 본문에 있는 세 숫자만(다른 비율은 계산해 넣지 않는다)
-    title: (l) => T.cValues[l],
-    alt: (l) => `${T.cValues[l]}: ${BODY.emptyPct}% ${T.vEmpty[l]}, ${about(BODY.zeroPct, l)} ${T.vZero[l]}, ${about(BODY.earnPct, l)} ${T.vEarn[l]}.`,
-    draw(k, x, y, w, em, lang) {
-      [[`${BODY.emptyPct}%`, T.vEmpty[lang]], [about(BODY.zeroPct, lang), T.vZero[lang]], [about(BODY.earnPct, lang), T.vEarn[lang]]].forEach(([n, label], i) => {
-        const ey = y + (0.5 + i * 2.0) * em;
-        k.text(x, ey + 0.95 * em, n, { size: 0.95 * em, font: lang === 'ko' && i ? 'body' : 'mono', w: 700 });
-        cap(k, x, ey + 1.75 * em, label, em, { maxW: w });
-      });
-    },
-  },
-]);
-const limitsB = row2('limitsB', '5.3', () => 7.6, [
-  { // 다룬 범위: 18.3% 대 나머지(막대 길이는 18.3 대 81.7, 라벨은 본문의 "약 82%")
-    title: (l) => T.cScope[l],
-    alt: (l) => `${T.cScope[l]}: ${BODY.scopePct}%. ${T.rest[l]}.`,
-    draw(k, x, y, w, em, lang) {
-      big(k, x, y + 2.3 * em, `${BODY.scopePct}%`, em);
-      const a = (BODY.scopePct / 100) * w;
-      k.rect(x, y + 3.0 * em, a, 0.9 * em, undefined, { ink: 'ink' });
-      k.rect(x + a + 1.5, y + 3.0 * em + 0.5, w - a - 2, 0.9 * em - 1, { ink: 'line', w: 1 });
-      cap(k, x + a + 0.4 * em, y + 4.9 * em, T.rest[lang], em, { maxW: w - a - 0.4 * em });
-    },
-  },
-  { // 얇은 근거: 코로나 후 5개 연도(점 5개)의 p값, 매물이 2개·3개뿐인 구분
-    title: (l) => T.cThin[l],
-    alt: (l) => `${T.cThin[l]}: p = ${BODY.p}, ${T.years[l]}. ${T.tiny[l]}.`,
-    draw(k, x, y, w, em, lang) {
-      big(k, x, y + 2.0 * em, `p = ${BODY.p}`, em, 1.45);
-      for (let i = 0; i < BODY.years; i++) k.circle(x + 0.4 * em + i * 1.25 * em, y + 2.9 * em, 0.34 * em, undefined, { ink: 'ink' });
-      cap(k, x, y + 4.0 * em, T.years[lang], em, { maxW: w });
-      body(k, x, y + 5.1 * em, T.tiny[lang], em, w);
-    },
-  },
-]);
-const limitsC = row2('limitsC', 'end', () => 11, [
-  { // 한 시점, 재현 스크립트 없음(빈 네모)
-    title: (l) => T.cSnap[l],
-    alt: (l) => `${T.cSnap[l]}: ${T.june[l]}. ${T.noScript[l]}.`,
-    draw(k, x, y, w, em, lang) {
-      k.text(x, y + 2.0 * em, T.june[lang], { size: 1.45 * em, font: lang === 'ko' ? 'body' : 'mono', w: 700 });
-      k.rect(x + 0.5, y + 3.5 * em - 0.62 * em, 0.7 * em, 0.7 * em, { ink: 'ink', w: 1 });
-      body(k, x + 1.1 * em, y + 3.5 * em, T.noScript[lang], em, w - 1.1 * em, 0.72);
-    },
-  },
-  { // 하지 않은 말: 빈 네모 넷
-    title: (l) => T.cNotSaid[l],
-    alt: (l) => `${T.cNotSaid[l]}: ${T.notSaid[l].join(', ')}.`,
-    draw(k, x, y, w, em, lang) {
-      let ty = y + 1.5 * em;
-      for (const s of T.notSaid[lang]) {
-        k.rect(x + 0.5, ty - 0.62 * em, 0.7 * em, 0.7 * em, { ink: 'ink', w: 1 });
-        ty += body(k, x + 1.1 * em, ty, s, em, w - 1.1 * em, 0.72).lines * 0.72 * em * 1.35 + 0.25 * em;
-      }
-    },
-  },
-]);
-
-export const airbnb: PaperFigure[] = [answers, segments, reviews, unlicensed, hosts, limitsA, limitsB, limitsC];
+export const airbnb: PaperFigure[] = [hero, segments, reviews, hosts, notProof];
