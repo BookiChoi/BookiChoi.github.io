@@ -8,13 +8,13 @@ export const decision: BpTab = {
   draw(k: Kit) {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('THE QUESTIONS BEHIND THE DECISIONS', '결정 뒤의 질문'));
-    k.label(600, 118, L('THE DECISION EACH ONE SERVES', '질문마다 쓰일 결정'));
+    k.label(600, 118, L('DECISIONS', '쓰일 결정'));
     const rows: [string, string][] = L(
       [
         ['Where is the revenue', 'Where to spend investment and marketing budget first. Whether a Superhost program works there.'],
-        ['Is the growth real', 'Whether the growth story has already changed.'],
+        ['Is the growth real', 'Whether the earlier picture still holds, or the growth story changed.'],
         ['Who carries regulatory risk', 'Whether growth rests on non-compliant listings regulators could take down.'],
-        ['Whom to contact first', 'A target list compliance teams can act on Monday morning.'],
+        ['Whom to contact first', 'A target list teams can act on Monday morning.'],
       ],
       [
         ['매출은 어디에 있나', '투자와 마케팅 예산을 어디에 먼저 쓸지. 슈퍼호스트 프로그램이 가장 중요한 구분에서 효과가 있는지.'],
@@ -34,6 +34,7 @@ export const decision: BpTab = {
     k.line([[52, 566], [948, 566]], { ink: 'line', w: 1 });
     k.text(52, 598, L('The four questions form one line.', '네 질문은 한 줄로 이어집니다.'), { size: 20, w: 700 });
     const w = k.label(52, 644, L('WHY THIS COMPANY', '왜 이 기업인가')).w;
-    chip(k, 52 + w + 16, 644, L('New York data · a big company came to mind first', '뉴욕 데이터 · 큰 기업이 먼저 떠오름'));
+    const c1 = chip(k, 52 + w + 16, 644, L('New York data', '뉴욕 데이터'));
+    chip(k, 52 + w + 24 + c1, 644, L('a big company', '큰 기업'));
   },
 };

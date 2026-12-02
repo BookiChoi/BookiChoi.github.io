@@ -18,12 +18,12 @@ export const data: BpTab = {
     const cards: [string, string, string][] = L(
       [
         ['listings', '30,259 rows', 'location, room type, minimum nights, license number, estimated revenue'],
-        ['calendar', '11,152,576 rows', 'availability for the coming year, not actual stays: supporting indicator only'],
+        ['calendar', '11,152,576 rows', 'June 14, 2026 to June 22, 2027: availability, not actual stays. Supporting indicator only'],
         ['reviews', '990,170 rows', 'May 2009 to June 2026: review counts as a proxy for demand'],
       ],
       [
         ['listings', '30,259행', '위치, 숙소 유형, 최소 숙박일, 등록 번호, 최근 365일 추정 매출'],
-        ['calendar', '11,152,576행', '앞으로 1년의 예약 가능 달력, 실제로 묵은 기록이 아님: 보조 지표로만'],
+        ['calendar', '11,152,576행', '2026년 6월 14일~2027년 6월 22일의 예약 가능 달력, 묵은 기록이 아님: 보조 지표로만'],
         ['reviews', '990,170행', '2009년 5월~2026년 6월: 리뷰 수를 수요의 대리 지표로'],
       ],
     );

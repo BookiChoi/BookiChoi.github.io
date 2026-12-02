@@ -34,12 +34,12 @@ export const checks: BpTab = {
       for (const [s, open] of items) y = item(k, x, y, '', s, w, { open }) + 4;
     };
     col(52, 276, L('DATA CLEANING', '데이터 정리'), L(
-      [['5,540 eligible (18.3%)'], ['license: empty = unlicensed, “Exempt” = exempt, number = licensed'], ['0 duplicate rows, 3 tables'], ['2026 left out of growth rates']],
-      [['등록 대상 5,540개(18.3%)'], ['등록 번호: 비어 있으면 미등록, “Exempt”면 면제, 번호가 있으면 등록'], ['중복 행 0, 테이블 3개'], ['2026년은 성장률에서 뺌']],
+      [['5,540 eligible (18.3%): 2,905 exempt · 2,268 licensed · 367 unlicensed'], ['license: empty = unlicensed, “Exempt” = exempt, number = licensed'], ['0 duplicate rows, 3 tables'], ['2026 left out of growth rates']],
+      [['등록 대상 5,540개(18.3%): 면제 2,905 · 등록 2,268 · 미등록 367'], ['등록 번호: 비어 있으면 미등록, “Exempt”면 면제, 번호가 있으면 등록'], ['중복 행 0, 테이블 3개'], ['2026년은 성장률에서 뺌']],
     ));
     col(352, 300, L('STATISTICAL TESTS', '통계 검정'), L(
-      [['Superhost: Mann-Whitney U, p < 0.001 in all 4'], ['Boroughs: Kruskal-Wallis, H = 55.43'], ['Growth: log-linear regression, R² 0.80 · 0.11'], ['Borough × license: χ² = 2,646.2, df 8'], ['Calendar: r = −0.108, supporting only'], ['Gini: a metric, not a test', true]],
-      [['슈퍼호스트: Mann-Whitney U, 4개 모두 p < 0.001'], ['자치구 간: Kruskal-Wallis, H = 55.43'], ['성장률: 로그선형 회귀, R² 0.80 · 0.11'], ['자치구 × 라이선스: χ² = 2,646.2, 자유도 8'], ['캘린더: r = −0.108, 보조 신호로만'], ['지니계수: 검정이 아니라 지표', true]],
+      [['Superhost: Mann-Whitney U, p < 0.001 in all 4'], ['Boroughs, Entire home/apt: Kruskal-Wallis, H = 55.43, p < 0.001'], ['Growth: log-linear regression, R² 0.80 · 0.11'], ['Borough × license: χ² = 2,646.2, df 8, p < 0.001'], ['Calendar: r = −0.108, supporting only'], ['Gini: a metric, not a test', true]],
+      [['슈퍼호스트: Mann-Whitney U, 4개 모두 p < 0.001'], ['자치구 간(Entire home/apt): Kruskal-Wallis, H = 55.43, p < 0.001'], ['성장률: 로그선형 회귀, R² 0.80 · 0.11'], ['자치구 × 라이선스: χ² = 2,646.2, 자유도 8, p < 0.001'], ['캘린더: r = −0.108, 보조 신호로만'], ['지니계수: 검정이 아니라 지표', true]],
     ));
     col(676, 272, L('CODE AND NUMBERS', '코드와 숫자'), L(
       [['cleaning in pandas and SQL, cross-validated on the real database'], ['SQL functions Q1–Q4: no unit tests', true], ['numbers cross-checked: README, notebook, CSVs'], ['fixed: missing rate, meaning of 85.8%']],

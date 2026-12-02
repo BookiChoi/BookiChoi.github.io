@@ -25,20 +25,20 @@ export const limits: BpTab = {
     // ---- 08장의 사실: 칩 네 묶음(왼쪽 둘, 오른쪽 둘) ----
     const group = (x: number, y: number, right: number, head: string, items: string[]) => { k.label(x, y, head, { ink: 'ink' }); return chips(k, x, y + 30, items, right); };
     let y = group(52, 318, 492, L('REVENUE NUMBERS', '매출 숫자'), L(
-      ['estimate, not actual payouts', '28.9% empty · about 55% of the rest are 0', 'about 32% generated revenue', 'Q1 left empty revenue out · Q3, Q4 counted it as 0', '521 of 5,540 eligible · 72 of 367 unlicensed', '$7.0M may be understated'],
-      ['추정치, 실제 정산액이 아님', '28.9% 비어 있음', '값이 있는 매물의 약 55%가 0', '매출이 발생한 매물 약 32%', 'Q1은 빈 매출을 뺌 · Q3·Q4는 0으로 계산', '등록 대상 5,540개 중 521개 · 미등록 367개 중 72개', '$7.0M은 작게 잡혔을 수 있음'],
+      ['estimate, not payouts', '28.9% empty', 'with a value: about 55% are 0', 'about 32% generated revenue', 'Q1: empty excluded', 'Q3, Q4: empty = 0', '521 of 5,540 eligible', '72 of 367 unlicensed', '$7.0M may be understated'],
+      ['추정치, 정산액 아님', '28.9% 비어 있음', '값이 있는 매물의 약 55%가 0', '매출이 발생한 매물 약 32%', 'Q1: 빈 매출 뺌', 'Q3·Q4: 0으로 계산', '5,540개 중 521개', '367개 중 72개', '$7.0M은 작게 잡혔을 수 있음'],
     ));
     group(52, y + 40, 492, L('RECOMMENDATION', '권고'), L(
-      ['top 35 = a list size that can be acted on', 'no evidence that contacting hosts leads to registration', 'Gini 0.62 and 0.63: not comparable'],
-      ['상위 약 35명 = 실행할 수 있는 크기', '연락하면 등록이 이뤄진다는 근거가 아님', '지니계수 0.62와 0.63: 비교할 수 없음'],
+      ['top 35: actionable list size', 'no evidence that contacting hosts leads to registration', 'Gini 0.62, 0.63: not comparable'],
+      ['상위 약 35명: 실행할 수 있는 크기', '연락하면 등록이 이뤄진다는 근거가 아님', '지니계수 0.62·0.63: 비교할 수 없음'],
     ));
     y = group(512, 318, 948, L('GROWTH · SUPERHOST', '성장 · 슈퍼호스트'), L(
-      ['reviews = proxy, not stays or revenue', 'only reviews linked to current listings', '2020, 2026 left out · 5 years, p = 0.041: thin', 'calendar = future availability', 'Superhost: comparison, not cause · top 4 only'],
-      ['리뷰 수 = 대리 지표, 숙박 수나 매출이 아님', '현재 매물과 연결되는 리뷰만', '2020·2026년은 뺌 · 5개 연도, p = 0.041: 얇은 근거', '달력 = 앞으로의 예약 가능 구간', '슈퍼호스트: 비교, 원인이 아님 · 상위 4개 구분에서만'],
+      ['reviews: demand proxy', 'not stays or revenue', 'current listings only', '2020, 2026 left out', '5 years, p = 0.041: thin', 'calendar: future availability', 'Superhost: comparison only', 'top 4 segments only'],
+      ['리뷰 수: 대리 지표', '숙박 수·매출 아님', '현재 매물의 리뷰만', '2020·2026년 뺌', '5개 연도 · p = 0.041', '얇은 근거', '달력: 예약 가능 구간', '슈퍼호스트: 비교일 뿐', '상위 4개 구분만'],
     ));
-    group(512, y + 40, 880, L('DATA · REPRODUCIBILITY', '데이터 · 재현'), L(
-      ['one snapshot, June 2026 · some segments: 2 or 3 listings', 'no SQLite script, file names or download dates'],
-      ['2026년 6월 한 시점의 스냅샷 · 매물 2개·3개뿐인 구분', 'SQLite 스크립트, 원본 파일 이름, 내려받은 날짜 없음'],
+    group(512, y + 40, 948, L('DATA · REPRODUCIBILITY', '데이터 · 재현'), L(
+      ['one snapshot, June 2026', 'Bronx Shared room: 2', 'Staten Island Shared room: 3', 'no SQLite script', 'README: tables, columns only', 'no file names', 'no download dates'],
+      ['2026년 6월 스냅샷', 'Bronx Shared room 2개', 'Staten Island Shared room 3개', 'SQLite 스크립트 없음', 'README: 테이블과 열만', '파일 이름 없음', '내려받은 날짜 없음'],
     ));
   },
 };

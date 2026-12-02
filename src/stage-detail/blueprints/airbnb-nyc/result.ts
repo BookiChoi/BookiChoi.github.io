@@ -26,7 +26,7 @@ export const result: BpTab = {
     const by = 398;
     const bh = 40;
     const X = (pct: number) => bx + (bw * pct) / 100;
-    k.label(bx, by - 14, L('SHARE OF REVENUE BY SEGMENT, %', '구분별 매출 비중, %'));
+    k.label(bx, by - 14, L('SHARE OF REVENUE BY SEGMENT, % · 21,515 LISTINGS WITH A REVENUE VALUE', '구분별 매출 비중, % · 매출 값이 있는 매물 21,515개'));
     SEGS.slice(0, 4).forEach((s, i) => grow(k, X(s.cum - s.share), by, X(s.cum) - X(s.cum - s.share), bh, 1, i + 1)); // 상위 4개가 차례로 차오른다
     k.rect(bx, by, bw, bh, { ink: 'ink', w: 1.6 });
     SEGS.forEach((s, i) => {
@@ -46,5 +46,6 @@ export const result: BpTab = {
     const w1 = chip(k, 52, 644, L('80% of the at-risk revenue', '위험 매출의 80%'));
     chip(k, 52 + w1 + 8, 644, L('a contact list small enough to act on', '바로 실행할 수 있는 크기의 연락 목록'));
     chip(k, 600, 600, L('revenue = estimate for the last 365 days', '매출 = 최근 365일 추정치'), { strong: true });
+    chip(k, 600, 644, L('unlicensed: $7.0M, $5.7M in Manhattan', '미등록 $7.0M, 그중 Manhattan $5.7M'));
   },
 };
