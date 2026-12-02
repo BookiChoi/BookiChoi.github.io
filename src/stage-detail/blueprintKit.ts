@@ -304,7 +304,7 @@ export function countUp(svg: SVGSVGElement) {
     const t0 = performance.now();
     const tick = (now: number) => {
       if (runs.get(el) !== run) return;
-      const u = Math.min(1, (now - t0) / ms);
+      const u = Math.max(0, Math.min(1, (now - t0) / ms)); // rAF 시각이 t0보다 이를 수 있다(음수 방지)
       if (u >= 1 || !el.isConnected) return finish(el);
       const eased = 1 - (1 - u) ** 3;
       spans.forEach((s, i) => { s.textContent = goal[i].replace(NUM, (tok) => countTok(tok, eased)); });
