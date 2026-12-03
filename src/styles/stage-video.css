@@ -4,6 +4,10 @@ html.video-mode { --video-scrim: 0; } /* 영상 위 어두운 막 세기 0..1 */
 /* 고정 전체 화면 영상: .stage-bg 바로 뒤(DOM 순서)라 정적 배경 위, 비네트와 콘텐츠 아래 */
 html.video-mode .video-layer { position: fixed; inset: 0; z-index: var(--z-stage); pointer-events: none; }
 html.video-mode .video-layer video { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* 목표 위치 도착 전(index.ts reveal): 영상은 투명, 그 밑에 정지 이미지(S0·S5 진입만). 공개는 한 번(video-shown) */
+html.video-mode .video-layer .video-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+html.video-mode .video-layer video { position: relative; opacity: 0; transition: opacity 0.2s ease; }
+html.video-mode .video-layer.video-shown video { opacity: 1; }
 html.video-mode .video-layer::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / var(--video-scrim)); }
 
 /* 스냅 해제: 이동은 guided.ts가 맡는다. 섹션 사이 투명 런웨이(.video-runway)는 높이만 인라인으로 받는다. stage.css의 mandatory(:49)와 s6-inside proximity(:52)보다 특이도가 높다.

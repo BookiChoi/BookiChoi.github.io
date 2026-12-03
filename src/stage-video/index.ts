@@ -43,6 +43,22 @@ export function initVideo(fallback: () => void): void {
   video.defaultMuted = video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';
+  // 목표 도착 전 정지 이미지(S0·S5 진입만). 레이어가 hidden이어도 지금 받아 둔다
+  const posterKey = ['#projects', '#s5'].includes(location.hash) ? 's5' : scrollY <= 2 ? 's0' : null;
+  let poster: HTMLImageElement | null = null;
+  if (posterKey) {
+    poster = document.createElement('img');
+    poster.className = 'video-poster';
+    poster.alt = '';
+    poster.decoding = 'async';
+    poster.onerror = () => {
+      poster?.remove();
+      poster = null;
+      if (scroll && t0 < 0.5) reveal('s0');
+    };
+    poster.src = `/video/posters/poster-${PORTRAIT ? 'mobile' : 'desktop'}-${posterKey}.jpg`;
+    layer.append(poster);
+  }
   layer.append(video);
   document.querySelector('.stage-bg')?.after(layer);
 
@@ -66,6 +82,20 @@ export function initVideo(fallback: () => void): void {
   let seekSum = 0;
   let seekMax = 0;
   let nextReport = 0;
+  // 공개(A): 영상은 목표 위치에 도착할 때까지 투명(stage-video.css), 한 번 공개하면 다시 숨기지 않는다
+  let t0 = 0; // 진입 때 목표 시간(cur는 아직 0)
+  let enterAt = 0;
+  let landed = false; // seeked가 한 번이라도 왔는지
+  let revealed = false;
+  let revealTimer = 0;
+  let revealNote = '';
+  const reveal = (why: 'seeked' | 'timeout' | 's0') => {
+    if (revealed) return;
+    revealed = true;
+    clearTimeout(revealTimer);
+    layer.classList.add('video-shown');
+    revealNote = why === 's0' ? 's0' : `${why} ${Math.round(performance.now() - enterAt)}ms`;
+  };
 
   // 런웨이를 넣거나 뺄 때: 화면 top에 걸린 섹션을 같은 화면 위치에 둔다(새로고침·#projects처럼 이미 스크롤된 상태)
   const keepView = (change: () => void) => {
@@ -106,6 +136,7 @@ export function initVideo(fallback: () => void): void {
     done = true;
     stop();
     clearTimeout(timer);
+    clearTimeout(revealTimer);
     ac.abort();
     video.removeAttribute('src');
     video.load(); // 진행 중인 다운로드를 끊는다
@@ -138,6 +169,7 @@ export function initVideo(fallback: () => void): void {
       seekAt = performance.now();
       video.currentTime = cur;
     }
+    if (!revealed && landed && !video.seeking && Math.abs(video.currentTime - cur) < FRAME) reveal('seeked');
     if (debug && now >= nextReport) {
       nextReport = now + 250;
       const avg = seeks ? seekSum / seeks : 0;
@@ -146,7 +178,7 @@ export function initVideo(fallback: () => void): void {
           `y ${Math.round(scrollY)}  sec ${scroll.sec.toFixed(3)}  pps ${PPS}  len ${root.scrollHeight - innerHeight}px  ` +
           `${mobile ? 'mobile' : 'desktop'}` +
           (guided ? `  guided ${guided.state()}` : '') +
-          `  rs ${video.readyState} sk ${+video.seeking} pa ${+video.paused} buf ${video.buffered.length}`,
+          `  rs ${video.readyState} sk ${+video.seeking} pa ${+video.paused} buf ${video.buffered.length}  reveal ${revealNote || 'wait'}`,
       );
     }
   };
@@ -175,6 +207,15 @@ export function initVideo(fallback: () => void): void {
     debug = createDebug();
     guided = createGuided(signal, { speed: GUIDED_SPEED });
     relayout(); // 정지점을 넘기고 정지점 사이에 있으면 맞춘다
+    enterAt = performance.now();
+    t0 = timeAt(points, scrollY);
+    const posterT = posterKey === 's5' ? anchors.find((a) => a.sec === 5)?.t : anchors[0].t;
+    if (poster && (posterT === undefined || Math.abs(t0 - posterT) > 0.5)) {
+      poster.remove(); // 앵커에서 먼 위치면 다른 장면이라 쓰지 않는다
+      poster = null;
+    }
+    if (!poster && t0 < 0.5) reveal('s0'); // 맨 위 첫 화면은 비우지 않는다
+    else revealTimer = window.setTimeout(() => reveal('timeout'), 3000); // 영영 숨겨진 채 남지 않게
     addEventListener('resize', relayout, { signal });
     const ro = new ResizeObserver(relayout); // 폰트 로드·S6 높이 변화. 같은 높이를 다시 쓰면 크기가 안 바뀌어 반복되지 않는다
     ro.observe(document.body);
@@ -190,6 +231,7 @@ export function initVideo(fallback: () => void): void {
   video.addEventListener(
     'seeked',
     () => {
+      landed = true;
       if (!seekAt) return;
       const d = performance.now() - seekAt;
       seekAt = 0;
