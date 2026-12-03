@@ -6,7 +6,6 @@ dataset: "Inside Airbnb, New York City (June 2026)"
 tags: ["SQL", "Python", "Statistics", "EDA"]
 coverHue: 350
 order: 2
-status: planned
 attribution:
   - "데이터: Inside Airbnb, New York City, June 2026 (https://insideairbnb.com/get-the-data/). 라이선스: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)."
 ---

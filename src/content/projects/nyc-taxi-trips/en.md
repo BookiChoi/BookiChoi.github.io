@@ -5,7 +5,6 @@ company: "New York City"
 dataset: "NYC TLC Trip Record Data, 2023–2026; MTA Central Business District Taxi Zones"
 coverHue: 225
 order: 4
-status: planned
 attribution:
   - "Trips: NYC Taxi and Limousine Commission, Trip Record Data."
   - "Congestion zone definition: Metropolitan Transportation Authority, Central Business District Taxi Zones."

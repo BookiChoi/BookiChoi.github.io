@@ -5,7 +5,6 @@ company: "Netflix"
 dataset: "Netflix What We Watched 보고서(2023년 상반기~2026년 상반기), IMDb Non-Commercial Datasets(장르 라벨만)"
 coverHue: 210
 order: 1
-status: planned
 attribution:
   - "시청시간: Netflix What We Watched 보고서."
   - "Genre labels: Information courtesy of IMDb (https://www.imdb.com). Used with permission. Data from the IMDb Non-Commercial Datasets (https://data.imdb.com/non-commercial-datasets), used for personal, non-commercial purposes; only aggregated results are published."

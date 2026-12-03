@@ -5,7 +5,6 @@ company: "Netflix"
 dataset: "Netflix What We Watched reports (H1 2023 – H1 2026); IMDb Non-Commercial Datasets (genre labels only)"
 coverHue: 210
 order: 1
-status: planned
 attribution:
   - "Viewing hours: Netflix, What We Watched reports."
   - "Genre labels: Information courtesy of IMDb (https://www.imdb.com). Used with permission. Data from the IMDb Non-Commercial Datasets (https://data.imdb.com/non-commercial-datasets), used for personal, non-commercial purposes; only aggregated results are published."

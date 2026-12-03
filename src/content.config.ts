@@ -14,7 +14,6 @@ const projects = defineCollection({
     tags: z.array(z.string()).default([]),
     coverHue: z.number().min(0).max(360).default(0),
     order: z.number().default(99),
-    status: z.enum(['planned', 'in-progress', 'done']).default('planned'),
     attribution: z.array(z.string()).default([]),
     links: z.array(z.object({ label: z.string(), url: z.string() })).default([]),
   }),

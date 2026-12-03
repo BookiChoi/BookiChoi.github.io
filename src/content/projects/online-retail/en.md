@@ -5,7 +5,6 @@ company: "UK online retailer"
 dataset: "UCI Online Retail"
 coverHue: 150
 order: 3
-status: planned
 attribution:
   - "Source: UCI Machine Learning Repository, Online Retail (Chen, 2015), CC BY 4.0."
 ---

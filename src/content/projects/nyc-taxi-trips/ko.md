@@ -5,7 +5,6 @@ company: "뉴욕시"
 dataset: "NYC TLC 운행 기록(2023–2026년), MTA 혼잡 구역 택시 구역 목록"
 coverHue: 225
 order: 4
-status: planned
 attribution:
   - "운행 기록: NYC Taxi and Limousine Commission, Trip Record Data."
   - "혼잡 구역 정의: Metropolitan Transportation Authority, Central Business District Taxi Zones."
