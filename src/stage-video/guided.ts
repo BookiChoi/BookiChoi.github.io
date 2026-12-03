@@ -8,6 +8,7 @@ const LEAVE_END_MS = 300; // 마지막 정지점(S6)에서 떠날 때 ABOUT 페�
 const IDLE_MS = 150; // 스크롤이 이만큼 멈추면 정지점 사이에 걸린 위치를 가장 가까운 정지점으로 맞춘다
 const WHEEL_MIN = 4; // 이보다 작은 휠 delta는 이동으로 보지 않는다
 const TAIL_GAP_MS = 100; // S6 글 맨 위에서: 직전 휠과 이 간격 이내면 같은 제스처(관성 꼬리)라 S5로 떠나지 않는다
+const ACC_PX = 24; // S6 글 맨 위에서 시작한 휠 제스처가 위로 이만큼(px) 쌓이면 S5로
 const PULL_PX = 60; // S6 글 맨 위에서 손가락을 이만큼 더 아래로 끌면 S5로
 const KEY_STEP = 40; // S6 글: ↑↓ 한 번에 움직이는 px(PageUp/Down·Space는 화면의 0.9)
 const IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
@@ -96,6 +97,9 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   let off = 0;
   let maxOff = 0;
   let lastWheel = -Infinity;
+  let startedAtTop = false; // 이번 휠 제스처가 글 맨 위(off 0)에서 잠금 밖으로 시작했다
+  let acc = 0; // 그 제스처의 위쪽 delta 누적(px, 음수)
+  let fired = false; // 그 제스처에서 이미 S5로 떠났다
   const setOff = (v: number) => {
     if (!story) return;
     const n = Math.max(0, Math.min(maxOff, Math.round(v)));
@@ -187,13 +191,24 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
       const dir = Math.sign(e.deltaY);
       if (atS6()) { // S6: 글을 직접 움직인다. 첫 휠을 막으면 같은 제스처의 관성 꼬리도 취소 가능한 채로 온다
         const now = performance.now();
-        const gap = now - lastWheel;
+        // 제스처 = 간격 TAIL_GAP_MS 이하로 이어진 휠(작은 delta도 포함: 트랙패드는 첫 이벤트가 −1처럼 작다).
+        // 글 맨 위에서 시작한(잠금 밖) 제스처만 위쪽 delta를 누적해 ACC_PX를 넘으면 S5로(제스처당 한 번).
+        // off > 0에서 시작해 맨 위에 닿은 제스처(관성 꼬리 포함)는 끝날 때까지 떠나지 않는다
+        if (now - lastWheel > TAIL_GAP_MS) {
+          startedAtTop = off === 0 && !busy();
+          acc = 0;
+          fired = false;
+        }
         lastWheel = now;
         if (e.cancelable) e.preventDefault();
         if (busy()) return; // 도착 직후 잠금(이전 제스처의 꼬리)
         const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? s6!.clientHeight : 1);
-        if (d > 0 || off > 0) return setOff(off + d); // 아래로, 또는 글 맨 위까지(0에서 멈춘다)
-        if (d < 0 && gap > TAIL_GAP_MS && Math.abs(d) >= WHEEL_MIN) go(-1); // 글 맨 위에서 쉬었다가 새로 올린 휠만 S5로
+        if (d > 0) return (acc = 0), setOff(off + d); // 아래로(읽기)
+        if (off > 0) return setOff(off + d); // 글 맨 위까지(0에서 멈추고 누적하지 않는다)
+        if (d < 0 && startedAtTop && !fired && (acc += d) <= -ACC_PX) {
+          fired = true;
+          go(-1);
+        }
         return;
       }
       if (busy()) return e.preventDefault();
