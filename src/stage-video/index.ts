@@ -59,6 +59,8 @@ export function initVideo(fallback: () => void): void {
   let goal = 0; // 스크롤에서 구한 목표 시간
   let prevGoal = 0;
   let cur = 0; // 목표를 부드럽게 따라가는 시간(이 값으로 seek)
+  // iOS Safari: 새 문서는 동작 전 프레임이 안 오고 걸린 seek가 끝나지 않을 수 있다. 음소거 play() → pause() 뒤 목표로 다시 seek
+  const prime = () => video.play().then(() => { video.pause(); video.currentTime = cur; }).catch(() => {});
   let seekAt = 0;
   let seeks = 0;
   let seekSum = 0;
@@ -143,7 +145,8 @@ export function initVideo(fallback: () => void): void {
         `video t ${video.currentTime.toFixed(2)} → ${goal.toFixed(2)}  seek avg ${avg.toFixed(0)}ms max ${seekMax.toFixed(0)}ms (n ${seeks})  ` +
           `y ${Math.round(scrollY)}  sec ${scroll.sec.toFixed(3)}  pps ${PPS}  len ${root.scrollHeight - innerHeight}px  ` +
           `${mobile ? 'mobile' : 'desktop'}` +
-          (guided ? `  guided ${guided.state()}` : ''),
+          (guided ? `  guided ${guided.state()}` : '') +
+          `  rs ${video.readyState} sk ${+video.seeking} pa ${+video.paused} buf ${video.buffered.length}`,
       );
     }
   };
@@ -178,6 +181,7 @@ export function initVideo(fallback: () => void): void {
     signal.addEventListener('abort', () => ro.disconnect());
     document.addEventListener('visibilitychange', () => (document.hidden ? (guided?.flush(), stop()) : start()), { signal });
     start();
+    prime(); // 거부되면(정책) 아래 첫 pointerdown이 대비
     startBooks();
   };
 
@@ -195,7 +199,7 @@ export function initVideo(fallback: () => void): void {
     },
     { signal },
   );
-  // iOS Safari: 첫 터치에서 한 번 재생했다 멈춰야 currentTime 변경이 화면에 반영된다
-  addEventListener('pointerdown', () => video.play().then(() => video.pause()).catch(() => {}), { once: true, signal });
+  // iOS Safari: 첫 터치에서 한 번 재생했다 멈추고 목표로 다시 맞춘다(진입 때 프라이밍이 거부됐을 때의 대비)
+  addEventListener('pointerdown', prime, { once: true, signal });
   video.src = cfg.src;
 }
