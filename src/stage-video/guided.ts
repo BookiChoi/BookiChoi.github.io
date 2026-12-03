@@ -7,8 +7,6 @@ const SWIPE_PX = 40; // 터치 제스처당 한 칸
 const LEAVE_END_MS = 300; // 마지막 정지점(S6)에서 떠날 때 ABOUT 페이드 아웃(stage-video.css 0.3초)을 기다린다
 const IDLE_MS = 150; // 스크롤이 이만큼 멈추면 정지점 사이에 걸린 위치를 가장 가까운 정지점으로 맞춘다
 const WHEEL_MIN = 4; // 이보다 작은 휠 delta는 이동으로 보지 않는다
-const TAIL_GAP_MS = 100; // S6 경계에 닿은 휠 꼬리: 이 간격 이내의 wheel은 같은 제스처
-const THAW_MS = 120; // 마지막 wheel 뒤 이만큼 지나면 얼린 문서 스크롤을 푼다
 const IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
 
 type Move = { from: number; x0: number; to: number; t0: number; dur: number; ease: boolean; toEnd: boolean };
@@ -109,39 +107,8 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
     logLock();
     text(cur, false);
   };
-  // S6 top 위 방향 휠 관성 꼬리: 첫 wheel만 cancelable이고 꼬리(약 1초)는 preventDefault가 안 먹어, 꼬리마다 네이티브 스크롤이 S6 top을
-  // 넘고 경계 snap이 되돌리는 왕복이 반복됐다(덜덜거림). 꼬리가 경계를 처음 넘으면 snap 한 번 뒤 문서 스크롤을 잠깐 얼리고(overflow hidden),
-  // 마지막 wheel 뒤 THAW_MS에 푼다. 같은 꼬리(간격 TAIL_GAP_MS 이하)의 wheel은 새 이동을 시작하지 않는다. 터치 경로는 그대로
-  let lastWheel = -Infinity;
-  let tail = false; // 경계에 닿은 휠 제스처가 이어지는 중
-  let frozen: { overflow: string; pr: string } | null = null;
-  let thawTimer = 0;
-  const freeze = () => {
-    if (frozen) return;
-    frozen = { overflow: root.style.overflow, pr: root.style.paddingRight };
-    const w0 = root.clientWidth;
-    root.style.overflow = 'hidden';
-    const dw = w0 - root.clientWidth; // 스크롤바가 사라진 만큼(scrollbar-gutter: stable·오버레이 스크롤바면 0)
-    if (dw > 0) root.style.paddingRight = `${parseFloat(getComputedStyle(root).paddingRight) + dw}px`;
-    log('freeze', dw);
-  };
-  const thaw = () => {
-    clearTimeout(thawTimer);
-    if (!frozen) return;
-    root.style.overflow = frozen.overflow;
-    root.style.paddingRight = frozen.pr;
-    frozen = null;
-    log('thaw');
-  };
-  const armThaw = () => {
-    clearTimeout(thawTimer);
-    thawTimer = window.setTimeout(thaw, THAW_MS);
-  };
-
   const start = (from: number, to: number, jump: boolean) => {
     pin = 0;
-    tail = false;
-    thaw();
     const dur = jump ? GUIDED_JUMP_MS : (Math.abs(ts[to] - ts[from]) * 1000) / opts.speed;
     // 마지막 정지점(S6)을 떠날 때는 ABOUT이 먼저 사라지게(CSS 0.3초) 영상 이동을 그만큼 늦춘다
     const leave = from === last() && !jump; // 숨긴 뒤 끝 앵커에서 출발해 첫 프레임부터 영상이 움직인다
@@ -159,8 +126,6 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
 
   /** 한 칸 이동. 처리했으면 true(호출한 쪽이 preventDefault) */
   const go = (dir: number): boolean => {
-    tail = false;
-    thaw();
     if (busy()) return log('go', dir, 'busy'), true;
     if (native(dir)) return log('go', dir, 'native'), false;
     const i = nearest(scrollY);
@@ -177,15 +142,6 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
       if (e.ctrlKey || locked() || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       if (e.shiftKey && atS5()) return; // S5 폴더 캐러셀의 shift+휠(books.ts)
       const dir = Math.sign(e.deltaY);
-      const now = performance.now();
-      const gap = now - lastWheel;
-      lastWheel = now;
-      if (tail && gap <= TAIL_GAP_MS) { // 경계에 닿은 꼬리: 새 이동 없이 흡수하고 얼림을 연장
-        if (e.cancelable) e.preventDefault();
-        if (frozen) armThaw();
-        return;
-      }
-      if (tail) { tail = false; thaw(); } // 꼬리가 끝난 뒤의 새 제스처: 기존 처리
       if (busy()) return e.preventDefault();
       if (native(dir)) return;
       e.preventDefault();
@@ -274,7 +230,6 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
 
   // 정지점 사이에 멈춘 위치(새로고침 복원, 해시, Cmd+F, Tab, 스크롤바)와 S6에서 위로 올라온 경우를 맞춘다
   const settle = () => {
-    if (performance.now() - lastWheel >= THAW_MS) thaw(); // 꼬리가 끝났으면 푼다(꼬리 중에는 armThaw 타이머가 맡는다)
     if (move || locked()) return;
     const p = pinned();
     if (p >= 0) return void (Math.abs(scrollY - xs[p]) > 1 && snap(p, 'pinned'));
@@ -305,13 +260,7 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
       if (move || locked()) return;
       clearTimeout(idle);
       // S6에서 위로 올라와 끝 정지점을 지났으면 끝으로. 스크롤바·찾기로 S5 위까지 크게 뛰었으면 아래 settle이 가장 가까운 정지점으로
-      if (prev >= end() - 1 && scrollY < end() - 1 && scrollY > xs[last() - 1]) {
-        if (frozen) return; // 얼린 동안은 다시 넘지 않는다(안전장치: 반복 snap 없음)
-        snap(last(), 'boundary');
-        // 휠 꼬리가 넘겼으면(직전 wheel이 TAIL_GAP_MS 이내) 꼬리가 끝날 때까지 문서 스크롤을 얼린다
-        if (performance.now() - lastWheel <= TAIL_GAP_MS) { tail = true; freeze(); armThaw(); }
-        return;
-      }
+      if (prev >= end() - 1 && scrollY < end() - 1 && scrollY > xs[last() - 1]) return snap(last(), 'boundary');
       idle = window.setTimeout(settle, IDLE_MS);
     },
     { passive: true, signal },
@@ -330,14 +279,9 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
     signal.addEventListener('abort', () => logEl.remove());
   }
 
-  // 얼린 문서 스크롤은 페이지를 떠나거나 숨길 때도 반드시 푼다
-  addEventListener('pagehide', thaw, { signal });
-  document.addEventListener('visibilitychange', () => document.hidden && thaw(), { signal });
-
   signal.addEventListener('abort', () => {
     cancelAnimationFrame(raf);
     clearTimeout(idle);
-    thaw();
     move = null;
   });
 
