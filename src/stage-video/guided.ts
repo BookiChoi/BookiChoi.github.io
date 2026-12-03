@@ -30,7 +30,6 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   let idle = 0;
   let lastY = scrollY;
   let first = true;
-  let over = false; // S6 안에서 위로 가던 네이티브 스크롤(관성·드래그)이 S6 top을 넘었다: 스크롤이 멈춘 뒤 settle이 한 번 맞춘다
   // #projects·#s5로 들어오면(상세 페이지의 "Back to projects", 직접 링크) S5에 세운다. 브라우저 해시 스크롤은 런웨이·글자 고정 뒤에
   // 늦게 와서(대상 #projects가 fixed) 위치를 틀어 놓으므로, 이 시간 안에는 맞춤이 S5로 돌아간다. 사용자가 이동을 시작하면 끝
   let pin = /^#(projects|s5)$/.test(location.hash) ? performance.now() + 2000 : 0;
@@ -41,8 +40,6 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   const busy = () => !!move || performance.now() < until;
   // 끝 정지점에서 아래로, 또는 S6 안: 가로채지 않는다
   const native = (dir: number) => scrollY > end() + 1 || (scrollY >= end() - 1 && dir > 0);
-  /** S6 안에서 위로 dy(px, 음수)만큼 가면 S6 top을 넘는가: 넘기 전에 막을 때 쓴다 */
-  const crosses = (dy: number) => dy < 0 && scrollY > end() + 1 && scrollY + dy < end() - 1;
   const pinned = () => (performance.now() < pin ? xs.indexOf(tops[5]) : -1);
   const nearest = (y: number) => xs.reduce((b, x, i) => (Math.abs(x - y) < Math.abs(xs[b] - y) ? i : b), 0);
   const put = (y: number) => {
@@ -78,7 +75,6 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   };
   const start = (from: number, to: number, jump: boolean) => {
     pin = 0;
-    over = false; // 점 클릭·포커스로 이동이 시작되면 넘김 표시는 의미가 없다
     const dur = jump ? GUIDED_JUMP_MS : (Math.abs(ts[to] - ts[from]) * 1000) / opts.speed;
     // 마지막 정지점(S6)을 떠날 때는 ABOUT이 먼저 사라지게(CSS 0.3초) 영상 이동을 그만큼 늦춘다
     const leave = from === last() && !jump; // 숨긴 뒤 끝 앵커에서 출발해 첫 프레임부터 영상이 움직인다
@@ -96,7 +92,6 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   /** 한 칸 이동. 처리했으면 true(호출한 쪽이 preventDefault) */
   const go = (dir: number): boolean => {
     if (busy()) return true;
-    if (over) return (over = false), snap(last()), true; // 넘은 채 멈추기 전의 입력: 먼저 S6 top으로(가장 가까운 정지점은 S5일 수 있다)
     if (native(dir)) return false;
     const i = nearest(scrollY);
     const to = Math.min(last(), Math.max(0, i + dir));
@@ -112,8 +107,6 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
       if (e.shiftKey && atS5()) return; // S5 폴더 캐러셀의 shift+휠(books.ts)
       const dir = Math.sign(e.deltaY);
       if (busy()) return e.preventDefault();
-      // S6 안에서 위로: 이번 delta가 S6 top을 넘으면 브라우저 스크롤 대신 S6 top에 세운다(넘은 뒤 되돌리면 관성과 다툰다)
-      if (crosses(e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1))) return void (e.preventDefault(), snap(last()));
       if (native(dir)) return;
       e.preventDefault();
       if (Math.abs(e.deltaY) * (e.deltaMode === 1 ? 16 : 1) >= WHEEL_MIN) go(dir);
@@ -126,38 +119,22 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   let tx = 0;
   let gesture: 'pending' | 'native' | 'guided' = 'pending';
   let used = false;
-  let lastTY = 0; // 직전 touchmove의 손가락 y
-  let held = false; // 이 제스처에서 S6 top에 세웠다
   // S5 정지점에 서 있다(폴더 캐러셀의 가로 입력을 통과시킨다)
   const atS5 = () => !move && cur === xs.indexOf(tops[5]);
   addEventListener(
     'touchstart',
     (e) => {
       ty = e.touches.length === 1 ? e.touches[0].clientY : null;
-      lastTY = ty ?? 0;
       tx = e.touches[0]?.clientX ?? 0;
       gesture = 'pending';
       used = false;
-      held = false;
     },
     { passive: true, signal },
   );
   addEventListener(
     'touchmove',
     (e) => {
-      if (ty === null || locked()) return;
-      const step = lastTY - e.touches[0].clientY; // 직전 touchmove부터, < 0: 위로 스크롤
-      lastTY = e.touches[0].clientY;
-      if (gesture === 'native') {
-        // S6 안에서 시작한 위 드래그가 S6 top을 넘으려 하면 막고 S6 top에 세운다. 이 제스처의 나머지 위 드래그도 막는다(떠나기는 새 제스처로).
-        // 스크롤이 시작된 뒤라 취소할 수 없으면(iOS) 넘은 것을 scroll 핸들러가 표시하고 멈춘 뒤 settle이 한 번 맞춘다
-        if (e.cancelable && ((held && step < 0) || crosses(step))) {
-          e.preventDefault();
-          if (!held) snap(last());
-          held = true;
-        }
-        return;
-      }
+      if (ty === null || locked() || gesture === 'native') return;
       const dy = ty - e.touches[0].clientY; // > 0: 손가락이 위로 = 아래로 이동
       if (gesture === 'pending') {
         if (atS5() && Math.abs(tx - e.touches[0].clientX) > Math.abs(dy)) return void (gesture = 'native'); // 캐러셀 드래그
@@ -218,10 +195,6 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   // 정지점 사이에 멈춘 위치(새로고침 복원, 해시, Cmd+F, Tab, 스크롤바)와 S6에서 위로 올라온 경우를 맞춘다
   const settle = () => {
     if (move || locked()) return;
-    if (over) {
-      over = false;
-      if (scrollY < end() - 1) return snap(last()); // S6 위로 넘은 채 멈췄다. 그사이 S6 안으로 돌아왔으면 아래 S6 분기
-    }
     const p = pinned();
     if (p >= 0) return void (Math.abs(scrollY - xs[p]) > 1 && snap(p));
     // 스크롤바·찾기·#s6처럼 정지점을 거치지 않고 S6 안으로 들어왔으면 마지막 정지점으로 보고 S6를 보인다
@@ -250,11 +223,8 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
       lastY = scrollY;
       if (move || locked()) return;
       clearTimeout(idle);
-      // S6에서 위로 올라와 끝 정지점을 지났으면 끝으로. 즉시 되돌리면 이어지는 관성·드래그와 이벤트마다 다투므로(덜덜거림)
-      // 표시만 하고 스크롤이 IDLE_MS 멈춘 뒤 settle이 한 번 맞춘다. 영상이 다시 움직이는 끝 앵커 위까지 가면 바로 맞춘다.
-      // 스크롤바·찾기로 S5 위까지 크게 뛰었으면 아래 settle이 가장 가까운 정지점으로
-      if (prev >= end() - 1 && scrollY < end() - 1 && scrollY > xs[last() - 1]) over = true;
-      if (over && scrollY < xe) return void ((over = false), snap(last()));
+      // S6에서 위로 올라와 끝 정지점을 지났으면 끝으로. 스크롤바·찾기로 S5 위까지 크게 뛰었으면 아래 settle이 가장 가까운 정지점으로
+      if (prev >= end() - 1 && scrollY < end() - 1 && scrollY > xs[last() - 1]) return snap(last());
       idle = window.setTimeout(settle, IDLE_MS);
     },
     { passive: true, signal },
