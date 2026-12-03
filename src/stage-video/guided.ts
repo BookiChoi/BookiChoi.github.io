@@ -207,7 +207,13 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
         if (e.cancelable) e.preventDefault();
         if (busy()) return; // 도착 직후 잠금(이전 제스처의 꼬리)
         const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? s6!.clientHeight : 1);
-        if (d > 0) return (acc = 0), setOff(off + d); // 아래로(읽기)
+        if (d > 0) { // 아래로(읽기). 트랙패드는 내리다 바로 올리면 휠이 끊기지 않고 이어지므로, 내린 제스처는 "맨 위에서 시작"이 아니게 한다
+          acc = 0;
+          startedAtTop = false;
+          setOff(off + d);
+          if (off > 0) rose = true; // 맨 위로 돌아와도 TOP_REST_MS 쉬어야 떠난다
+          return;
+        }
         if (off > 0) return (rose = true), setOff(off + d); // 글 맨 위까지(0에서 멈추고 누적하지 않는다)
         if (d < 0 && startedAtTop && !fired && (acc += d) <= -ACC_PX) {
           fired = true;
