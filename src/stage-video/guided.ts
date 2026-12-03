@@ -42,14 +42,46 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   const native = (dir: number) => scrollY > end() + 1 || (scrollY >= end() - 1 && dir > 0);
   const pinned = () => (performance.now() < pin ? xs.indexOf(tops[5]) : -1);
   const nearest = (y: number) => xs.reduce((b, x, i) => (Math.abs(x - y) < Math.abs(xs[b] - y) ? i : b), 0);
+  // --- 임시 진단(?s6log): S6 경계 스크롤 기록. 읽기만 하고 동작은 바꾸지 않는다. 진단이 끝나면 이 커밋을 통째로 되돌린다 ---
+  // 한 줄 = [시각 ms, 종류, rel(scrollY − S6 top), …]. S6 근처(S5 정지점 아래) 이벤트 뒤 2초 동안 rAF마다 'f' 줄(곡선 복원용)
+  const LOG = new URLSearchParams(location.search).has('s6log');
+  const logs: unknown[][] = [];
+  const logEl = LOG ? document.createElement('div') : null;
+  let trackUntil = 0;
+  let tracking = false;
+  let paint = 0;
+  const log = (kind: string, ...v: unknown[]) => {
+    if (!LOG) return;
+    const now = performance.now();
+    logs.push([Math.round(now), kind, Math.round(scrollY - end()), ...v]);
+    if (kind !== 'f' && xs.length > 1 && scrollY > xs[last() - 1]) {
+      trackUntil = now + 2000;
+      if (!tracking) { tracking = true; requestAnimationFrame(trackFrame); }
+    }
+    if (!paint) paint = requestAnimationFrame(() => { paint = 0; if (logEl) logEl.textContent = logs.slice(-40).map((r) => r.join(' ')).join('\n'); });
+  };
+  const trackFrame = (now: number) => {
+    if (now > trackUntil || signal.aborted) return void (tracking = false);
+    log('f');
+    requestAnimationFrame(trackFrame);
+  };
+  const logLock = () => {
+    if (!LOG) return;
+    log('lock-start', GUIDED_COOLDOWN_MS);
+    setTimeout(() => log('lock-end'), GUIDED_COOLDOWN_MS);
+  };
+  // --- 임시 진단 끝 ---
+
   const put = (y: number) => {
     lastY = y; // 이 scrollTo가 낳을 scroll 이벤트를 "위로 올라옴"으로 오인하지 않게
     scrollTo({ top: y, behavior: 'instant' });
   };
-  const snap = (i: number) => {
+  const snap = (i: number, why = '?') => {
+    log('snap', why, i);
     cur = i;
     put(xs[i]);
     until = performance.now() + GUIDED_COOLDOWN_MS;
+    logLock();
     text(cur, false);
   };
 
@@ -69,8 +101,10 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
     cancelAnimationFrame(raf);
     put(xs[move.to]);
     cur = move.to;
+    log('move-end', cur);
     move = null;
     until = performance.now() + GUIDED_COOLDOWN_MS;
+    logLock();
     text(cur, false);
   };
   const start = (from: number, to: number, jump: boolean) => {
@@ -79,6 +113,7 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
     // 마지막 정지점(S6)을 떠날 때는 ABOUT이 먼저 사라지게(CSS 0.3초) 영상 이동을 그만큼 늦춘다
     const leave = from === last() && !jump; // 숨긴 뒤 끝 앵커에서 출발해 첫 프레임부터 영상이 움직인다
     move = { from: leave ? -1 : from, x0: leave ? xe : scrollY, to, t0: performance.now() + (leave ? LEAVE_END_MS : 0), dur: Math.max(1, dur), ease: jump, toEnd: to === last() && !jump };
+    log('move-start', from, to, leave, Math.round(dur));
     clearTimeout(idle);
     raf = requestAnimationFrame(step);
     text(cur, true);
@@ -91,11 +126,12 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
 
   /** 한 칸 이동. 처리했으면 true(호출한 쪽이 preventDefault) */
   const go = (dir: number): boolean => {
-    if (busy()) return true;
-    if (native(dir)) return false;
+    if (busy()) return log('go', dir, 'busy'), true;
+    if (native(dir)) return log('go', dir, 'native'), false;
     const i = nearest(scrollY);
     const to = Math.min(last(), Math.max(0, i + dir));
-    if (at() < 0) snap(i); // 정지점 사이에 있었으면 먼저 맞춘다
+    log('go', dir, at() < 0 ? 'between' : to !== i ? `move ${i}->${to}` : 'edge');
+    if (at() < 0) snap(i, 'go-between'); // 정지점 사이에 있었으면 먼저 맞춘다
     else if (to !== i) start(i, to, false);
     return true;
   };
@@ -165,7 +201,7 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
         dir = e.shiftKey ? -1 : 1;
       } else if (e.key === 'Home' || (e.key === 'End' && !native(1))) {
         e.preventDefault();
-        if (!busy()) snap(e.key === 'Home' ? 0 : last());
+        if (!busy()) snap(e.key === 'Home' ? 0 : last(), 'key-home-end');
         return;
       } else return;
       if (go(dir)) e.preventDefault();
@@ -196,11 +232,11 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   const settle = () => {
     if (move || locked()) return;
     const p = pinned();
-    if (p >= 0) return void (Math.abs(scrollY - xs[p]) > 1 && snap(p));
+    if (p >= 0) return void (Math.abs(scrollY - xs[p]) > 1 && snap(p, 'pinned'));
     // 스크롤바·찾기·#s6처럼 정지점을 거치지 않고 S6 안으로 들어왔으면 마지막 정지점으로 보고 S6를 보인다
     if (scrollY >= end() - 1) return void (cur !== last() && text((cur = last()), false));
     const i = at();
-    if (i < 0) snap(nearest(scrollY));
+    if (i < 0) snap(nearest(scrollY), 'settle');
     else if (i !== cur) text((cur = i), false); // 다른 경로(스크롤바 등)로 정지점에 정확히 선 경우
   };
 
@@ -224,11 +260,24 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
       if (move || locked()) return;
       clearTimeout(idle);
       // S6에서 위로 올라와 끝 정지점을 지났으면 끝으로. 스크롤바·찾기로 S5 위까지 크게 뛰었으면 아래 settle이 가장 가까운 정지점으로
-      if (prev >= end() - 1 && scrollY < end() - 1 && scrollY > xs[last() - 1]) return snap(last());
+      if (prev >= end() - 1 && scrollY < end() - 1 && scrollY > xs[last() - 1]) return snap(last(), 'boundary');
       idle = window.setTimeout(settle, IDLE_MS);
     },
     { passive: true, signal },
   );
+
+  // 임시 진단(?s6log): 위 리스너들 다음에 등록해 처리 결과(defaultPrevented)를 본다. 모두 passive, 읽기만
+  if (logEl) {
+    logEl.setAttribute('aria-hidden', 'true');
+    Object.assign(logEl.style, { position: 'fixed', left: '0', top: '0', zIndex: '2147483647', pointerEvents: 'none', font: '10px/1.25 ui-monospace, monospace', color: '#fff', background: 'rgb(0 0 0 / 0.6)', whiteSpace: 'pre', padding: '4px 6px', maxWidth: '100vw', overflow: 'hidden' });
+    document.body.append(logEl);
+    (window as unknown as { __s6log: unknown[][] }).__s6log = logs;
+    const o = { passive: true, signal };
+    addEventListener('wheel', (e) => log('wheel', Math.round(e.deltaY), e.deltaMode, e.cancelable, e.defaultPrevented), o);
+    addEventListener('scroll', () => log('scroll'), o);
+    for (const k of ['touchstart', 'touchmove', 'touchend'] as const) addEventListener(k, (e) => log(k, e.cancelable, e.defaultPrevented), o);
+    signal.addEventListener('abort', () => logEl.remove());
+  }
 
   signal.addEventListener('abort', () => {
     cancelAnimationFrame(raf);
@@ -253,9 +302,9 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
         return;
       }
       const p = pinned();
-      if (p >= 0) snap(p);
+      if (p >= 0) snap(p, 'update-pinned');
       else if (onCur) put(xs[cur]);
-      else if (first || at() < 0) snap(nearest(scrollY));
+      else if (first || at() < 0) snap(nearest(scrollY), 'update-between');
       else text((cur = at()), false);
       first = false;
     },
