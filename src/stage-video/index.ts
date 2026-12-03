@@ -10,6 +10,7 @@ const META_MS = 8000; // 메타데이터가 이 안에 오지 않으면 점 구�
 const T_SMOOTH = 10; // 영상 시간이 목표 시간을 따라가는 세기(1/s). 클수록 빨리 붙는다
 const FRAME = 1 / 24; // 목표와 이보다 덜 차이 나면 seek하지 않는다
 const PPS = 500; // 영상 1초당 스크롤 px(정지점 사이 거리 = Δt × PPS)
+const PAUSE_AFTER_MS = 120; // 재생 시작 뒤 이만큼 지나서 pause(): WebKit에서 직후 pause()는 엔진에 먹지 않을 수 있다(헤드리스 WebKit 실험)
 const IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
 /** 세로 화면이면 모바일 영상(세로 1080×1920)과 앵커, 아니면 데스크톱 영상. 로드 때 한 번만 고르고 회전·리사이즈로 다시 고르지 않는다(같으면 가로) */
 const PORTRAIT = innerHeight > innerWidth;
@@ -43,7 +44,10 @@ export function initVideo(fallback: () => void): void {
   video.defaultMuted = video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';
-  // 목표 도착 전 정지 이미지(S0·S5 진입만). 레이어가 hidden이어도 지금 받아 둔다
+  // 목표 도착 전 정지 이미지(S0·S5 진입만). 받는 즉시 레이어만 먼저 보인다(poster-early, 메타데이터를 기다리지 않음)
+  const layerAt = performance.now();
+  let posterAt = 0;
+  let metaAt = 0;
   const posterKey = ['#projects', '#s5'].includes(location.hash) ? 's5' : scrollY <= 2 ? 's0' : null;
   let poster: HTMLImageElement | null = null;
   if (posterKey) {
@@ -51,6 +55,12 @@ export function initVideo(fallback: () => void): void {
     poster.className = 'video-poster';
     poster.alt = '';
     poster.decoding = 'async';
+    poster.setAttribute('fetchpriority', 'high'); // 뒤따르는 영상 요청에 밀리지 않게
+    poster.onload = () => {
+      posterAt = performance.now();
+      layer.hidden = false;
+      layer.classList.add('poster-early');
+    };
     poster.onerror = () => {
       poster?.remove();
       poster = null;
@@ -75,8 +85,62 @@ export function initVideo(fallback: () => void): void {
   let goal = 0; // 스크롤에서 구한 목표 시간
   let prevGoal = 0;
   let cur = 0; // 목표를 부드럽게 따라가는 시간(이 값으로 seek)
-  // iOS Safari: 새 문서는 동작 전 프레임이 안 오고 걸린 seek가 끝나지 않을 수 있다. 음소거 play() → pause() 뒤 목표로 다시 seek
-  const prime = () => video.play().then(() => { video.pause(); video.currentTime = cur; }).catch(() => {});
+  // 방어 계수(디버그용)
+  let holds = 0;
+  let kicks = 0;
+  let primeTimeouts = 0;
+  // iOS Safari: 새 문서는 동작 전 프레임이 안 오고 걸린 seek가 끝나지 않을 수 있다. 음소거 play() → pause() 뒤 목표로 다시 seek(거부돼도).
+  // priming 동안은 hold가 이 재생을 멈추지 않는다. play()가 1.5초 넘게 대기면(저전력 모드 등) 계수만 먼저 내려 hold를 켠다(호출마다 한 번만)
+  let priming = 0;
+  const prime = () => {
+    priming++;
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      priming--;
+    };
+    const t = window.setTimeout(() => {
+      if (!released) primeTimeouts++;
+      release();
+    }, 1500);
+    video
+      .play()
+      .then(() => new Promise((r) => setTimeout(r, PAUSE_AFTER_MS)))
+      .then(() => video.pause())
+      .catch(() => {})
+      .finally(() => {
+        clearTimeout(t);
+        release();
+        video.currentTime = cur;
+      });
+  };
+  // 자기 재생 차단: prime 밖에서 재생 중이면(늦게 풀린 play, 시스템 재생) 멈추고 목표로 다시 맞춘다.
+  // 재생 시작 직후의 pause()는 WebKit에서 엔진에 먹지 않을 수 있어(paused만 true, 재생은 계속) 시작 뒤 PAUSE_AFTER_MS를 기다린다
+  const hold = () => {
+    if (priming || video.paused || performance.now() - evAt.play < PAUSE_AFTER_MS) return;
+    video.pause();
+    video.currentTime = cur;
+    holds++;
+  };
+  // 유령 재생: paused인데 표시 프레임이 진행(WebKit). 같은 위치 seek로는 안 풀려서 조금 떨어진 곳으로 seek → 루프가 목표로 되돌린다
+  let ghosts = 0;
+  let ghostAt = 0;
+  const watchFrames = (_now: number, m: VideoFrameCallbackMetadata) => {
+    if (done) return;
+    const t = performance.now();
+    if (video.paused && !video.seeking && !priming && Math.abs(m.mediaTime - video.currentTime) > 0.25 && t - ghostAt > 1000) {
+      ghostAt = t;
+      ghosts++;
+      video.currentTime = cur + (cur > 0.5 ? -0.25 : 0.25);
+    }
+    video.requestVideoFrameCallback(watchFrames);
+  };
+  let stuckSince = 0; // seek 와치독: seeking이 이 시각부터 계속
+  let lastKick = 0;
+  // 미디어 이벤트 계수와 마지막 시각(디버그)
+  const ev: Record<string, number> = { play: 0, pause: 0, ended: 0, seeking: 0, seeked: 0 };
+  const evAt: Record<string, number> = { play: 0, pause: 0, ended: 0 };
   let seekAt = 0;
   let seeks = 0;
   let seekSum = 0;
@@ -169,7 +233,16 @@ export function initVideo(fallback: () => void): void {
       seekAt = performance.now();
       video.currentTime = cur;
     }
-    if (!revealed && landed && !video.seeking && Math.abs(video.currentTime - cur) < FRAME) reveal('seeked');
+    hold();
+    // seek 와치독: 400ms 넘게 seek 중이면 같은 목표로 다시 건다(걸린 seek 풀기, 400ms 간격). 위 seek 조건은 그대로
+    if (!video.seeking) stuckSince = 0;
+    else if (!stuckSince) stuckSince = now;
+    else if (now - stuckSince > 400 && now - lastKick >= 400) {
+      lastKick = now;
+      kicks++;
+      video.currentTime = cur;
+    }
+    if (!revealed && landed && video.paused && !video.seeking && Math.abs(video.currentTime - cur) < FRAME) reveal('seeked');
     if (debug && now >= nextReport) {
       nextReport = now + 250;
       const avg = seeks ? seekSum / seeks : 0;
@@ -178,7 +251,11 @@ export function initVideo(fallback: () => void): void {
           `y ${Math.round(scrollY)}  sec ${scroll.sec.toFixed(3)}  pps ${PPS}  len ${root.scrollHeight - innerHeight}px  ` +
           `${mobile ? 'mobile' : 'desktop'}` +
           (guided ? `  guided ${guided.state()}` : '') +
-          `  rs ${video.readyState} sk ${+video.seeking} pa ${+video.paused} buf ${video.buffered.length}  reveal ${revealNote || 'wait'}`,
+          `  rs ${video.readyState} sk ${+video.seeking} pa ${+video.paused} buf ${video.buffered.length}  reveal ${revealNote || 'wait'}` +
+          `  t layer ${Math.round(layerAt)} poster ${Math.round(posterAt)} meta ${Math.round(metaAt)}` +
+          `  ev play ${ev.play} pause ${ev.pause} ended ${ev.ended} seeking ${ev.seeking} seeked ${ev.seeked}` +
+          ` last play@${Math.round(evAt.play)} pause@${Math.round(evAt.pause)} ended@${Math.round(evAt.ended)}` +
+          `  guard hold ${holds} kick ${kicks} primeTimeout ${primeTimeouts} ghost ${ghosts}`,
       );
     }
   };
@@ -190,6 +267,7 @@ export function initVideo(fallback: () => void): void {
 
   const enter = () => {
     if (done || scroll) return;
+    metaAt = performance.now();
     clearTimeout(timer);
     layer.hidden = false;
     root.classList.add('video-mode');
@@ -222,12 +300,23 @@ export function initVideo(fallback: () => void): void {
     signal.addEventListener('abort', () => ro.disconnect());
     document.addEventListener('visibilitychange', () => (document.hidden ? (guided?.flush(), stop()) : start()), { signal });
     start();
+    if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(watchFrames);
     prime(); // 거부되면(정책) 아래 첫 pointerdown이 대비
     startBooks();
   };
 
   video.addEventListener('loadedmetadata', enter, { signal });
   video.addEventListener('error', restore, { signal }); // 들어가기 전이든 뒤든 지금 홈으로 돌아간다
+  for (const name of Object.keys(ev))
+    video.addEventListener(
+      name,
+      () => {
+        ev[name]++;
+        if (name in evAt) evAt[name] = performance.now();
+        if (name === 'play') setTimeout(hold, PAUSE_AFTER_MS + 10); // rAF가 멈춰 있어도(숨김) 멈추게
+      },
+      { signal },
+    );
   video.addEventListener(
     'seeked',
     () => {
