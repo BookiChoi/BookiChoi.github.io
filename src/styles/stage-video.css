@@ -48,6 +48,10 @@ html.video-mode #s4 .note { color: var(--text); }
    서면 영상 마지막 프레임 위에서 제자리 페이드 인. 숨은 동안 클릭은 통과, Tab 포커스는 guided.ts가 S6로 이동시킨다 */
 html.video-mode #s6 { --s6-fade-in: 1.2s; background: transparent; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
 html.video-mode #s6 { --s6-star-count: 2; --s6-star-gain: 1.6; --s6-star-rmin: 0.7; } /* About.astro 별: 영상 은하수 위에서 묻히지 않게 개수·알파·최소 크기 */
+/* S6 = 화면 높이(dvh = innerHeight, 주소창 상태와 무관): 마지막 정지점(S6 top)이 문서 끝이라 S6 구간에 네이티브 스크롤이 없다.
+   넘치는 글은 #s6의 overflow: clip(stage.css) 안에서 guided.ts가 .s6-story를 translateY로 움직인다(관성이 정지점 경계와 다투지 않게) */
+html.video-mode #s6 { min-height: 0; height: 100vh; height: 100dvh; }
+html.video-mode #s6 .s6-story { will-change: transform; }
 html.video-mode[data-guided-at="6"]:not(.guided-moving) #s6 { opacity: 1; pointer-events: auto; transition: opacity var(--s6-fade-in) ease; } /* 회색(--text-secondary)은 막대 그래프 위에서 대비 약 3.8:1 */
 
 /* --- S5 3D 폴더(books3d.ts) ---

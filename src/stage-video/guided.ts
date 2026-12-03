@@ -7,6 +7,9 @@ const SWIPE_PX = 40; // 터치 제스처당 한 칸
 const LEAVE_END_MS = 300; // 마지막 정지점(S6)에서 떠날 때 ABOUT 페이드 아웃(stage-video.css 0.3초)을 기다린다
 const IDLE_MS = 150; // 스크롤이 이만큼 멈추면 정지점 사이에 걸린 위치를 가장 가까운 정지점으로 맞춘다
 const WHEEL_MIN = 4; // 이보다 작은 휠 delta는 이동으로 보지 않는다
+const TAIL_GAP_MS = 100; // S6 글 맨 위에서: 직전 휠과 이 간격 이내면 같은 제스처(관성 꼬리)라 S5로 떠나지 않는다
+const PULL_PX = 60; // S6 글 맨 위에서 손가락을 이만큼 더 아래로 끌면 S5로
+const KEY_STEP = 40; // S6 글: ↑↓ 한 번에 움직이는 px(PageUp/Down·Space는 화면의 0.9)
 const IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6'];
 
 type Move = { from: number; x0: number; to: number; t0: number; dur: number; ease: boolean; toEnd: boolean };
@@ -14,7 +17,8 @@ type Move = { from: number; x0: number; to: number; t0: number; dur: number; eas
 /**
  * 영상 홈의 섹션 단위 가이드 이동. 정지점 = layout 점(앵커마다 하나: S0~S5 top + 끝, 끝은 S6 top으로 바꿔 쓴다).
  * 입력 한 번에 이웃 정지점까지 scrollY를 영상 Δt 동안 선형으로 옮기고, 영상은 index.ts의 seek 루프가 scrollY로 따라간다.
- * 끝 정지점 아래(S6)는 네이티브 스크롤. 리스너는 signal로 등록해 restore()의 abort로 정리된다.
+ * S6는 화면 높이(stage-video.css)라 마지막 정지점이 문서 끝이고, S6 글(.s6-story)은 가상 스크롤(translateY)로 움직인다:
+ * 네이티브 스크롤 범위가 없어 관성이 정지점 경계와 다투지 않는다. 리스너는 signal로 등록해 restore()의 abort로 정리된다.
  */
 export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   const root = document.documentElement;
@@ -82,8 +86,43 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
     put(xs[i]);
     until = performance.now() + GUIDED_COOLDOWN_MS;
     logLock();
+    if (i === last()) setOff(0);
     text(cur, false);
   };
+
+  // --- S6 글 가상 스크롤: off = 글을 위로 민 px(0 ~ maxOff). 문서 스크롤은 S6 정지점에서 끝난다 ---
+  const s6 = document.getElementById('s6');
+  const story = s6?.querySelector<HTMLElement>('.s6-story') ?? null;
+  let off = 0;
+  let maxOff = 0;
+  let lastWheel = -Infinity;
+  const setOff = (v: number) => {
+    if (!story) return;
+    const n = Math.max(0, Math.min(maxOff, Math.round(v)));
+    if (n === off && story.style.transform) return;
+    off = n;
+    story.style.transform = `translateY(${-off}px)`;
+    log('off', off);
+  };
+  const measure = () => {
+    if (!story || !s6) return;
+    maxOff = Math.max(0, story.offsetHeight - s6.clientHeight); // offsetHeight는 transform과 무관
+    setOff(off);
+  };
+  const atS6 = () => !!story && !move && cur === last() && Math.abs(scrollY - end()) <= 1;
+  /** S6 글 안의 포커스가 화면(헤더 아래 ~ 아래 여백) 밖이면 그만큼 off를 옮긴다 */
+  const reveal = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    if (r.bottom > innerHeight - 24) setOff(off + r.bottom - (innerHeight - 24));
+    else if (r.top < 64) setOff(off - (64 - r.top));
+  };
+  if (story && s6) {
+    const ro = new ResizeObserver(measure); // 폰트 로드·resize·주소창(dvh)으로 글이나 S6 높이가 바뀌면
+    ro.observe(story);
+    ro.observe(s6);
+    story.addEventListener('focusin', (e) => { if (atS6() && e.target instanceof Element) reveal(e.target); }, { signal });
+    signal.addEventListener('abort', () => { ro.disconnect(); story.style.transform = ''; }); // 폴백(점 구름 홈)에서는 글이 원래 자리
+  }
 
   const step = (now: number) => {
     if (!move) return;
@@ -105,6 +144,10 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
     move = null;
     until = performance.now() + GUIDED_COOLDOWN_MS;
     logLock();
+    if (cur === last()) { // S6 도착(재진입 포함): 글은 맨 위부터. Tab으로 들어왔으면 포커스가 보이게
+      setOff(0);
+      if (story && document.activeElement && story.contains(document.activeElement)) reveal(document.activeElement);
+    }
     text(cur, false);
   };
   const start = (from: number, to: number, jump: boolean) => {
@@ -142,6 +185,17 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
       if (e.ctrlKey || locked() || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       if (e.shiftKey && atS5()) return; // S5 폴더 캐러셀의 shift+휠(books.ts)
       const dir = Math.sign(e.deltaY);
+      if (atS6()) { // S6: 글을 직접 움직인다. 첫 휠을 막으면 같은 제스처의 관성 꼬리도 취소 가능한 채로 온다
+        const now = performance.now();
+        const gap = now - lastWheel;
+        lastWheel = now;
+        if (e.cancelable) e.preventDefault();
+        if (busy()) return; // 도착 직후 잠금(이전 제스처의 꼬리)
+        const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? s6!.clientHeight : 1);
+        if (d > 0 || off > 0) return setOff(off + d); // 아래로, 또는 글 맨 위까지(0에서 멈춘다)
+        if (d < 0 && gap > TAIL_GAP_MS && Math.abs(d) >= WHEEL_MIN) go(-1); // 글 맨 위에서 쉬었다가 새로 올린 휠만 S5로
+        return;
+      }
       if (busy()) return e.preventDefault();
       if (native(dir)) return;
       e.preventDefault();
@@ -153,8 +207,9 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
   // 터치: 첫 touchmove에서 가로챌지 정한다(iOS는 스크롤이 시작된 뒤 touchmove를 취소할 수 없다)
   let ty: number | null = null;
   let tx = 0;
-  let gesture: 'pending' | 'native' | 'guided' = 'pending';
+  let gesture: 'pending' | 'native' | 'guided' | 's6' = 'pending';
   let used = false;
+  let off0 = 0; // S6 제스처 시작 때 off
   // S5 정지점에 서 있다(폴더 캐러셀의 가로 입력을 통과시킨다)
   const atS5 = () => !move && cur === xs.indexOf(tops[5]);
   addEventListener(
@@ -162,7 +217,8 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
     (e) => {
       ty = e.touches.length === 1 ? e.touches[0].clientY : null;
       tx = e.touches[0]?.clientX ?? 0;
-      gesture = 'pending';
+      gesture = atS6() ? 's6' : 'pending';
+      off0 = off;
       used = false;
     },
     { passive: true, signal },
@@ -172,6 +228,16 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
     (e) => {
       if (ty === null || locked() || gesture === 'native') return;
       const dy = ty - e.touches[0].clientY; // > 0: 손가락이 위로 = 아래로 이동
+      if (gesture === 's6') { // S6: 글을 손가락과 1:1로(관성 없음). 글 맨 위에서 PULL_PX 넘게 더 끌어내리면 S5로
+        if (e.cancelable) e.preventDefault();
+        const want = off0 + dy;
+        setOff(want);
+        if (!used && want < -PULL_PX) {
+          used = true;
+          go(-1);
+        }
+        return;
+      }
       if (gesture === 'pending') {
         if (atS5() && Math.abs(tx - e.touches[0].clientX) > Math.abs(dy)) return void (gesture = 'native'); // 캐러셀 드래그
         if (!dy) return;
@@ -193,6 +259,17 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || locked()) return;
       const el = e.target instanceof HTMLElement ? e.target : null;
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (atS6()) { // S6: 키도 글을 움직인다. 글 맨 위에서 위쪽 키는 아래 기존 처리(↑·PageUp·Shift+Space = S5로, Home = S0로)
+        const page = 0.9 * s6!.clientHeight;
+        const k = e.key;
+        const step = k === 'ArrowDown' ? KEY_STEP : k === 'ArrowUp' ? -KEY_STEP : k === 'PageDown' ? page : k === 'PageUp' ? -page
+          : k === ' ' && !el?.closest('button, a, summary') ? (e.shiftKey ? -page : page) : k === 'End' ? Infinity : k === 'Home' ? -Infinity : 0;
+        if (step > 0 || (step < 0 && off > 0)) {
+          e.preventDefault();
+          if (!busy()) setOff(off + step);
+          return;
+        }
+      }
       let dir = 0;
       if (e.key === 'ArrowDown' || e.key === 'PageDown') dir = 1;
       else if (e.key === 'ArrowUp' || e.key === 'PageUp') dir = -1;
@@ -295,6 +372,7 @@ export function createGuided(signal: AbortSignal, opts: { speed: number }) {
       ts = r.points.map((p) => p.t);
       tops = r.tops;
       lastY = scrollY;
+      measure(); // S6 글 가상 스크롤 범위
       if (move || locked()) return void (first = false);
       if (scrollY >= end() - 1) {
         first = false;
