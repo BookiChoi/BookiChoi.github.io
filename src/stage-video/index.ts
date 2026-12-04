@@ -232,9 +232,10 @@ export function initVideo(fallback: () => void): void {
     if (!covered && !video.seeking && Math.abs(video.currentTime - cur) >= FRAME) {
       seekAt = performance.now();
       video.currentTime = cur;
+      stuckSince = now; // 새 seek마다 다시 센다: 이동 중 이어지는 seek들의 합이 아니라 seek 하나가 400ms를 넘을 때만 와치독이 든다
     }
     hold();
-    // seek 와치독: 400ms 넘게 seek 중이면 같은 목표로 다시 건다(걸린 seek 풀기, 400ms 간격). 위 seek 조건은 그대로
+    // seek 와치독: seek 하나가 400ms 넘게 끝나지 않으면 같은 목표로 다시 건다(걸린 seek 풀기, 400ms 간격). 위 seek 조건은 그대로
     if (!video.seeking) stuckSince = 0;
     else if (!stuckSince) stuckSince = now;
     else if (now - stuckSince > 400 && now - lastKick >= 400) {
