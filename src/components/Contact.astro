@@ -3,8 +3,10 @@
 // 홈: 헤더의 형제 요소로 두고 stage.css(.contact)가 같은 줄에 고정한다. 상세: 블렌드 없는 헤더(.detail-header) 안에 둔다.
 // 모양은 아래 전역 스타일 한 곳(홈·상세 공용). <details>라 JS 없이 열리고 닫힌다. 마우스는 올리기만 해도 열린다.
 // 항목 이름은 영어 고정, 버튼 라벨만 i18n. Resume은 public/assets/resume.pdf 파일만 바꾸면 된다
-interface Props { label: string }
-const { label } = Astro.props;
+// plain(홈): 칩 면 없이 글자만. 보이는 글자는 뒤따르는 .contact-ghost(헤더처럼 difference 블렌드)이고 summary는 투명 글자로 누름·포커스·이름만 맡는다.
+// details가 fixed라 그 안에서는 페이지와 블렌드되지 않고, details 전체를 블렌드하면 목록 패널 색까지 뒤집히기 때문(stage.css .contact--plain)
+interface Props { label: string; plain?: boolean }
+const { label, plain = false } = Astro.props;
 const LINKS = [
   { name: 'GitHub', href: 'https://github.com/BookiChoi', ext: true },
   { name: 'LinkedIn', href: 'https://www.linkedin.com/in/bookichoi/', ext: true },
@@ -12,12 +14,13 @@ const LINKS = [
   { name: 'Resume', href: '/assets/resume.pdf', ext: true },
 ];
 ---
-<details class="contact">
+<details class:list={['contact', { 'contact--plain': plain }]}>
   <summary>{label}</summary>
   <ul>
     {LINKS.map((l) => <li><a href={l.href} target={l.ext ? '_blank' : undefined} rel={l.ext ? 'noopener noreferrer' : undefined}>{l.name}</a></li>)}
   </ul>
 </details>
+{plain && <span class="contact-ghost" aria-hidden="true">{label}</span>}
 
 <style is:global>
   /* 버튼과 목록: 같은 면(--bg 반투명, 상세 막대와 같은 모양) + --text. 자리는 쓰는 쪽(stage.css / detail.css)이 정한다 */

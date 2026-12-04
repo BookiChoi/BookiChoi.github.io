@@ -45,16 +45,23 @@
 .site-header a { display: inline-block; padding: 11px 13px; margin: -11px -13px; }
 .site-header a:hover { opacity: 0.6; }
 
-/* --- Contact(Contact.astro)의 홈 자리: 헤더 줄의 언어 버튼 왼쪽. 헤더(difference 블렌드) 밖의 형제 요소다. 모양은 Contact.astro의 전역 스타일.
+/* --- Contact(Contact.astro)의 홈 자리와 홈 모양: 헤더 줄의 언어 버튼 왼쪽. 헤더(difference 블렌드) 밖의 형제 요소다.
+   홈에서는 BC·언어 버튼처럼 칩 없이 글자만(.contact--plain). 두 층: 누르는 summary는 투명 글자(일반 층), 보이는 글자는 .contact-ghost(difference 블렌드 층).
+   목록 패널은 details 안(일반 층)이라 블렌드되지 않고 Contact.astro의 반투명 면 그대로 읽힌다. 상세의 칩 모양은 전역 스타일 그대로다.
    --lang-w = 언어 버튼 글자 폭(JS 없이 자리를 잡는 값: 버튼 글자를 바꾸면 같이) --- */
-.contact {
+.contact, .contact-ghost {
   --lang-w: 2.9rem; /* en 화면의 "한국어" */
   position: fixed;
   top: 0;
   right: calc(1.5rem + var(--lang-w) + 1.1rem);
   z-index: var(--z-header);
 }
-.contact:lang(ko) { --lang-w: 4.2rem; } /* ko 화면의 "English" */
+:is(.contact, .contact-ghost):lang(ko) { --lang-w: 4.2rem; } /* ko 화면의 "English" */
+.contact--plain summary, .contact-ghost { padding: 0 0.3rem; font: 0.8rem/1.3 var(--font-mono); letter-spacing: 0.1em; } /* 헤더 링크(.label)와 같은 글자 */
+.contact--plain summary, .contact--plain summary:hover, .contact--plain[open] summary { background: none; color: transparent; }
+.contact--plain summary::after { inset: -14px -6px; } /* 탭 대상 약 44px(글자만이라 칩보다 낮다) */
+.contact-ghost { height: var(--header-h); display: flex; align-items: center; color: #fff; mix-blend-mode: difference; pointer-events: none; }
+.contact--plain:hover + .contact-ghost, .contact--plain[open] + .contact-ghost { opacity: 0.6; }
 
 /* --- 스냅 스크롤: main[data-snap]이 있는 문서(홈)에만 걸린다 --- */
 html:has(main[data-snap]) { scroll-snap-type: y mandatory; }

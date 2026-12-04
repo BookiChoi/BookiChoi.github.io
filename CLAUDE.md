@@ -36,7 +36,7 @@
 - Contact 버튼: 라벨은 언어와 무관하게 항상 "Contact"(i18n `contact`, en·ko 값이 같다). 목록은 GitHub / LinkedIn / Email / Resume(항목 이름은 영어 고정).
 - 열기: `<details>`/`<summary>`라 JS 없이 클릭으로 열리고 닫힌다. JS가 있으면 마우스를 버튼이나 목록에 올리기만 해도 열리고(`pointerType`이 mouse일 때만), 둘 다에서 벗어나면 150ms 뒤 닫힌다. 호버로 열린 뒤의 마우스 클릭은 닫지 않는다. 터치는 탭으로 열고 닫는다. 닫기: Esc(버튼으로 포커스 복귀), 바깥 누름, 항목 클릭, `pagehide`/`pageshow`.
 - 모양(버튼·목록의 면 `--bg` 반투명 + `--text`)은 `Contact.astro` 안의 전역 스타일 한 곳이다(홈·상세 공용). 자리만 쓰는 쪽이 정한다.
-- 홈: 헤더(`.site-header`)는 `mix-blend-mode: difference`라 그 안에 두면 함께 블렌드된다. 그래서 헤더의 형제 요소로 두고 화면 고정으로 같은 줄(언어 버튼 왼쪽)에 놓는다. 자리는 `--lang-w`(언어 버튼 글자 폭, 언어별 고정값)로 잡으므로 언어 버튼 글자를 바꾸면 같이 고친다. 홈의 BC·언어 버튼은 그대로다.
+- 홈: BC·언어 버튼처럼 칩 없이 글자만 보인다(`Contact`의 `plain` prop, `stage.css`의 `.contact--plain`). 헤더(`.site-header`)는 `mix-blend-mode: difference`인데, 목록 패널까지 블렌드되면 색이 뒤집히고 `details`는 화면 고정이라 그 안의 글자만 따로 블렌드할 수도 없다. 그래서 두 층으로 나눈다: 누르는 `summary`는 투명 글자(일반 층, 누름·포커스·스크린리더 이름·탭 영역 44px), 보이는 글자는 바로 뒤의 `.contact-ghost`(`aria-hidden`, difference 블렌드, 헤더 링크와 같은 글꼴). 목록 패널은 일반 층이라 반투명 면 그대로 읽힌다. 헤더의 형제 요소로 화면 고정이고, 자리는 `--lang-w`(언어 버튼 글자 폭, 언어별 고정값)로 잡으므로 언어 버튼 글자를 바꾸면 같이 고친다. 글자가 블렌드라 BC·언어 버튼처럼 중간 밝기 배경(데스크톱 S5의 방)에서는 옅어진다. 홈의 BC·언어 버튼은 그대로다.
 - 상세: `[slug].astro`의 `.detail-header`(BC → `/{lang}/`, Contact, 언어 버튼 → 같은 프로젝트의 반대 언어). 3D 방이 밝은 중간 톤이라 difference 대신 세 버튼 모두 Contact와 같은 반투명 면 + 블러다. 줄의 빈 곳은 `pointer-events`가 없어 3D 캔버스가 입력을 받는다. 층은 막대(`.detail-foot`)보다 하나 위라 열린 목록이 막대에 가리지 않는다. 읽는 중(`.desk.bar-off`)에는 막대처럼 숨긴다(`:has()`, `visibility`라 Tab·스크린리더에서도 빠진다. inert는 모달이 맡는다). 방 안 프로젝트 전환 때 언어 버튼의 `href`는 `swap.ts` `applyDoc`이 새 문서의 alternate로 바꾼다(BC·Contact는 그대로).
 - 외부 링크는 새 탭 + `rel="noopener noreferrer"`, Email은 평문 `mailto:`. Resume은 `/assets/resume.pdf`이고 `public/assets/resume.pdf` 파일만 교체하면 된다(지금 파일은 `resume-source/resume.html`에서 만든 것, 영어 한 가지).
 
@@ -183,3 +183,4 @@
 - 2026-12-03: 파일꽂이 안내 라벨의 표시 시간을 약 4초에서 2초로 줄였다(`RACK_HINT_MS`).
 - 2026-12-03: 상세 책상의 죽은 마크업과 CSS를 지웠다: `.desk-bp` 요소와 규칙, `--bp-l/t/w/h`·`--fade-ms` 변수, `rects.blueprint`·`DESK.reduced`, `.desk[data-kind='reduced']`·`.is-blue`·`.desk-plate-b` 규칙. 남긴 것(쓰이거나 화면 확인이 필요): `.todo`, `.desk-plate`, `.desk-world`, `.desk-vignette`, 그 밖의 인트로 CSS 변수.
 - 2026-12-03: 쓰이지 않는 옛 루트 파일 8개(`index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `assets/` 4개)를 삭제하고 수정 범위 규칙과 `tsconfig.json` exclude를 맞췄다. 빌드 결과(dist)는 삭제 전후 같다.
+- 2026-12-03: 홈의 Contact를 칩 없이 글자만(BC·언어 버튼과 같은 블렌드 글자)으로 바꿨다. 호버하면 아래에 목록 패널이 열리는 동작은 그대로이고, 상세의 칩 모양은 그대로다.
