@@ -1121,7 +1121,10 @@ export async function createDesk3d(root: HTMLElement) {
     if (state !== 'read' || !dialog || pageAnim) return; // 이동 중·닫는 중(이중 Esc)·장 넘기는 중에는 무시
     state = 'toSelect';
     const id = readId;
-    if (tour?.kind === 'blueprint' && texTab !== bpTab) paintBp(bpTab); // 책상 질감을 보던 탭으로(닫을 때 한 번, 페이드 아래에서 바뀐다)
+    if (tour?.kind === 'blueprint' && texTab !== bpTab) {
+      paintBp(bpTab); // 책상 질감을 보던 탭으로(닫을 때 한 번, 페이드 아래에서 바뀐다)
+      frame(performance.now()); // 새 질감을 지금 읽기 포즈로 한 번 렌더한다: 없으면 페이드 동안 예전 탭으로 그린 마지막 프레임이 비친다
+    }
     fade(0, reduced ? R.reducedFadeMs : R.fadeOutMs).finished.then(() => {
       if (state !== 'toSelect') return; // close 이벤트 쪽에서 이미 맞췄다
       closingByUs = true; // close 이벤트는 비동기로 온다: 그 이벤트에서 푼다
