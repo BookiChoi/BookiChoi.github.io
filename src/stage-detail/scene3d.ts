@@ -508,6 +508,13 @@ export async function createDesk3d(root: HTMLElement) {
     const wz = p.target[2] + (sy - view.clientHeight / 2) * wpp;
     return [((wx - (BS.cx - BS.w / 2)) / BS.w) * BP_U, ((wz + C.sheets.blueprint.d / 2) / C.sheets.blueprint.d) * BP_H];
   };
+  /** 화면 점이 읽는 시트(청사진 판 / 결과 종이) 위인지. 커서 표시(grab)와 "바깥을 누르면 닫기"가 같은 기준을 쓴다 */
+  const onSheet = (t: Tour, sx: number, sy: number) => {
+    if (t.kind === 'blueprint') { const [u, v] = toSheetUnits(t, sx, sy); return u >= 0 && u <= BP_U && v >= 0 && v <= BP_H; }
+    const [x, y] = toPaperUnits(t, sx, sy);
+    const m = paperMetrics();
+    return x >= 0 && x <= m.width && y >= 0 && y <= m.sheetH;
+  };
   /** 줌: 거리를 k배(< 1 = 확대), 화면 점(sx, sy) 아래 시트 점은 그대로. smooth면 목표만 바꾸고 프레임이 따라간다 */
   const zoomAt = (t: Tour, k: number, sx: number, sy: number, smooth: boolean) => {
     stopGlide(t);
@@ -566,6 +573,7 @@ export async function createDesk3d(root: HTMLElement) {
     let pinch: { span: number; dist: number } | null = null;
     let last: { x: number; y: number; t: number; vx: number; vy: number } | null = null;
     let moved = 0;
+    let outside = false; // 이번 누름이 시트 밖(책상)에서 한 손가락으로 시작했다: 끌지 않고 밖에서 떼면 닫는다
     const local = (e: { clientX: number; clientY: number }) => { const r = view.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     const mid = () => { const a = [...pts.values()]; return { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2, span: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; };
     /** 시트에 그린 탭을 누르면 그 탭으로(HTML 탭 바와 같은 setTab) */
@@ -580,12 +588,13 @@ export async function createDesk3d(root: HTMLElement) {
       hintSeen(tour);
       pan.setPointerCapture(e.pointerId);
       const p = local(e);
+      outside = pts.size === 0 && !onSheet(tour, p.x, p.y);
       pts.set(e.pointerId, p);
       tour.vel = null;
       stopGlide(tour);
       moved = 0;
       last = { ...p, t: e.timeStamp, vx: 0, vy: 0 };
-      if (pts.size === 2) { const m = mid(); pinch = { span: m.span, dist: tour.goal.dist }; last = { x: m.x, y: m.y, t: e.timeStamp, vx: 0, vy: 0 }; }
+      if (pts.size === 2) { outside = false; const m = mid(); pinch = { span: m.span, dist: tour.goal.dist }; last = { x: m.x, y: m.y, t: e.timeStamp, vx: 0, vy: 0 }; }
       pan.classList.add('is-grab');
     });
     /** 커서 표시만: 시트 위 = grab, 시트에 그린 탭 위 = pointer, 시트 밖 = 기본(detail.css). 마우스 pointermove에서 클래스만 바꾼다(렌더 없음) */
@@ -593,7 +602,7 @@ export async function createDesk3d(root: HTMLElement) {
       if (!tour || tour.kind !== 'blueprint') return;
       const [u, v] = toSheetUnits(tour, sx, sy);
       const inR = (r: { x: number; y: number; w: number; h: number }) => u >= r.x && u <= r.x + r.w && v >= r.y && v <= r.y + r.h;
-      pan.classList.toggle('on-sheet', inR({ x: 0, y: 0, w: BP_U, h: BP_H }));
+      pan.classList.toggle('on-sheet', onSheet(tour, sx, sy));
       pan.classList.toggle('on-tab', !!bpArt?.tabs.some((t) => inR(t.rect)));
     };
     pan.addEventListener('pointermove', (e) => {
@@ -621,6 +630,12 @@ export async function createDesk3d(root: HTMLElement) {
       if (!tour) return;
       if (e.type === 'pointerup' && e.pointerType !== 'mouse' && last && !reduced && moved > 8 && e.timeStamp - last.t < 80) tour.vel = [last.vx, last.vy]; // 놓기 직전에 움직이고 있었으면 관성
       if (e.type === 'pointerup' && moved < 6) { const p = local(e); hitTab(p.x, p.y); } // 클릭·탭(끌지 않음): 그린 탭
+      // 시트 바깥(책상)을 끌지 않고 눌렀다 떼면 "책상으로"와 같은 닫기. 열린 직후 300ms는 무시(여는 클릭·연타가 곧바로 닫지 않게). 핀치·드래그·시트 위에서 시작한 누름은 outside가 아니다
+      if (e.type === 'pointerup' && moved < 6 && outside && state === 'read' && performance.now() - readAt > 300) {
+        const p = local(e);
+        if (!onSheet(tour, p.x, p.y)) { outsideCloseAt = performance.now(); closeRead(); }
+      }
+      outside = false;
       pinch = null;
       last = null;
       wake();
@@ -1100,6 +1115,8 @@ export async function createDesk3d(root: HTMLElement) {
     bpSvg?.remove();
   };
 
+  let readAt = 0; // 읽기 상태가 된 시각
+  let outsideCloseAt = 0; // 바깥 누름으로 닫은 시각: 그 누름의 click이 책상 클릭(시트 열기·폴더 이동)으로 이어지지 않게
   const openRead = (id: SheetId) => {
     if (state !== 'select' || !dialog || dialog.open) return; // 이동 중·읽는 중 입력은 무시
     const now = performance.now();
@@ -1117,6 +1134,7 @@ export async function createDesk3d(root: HTMLElement) {
     appeared = false;
     if (reduced) {
       state = 'read';
+      readAt = now;
       tween = null;
       peek.cur = [0, 0];
       appeared = true;
@@ -1125,7 +1143,7 @@ export async function createDesk3d(root: HTMLElement) {
       return;
     }
     state = 'toRead';
-    tween = { from: lastPose ?? sel, to: tour ? tour.poses[0] : topP!, t0: now, ms: R.moveMs, done: () => { state = 'read'; } }; // 청사진: 시트 전체(첫 탭), 종이: 고정 포즈
+    tween = { from: lastPose ?? sel, to: tour ? tour.poses[0] : topP!, t0: now, ms: R.moveMs, done: () => { state = 'read'; readAt = performance.now(); } }; // 청사진: 시트 전체(첫 탭), 종이: 고정 포즈
     peek.cur = [0, 0]; // 돌아올 때 select 포즈에서 기웃거림이 튀지 않게(이동은 lastPose에서 시작)
     wake();
   };
@@ -1483,7 +1501,7 @@ export async function createDesk3d(root: HTMLElement) {
     wake();
   });
   on(view, 'click', (e: MouseEvent) => {
-    if (state !== 'select') return;
+    if (state !== 'select' || performance.now() - outsideCloseAt < 400) return;
     const t = pick(e.clientX, e.clientY);
     if (t?.href) { if (!swapper.go(t.href)) location.href = t.href; } // 폴더 → 같은 방에서 그 프로젝트로(못 하면 일반 이동)
     else if (t && (t.id === 'paper' || t.id === 'blueprint')) openRead(t.id); // 시트 → 탑뷰 읽기
