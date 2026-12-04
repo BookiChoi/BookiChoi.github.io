@@ -8,15 +8,14 @@
 
 ## Git
 - `git add`는 파일 경로를 명시한다. `git add -A`, `git add .` 금지. 커밋 전 `git status` 확인. push 금지.
-- `assets/resume.pdf`는 건드리지 않는다.
 
 ## 에셋
 - 외부 이미지/영상/폰트 CDN 핫링크 금지. 폰트는 npm 패키지로 자체 호스팅.
 
 ## 수정 범위
 - 허용: package.json, package-lock.json, astro.config.mjs, tsconfig.json, .gitignore(끝에 추가만), CLAUDE.md, src/**, public/**
-- 금지: index.html, 404.html, assets/**, resume-source/**, robots.txt, sitemap.xml, .claude/**, .serena/** (여기 robots.txt, sitemap.xml은 루트의 옛 파일. 새 것은 `public/robots.txt`, `src/pages/sitemap.xml.ts`로 허용 범위 안)
-- 예외: `resume-source/resume.html`은 이력서 내용 갱신 때만 수정할 수 있고, PDF는 `public/assets/resume.pdf`로만 출력한다. `assets/resume.pdf`는 건드리지 않는다.
+- 금지: resume-source/**, .claude/**, .serena/** (루트의 옛 정적 사이트 파일 `index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `assets/**`는 빌드에 쓰이지 않아 2026-12-03에 삭제했다)
+- 예외: `resume-source/resume.html`은 이력서 내용 갱신 때만 수정할 수 있고, PDF는 `public/assets/resume.pdf`로만 출력한다.
 - `.github/workflows/deploy.yml`은 배포 작업 때 한 번 허용해 만든 파일이고 평소에는 수정 범위 밖이다.
 
 ## 기술
@@ -154,9 +153,9 @@
 ## 메타·배포
 - `src/layouts/Base.astro`: props `title`(→ `제목 | Booki Choi`), `fullTitle`(그대로, 홈은 i18n `metaTitle`), `description`(홈은 i18n `metaDescription`), `lang`, `path`. description이 비었거나 `TODO`로 시작하면 description, og:description, twitter:description을 내보내지 않는다(상세 페이지 summary가 아직 TODO). canonical, hreflang(en/ko/x-default=en), og(type/site_name/title/url=canonical/image/width·height 1200×630/locale ko_KR·en_US + alternate), twitter(summary_large_image), favicon `/favicon.svg`, theme-color `#050507`(`--bg`).
 - 루트 `src/pages/index.astro`: JS 언어 리다이렉트(localStorage `language`를 읽지만 이 값을 저장하는 코드는 레포에 없어 사실상 navigator.language 기준. 리다이렉트는 쿼리를 넘기지 않는다) + noscript 링크. head에 en 기준 메타를 스크립트보다 위에 둔다(링크 미리보기용, canonical과 og:url은 `/en/`).
-- `src/pages/404.astro`: Base를 쓰지 않는 독립 페이지(이중언어 안내 + `/en/`, `/ko/` 링크). `src/pages/sitemap.xml.ts`: 의존성 없는 엔드포인트, `/`, `/en/`, `/ko/`와 콘텐츠 컬렉션의 상세 페이지 전부(lastmod 없음). `public/robots.txt`, `public/favicon.svg`(`assets/favicon.svg` 복사본), `public/og-image.png`(1200×630, Newsreader 이름 + "I turn data into direction.").
+- `src/pages/404.astro`: Base를 쓰지 않는 독립 페이지(이중언어 안내 + `/en/`, `/ko/` 링크). `src/pages/sitemap.xml.ts`: 의존성 없는 엔드포인트, `/`, `/en/`, `/ko/`와 콘텐츠 컬렉션의 상세 페이지 전부(lastmod 없음). `public/robots.txt`, `public/favicon.svg`, `public/og-image.png`(1200×630, Newsreader 이름 + "I turn data into direction.").
 - 배포: `.github/workflows/deploy.yml`(push to main + 수동 실행). Node 26(astro engines `>=22.23.4`를 만족하는 LTS, 로컬과 같은 메이저), `npm ci` → `npm run build` → `dist`를 Pages 아티팩트로 올려 `actions/deploy-pages`로 배포. 공식 `actions/*`만 쓰고 시크릿 없음. GitHub Pages 소스는 "GitHub Actions"여야 한다. `.gitignore`에 `.env`, `.env.*`.
-- 옛 사이트 파일(루트 `index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `assets/**`, `resume-source/**`)은 Astro 빌드에 들어가지 않아 더 이상 서비스되지 않지만 레포에 그대로 남아 있다. 수정 금지 규칙은 유지한다.
+- 옛 사이트 파일(루트 `index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `assets/**`)은 Astro 빌드에 들어가지 않고 어디서도 참조되지 않아 삭제했다(git 히스토리에는 남아 있다). `resume-source/resume.html`(이력서 원본)만 남겼다.
 
 ## 남은 일 (TODO)
 - 프로젝트 상세 본문: 네 프로젝트(netflix, nyc-taxi-trips, airbnb-nyc, online-retail) 모두 en·ko가 채워졌다(종이 그림과 청사진도 있다). 챕터 제목(h2)은 en 영어, ko 한국어.
@@ -183,3 +182,4 @@
 - 2026-12-03: 모바일(`pointer: coarse` 또는 폭 760px 이하) 영상 홈의 S5 정지점에서 섹션 점을 흐리게(0.35) 하고 누름을 끈다(`stage-video.css`). 점 줄이 세 번째 폴더 카드 위에 겹쳐서다. 다른 정지점과 데스크톱은 그대로.
 - 2026-12-03: 파일꽂이 안내 라벨의 표시 시간을 약 4초에서 2초로 줄였다(`RACK_HINT_MS`).
 - 2026-12-03: 상세 책상의 죽은 마크업과 CSS를 지웠다: `.desk-bp` 요소와 규칙, `--bp-l/t/w/h`·`--fade-ms` 변수, `rects.blueprint`·`DESK.reduced`, `.desk[data-kind='reduced']`·`.is-blue`·`.desk-plate-b` 규칙. 남긴 것(쓰이거나 화면 확인이 필요): `.todo`, `.desk-plate`, `.desk-world`, `.desk-vignette`, 그 밖의 인트로 CSS 변수.
+- 2026-12-03: 쓰이지 않는 옛 루트 파일 8개(`index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `assets/` 4개)를 삭제하고 수정 범위 규칙과 `tsconfig.json` exclude를 맞췄다. 빌드 결과(dist)는 삭제 전후 같다.

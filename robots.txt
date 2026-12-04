@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://bookichoi.github.io/sitemap.xml
