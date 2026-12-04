@@ -1221,7 +1221,7 @@ export async function createDesk3d(root: HTMLElement) {
   label.after(rackLabel);
   let rackLabelKey = '';
   let rackHintTimer = 0; // 안내 라벨은 선택 화면이 될 때마다 RACK_HINT_MS만 보인다(계속 떠 있으면 프로젝트 제목과 겹친다). 클래스만 바꾸고 렌더는 요청하지 않는다
-  const RACK_HINT_MS = 4000;
+  const RACK_HINT_MS = 2000;
   let glowOn = false;
   let glowSeen = false;
   let glowTimer = 0;
