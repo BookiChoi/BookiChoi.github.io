@@ -258,6 +258,9 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-3d .glow-on .desk-label.is-sheet { opacity: 0.9; }
 .desk-3d .glow-on .desk-label.is-sheet.is-dim { opacity: 0.45; }
 .desk-3d .glow-on .desk-label.is-sheet.is-hot { opacity: 1; } /* 강조는 밝기만(키보드 포커스 링은 숨긴 시트 버튼 .desk-pick이 그린다) */
+/* 파일꽂이 안내 라벨(is-rack, scene3d): 시트 라벨과 같은 모양·조건. 다른 프로젝트가 없으면 숨긴다 */
+.desk-3d .desk-label[hidden] { display: none; }
+.desk-3d .desk-label.is-rack { max-width: calc(100vw - 16px); }
 /* 읽기 중에는 오른쪽 위 이전/다음/목록 막대를 숨긴다(모달 뒤라 눌리지 않는다). visibility라 Tab·스크린리더에서도 빠진다.
    열기 시작에 0.15 s로 사라지고, 닫기 이동이 끝나 선택 화면이 되면 0.2 s로 돌아온다 */
 .desk-3d .detail-foot { transition: opacity 0.2s ease, visibility 0s; }

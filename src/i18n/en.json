@@ -44,6 +44,7 @@
   "nextProject": "Next project",
   "deskPaper": "Results",
   "deskBlueprint": "Blueprint",
+  "deskSwitchHint": "Click a file to switch project",
   "deskOtherProjects": "Other projects",
   "deskBack": "Back to desk",
   "deskPanHint": "Drag to move · Wheel or pinch to zoom",

@@ -1214,11 +1214,17 @@ export async function createDesk3d(root: HTMLElement) {
     return [g.id, el] as const;
   }));
   const sheetLabelKey = new Map<string, string>();
+  // 파일꽂이 안내 라벨(상시, 하나): "파일을 누르면 그 프로젝트로 간다"는 것만 알린다(프로젝트는 카드의 마크로 구분). 시트 라벨과 같은 모양·같은 조건(.glow-on)
+  const rackLabel = label.cloneNode(false) as HTMLElement;
+  rackLabel.classList.add('is-sheet', 'is-rack');
+  rackLabel.textContent = label.dataset.switch ?? '';
+  label.after(rackLabel);
+  let rackLabelKey = '';
   let glowOn = false;
   let glowSeen = false;
   let glowTimer = 0;
   let glowIdleMs: number = GL.idleMs;
-  off.push(() => { clearTimeout(glowTimer); for (const g of glows) g.el.remove(); for (const el of sheetLabels.values()) el.remove(); });
+  off.push(() => { clearTimeout(glowTimer); for (const g of glows) g.el.remove(); for (const el of sheetLabels.values()) el.remove(); rackLabel.remove(); });
   /** 시트 메시(뜸·전환 위치 포함) 4모서리를 이 포즈로 투영해 빛 판(경계 상자 + padPx)과 다각형을 맞춘다. 같은 자리면 건드리지 않는다 */
   const placeGlows = (p: Pose) => {
     const w = view.clientWidth;
@@ -1273,6 +1279,25 @@ export async function createDesk3d(root: HTMLElement) {
         if (!a) continue;
         const key = `translate(${Math.round(((a.x + 1) / 2) * view.clientWidth)}px, ${Math.round(((1 - a.y) / 2) * view.clientHeight)}px) translate(-50%, calc(-100% - 10px))`;
         if (sheetLabelKey.get(id) !== key) { sheetLabelKey.set(id, key); el.style.transform = key; }
+      }
+      // 파일꽂이 라벨: 파일들 위 끝의 가운데 위. 화면 밖으로 나가지 않게(좁은 화면은 파일 줄이 왼쪽 끝에 걸린다) 좌우와 헤더·막대 아래로 자른다
+      const files = targets.filter((t) => t.href);
+      const show = files.length > 0 && !!rackLabel.textContent;
+      if (rackLabel.hidden === show) rackLabel.hidden = !show;
+      if (show) {
+        const w = view.clientWidth;
+        let sx = 0;
+        let top = Infinity;
+        for (const f of files) {
+          const a = f.anchor().project(camera);
+          sx += ((a.x + 1) / 2) * w;
+          top = Math.min(top, ((1 - a.y) / 2) * view.clientHeight);
+        }
+        const half = rackLabel.offsetWidth / 2;
+        const x = Math.round(Math.min(Math.max(sx / files.length, half + 8), w - half - 8));
+        const y = Math.round(Math.max(top, 96 + rackLabel.offsetHeight + 10));
+        const key = `translate(${x}px, ${y}px) translate(-50%, calc(-100% - 10px))`;
+        if (rackLabelKey !== key) { rackLabelKey = key; rackLabel.style.transform = key; }
       }
     }
   };
