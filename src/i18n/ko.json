@@ -51,6 +51,8 @@
   "deskBack": "책상으로",
   "deskPanHint": "끌어서 이동 · 휠이나 핀치로 확대",
   "deskPanHintTouch": "끌어서 이동 · 두 손가락으로 확대",
+  "deskPageHint": "스크롤하면 쪽이 넘어갑니다",
+  "deskPageHintTouch": "밀면 쪽이 넘어갑니다",
   "deskPanKeys": "탭: 왼쪽·오른쪽 화살표로 탭을 바꿉니다. 시트: 방향키로 이동, 더하기·빼기로 확대·축소, 0은 전체 보기.",
   "deskTabsLabel": "청사진 탭",
   "deskPagesLabel": "보고서 쪽",

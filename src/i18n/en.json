@@ -51,6 +51,8 @@
   "deskBack": "Back to desk",
   "deskPanHint": "Drag to move · Wheel or pinch to zoom",
   "deskPanHintTouch": "Drag to move · Pinch to zoom",
+  "deskPageHint": "Scroll to turn the page",
+  "deskPageHintTouch": "Swipe to turn the page",
   "deskPanKeys": "Tabs: left and right arrows switch tabs. Sheet: arrow keys move, plus and minus zoom, 0 shows the whole sheet.",
   "deskTabsLabel": "Blueprint tabs",
   "deskPagesLabel": "Report pages",

@@ -88,7 +88,7 @@ const meta: [string, string][] = [
           <canvas class="desk-canvas" aria-hidden="true"></canvas>
           <div class="desk-label" aria-hidden="true" data-paper={t.deskPaper} data-blueprint={t.deskBlueprint} data-switch={t.deskSwitchHint}></div>
           {/* 읽기 오버레이(3D에서 종이·설계도를 고르면 탑뷰 위에 연다). 종이는 아래 .desk-paper를 그대로 옮겨 오고, 설계도는 SVG를 만든다 */}
-          <dialog class="desk-read" data-tabs-label={t.deskTabsLabel} data-pan-hint={t.deskPanHint} data-pan-hint-touch={t.deskPanHintTouch} data-pan-keys={t.deskPanKeys} data-pages-label={t.deskPagesLabel} data-page-prev={t.deskPagePrev} data-page-next={t.deskPageNext} data-links-label={t.deskPageLinks} data-controls-label={t.deskPageControls} data-hint-drag={t.deskHintDrag} data-hint-toggle={t.deskHintToggle}>
+          <dialog class="desk-read" data-tabs-label={t.deskTabsLabel} data-pan-hint={t.deskPanHint} data-pan-hint-touch={t.deskPanHintTouch} data-pan-keys={t.deskPanKeys} data-page-hint={t.deskPageHint} data-page-hint-touch={t.deskPageHintTouch} data-pages-label={t.deskPagesLabel} data-page-prev={t.deskPagePrev} data-page-next={t.deskPageNext} data-links-label={t.deskPageLinks} data-controls-label={t.deskPageControls} data-hint-drag={t.deskHintDrag} data-hint-toggle={t.deskHintToggle}>
             <div class="desk-read-body"></div>
             <button type="button" class="desk-read-close">{t.deskBack}</button>
           </dialog>

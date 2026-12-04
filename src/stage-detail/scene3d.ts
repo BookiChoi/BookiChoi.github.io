@@ -29,6 +29,7 @@ const lastTab = new Map<string, number>();
 /** 프로젝트(slug)별 마지막으로 보던 결과 종이 장(0부터): lastTab과 같은 방식 */
 /** 프로젝트별 종이 그림의 상태(만진 값). 메모리에만 둔다(저장소 없음) */
 const figStates = new Map<string, FigState>();
+let pageHintSeen = false; // 결과 종이의 쪽 넘김 안내: 한 번 넘기면 이 페이지를 떠날 때까지 다시 보이지 않는다(저장하지 않는다)
 const lastPage = new Map<string, { c: number; k: number; n: number }>(); // 장 c, 그 장 안의 k번째 쪽, 그때의 전체 쪽 수 n(쪽 수는 화면 크기에 따라 달라진다)
 
 export async function createDesk3d(root: HTMLElement) {
@@ -159,6 +160,7 @@ export async function createDesk3d(root: HTMLElement) {
   const PG = C.page;
   const PAGES = C.sheets.pages; // 종이에 싣는 장 번호(쪽은 paginate가 나눈다)
   let ppPage = 0;
+  let ppHint: HTMLElement | null = null; // 쪽 넘김 안내 알약(첫 넘김 전까지)
   let pp: { nav: HTMLElement; count: HTMLElement; live: HTMLElement; over: HTMLElement; links: HTMLElement; ctrls: HTMLElement; paper: HTMLElement } | null = null;
   let figDirty = false; // 그림 상태가 바뀌었다: 다음 frame()이 지금 쪽을 한 번 다시 그린다(입력이 몰려도 프레임당 한 번)
   const wheelNav = { last: -1e9, acc: 0, lockUntil: 0, min: Infinity, done: false }; // 휠 넘김 판정(bindPageInput). min: 이 제스처에서 가장 작았던 |deltaY|, done: 이 제스처가 이미 한 쪽 넘겼다
@@ -399,6 +401,7 @@ export async function createDesk3d(root: HTMLElement) {
     const { ppm, p0, left, width } = paperMetrics();
     t.ppm = ppm;
     dialog!.classList.toggle('pp-bottom', left < PG.navMinPx); // 종이 왼쪽 여백이 좁으면(세로 화면 포함) 쪽 이동 알약을 아래 한 줄로
+    dialog!.style.setProperty('--pp-left', `${Math.round(left)}px`); // 쪽 넘김 안내가 종이 왼쪽 여백 안에서 줄바꿈하게(detail.css .pp-hint)
     t.poses = [p0];
     t.band = { x0: 0, y0: 0, bw: view.clientWidth, bh: view.clientHeight };
     t.zoom = { far: p0.dist, near: p0.dist / paperZoomMax(width) };
@@ -893,6 +896,8 @@ export async function createDesk3d(root: HTMLElement) {
     const n = paperPages().book.pages.length;
     const to = ((dest % n) + n) % n;
     if (to === ppPage) return;
+    pageHintSeen = true; // 휠·스와이프·알약·키 모두 여기를 지난다
+    ppHint?.classList.add('is-off');
     if (zoomed(t)) glideTo(t, toView(t.poses[0])); // 쪽이 바뀌면 전체 보기로(reduced는 바로)
     const d = (to - ppPage + n) % n;
     if (reduced || (d !== 1 && d !== n - 1)) {
@@ -1046,6 +1051,13 @@ export async function createDesk3d(root: HTMLElement) {
       pp = { nav, count, live, over, links, ctrls, paper: paperEl };
       showPage(tour, savedPage());
       readBody.append(tour.track, nav);
+      if (!pageHintSeen && paperPages().book.pages.length > 1) {
+        // 쪽 넘김 안내: 스크롤(터치는 스와이프, bindSwipe)로 넘어간다는 것을 첫 넘김 전까지 알린다. 같은 동작은 쪽 알약 버튼에도 있어 aria-hidden
+        ppHint = mk('p', 'bp-hint pp-hint');
+        ppHint.setAttribute('aria-hidden', 'true');
+        ppHint.textContent = (matchMedia('(pointer: coarse)').matches ? dialog!.dataset.pageHintTouch : dialog!.dataset.pageHint) ?? '';
+        readBody.append(ppHint);
+      }
       dialog!.classList.add('is-tour');
     } else {
       // 열 때는 이 프로젝트에서 마지막으로 보던 탭(책상 질감과 같은 그림). 글꼴을 기다리기 전에 열면 지금 글꼴로(질감은 refreshArt가 나중에 맞춘다)
@@ -1067,6 +1079,8 @@ export async function createDesk3d(root: HTMLElement) {
     if (tour.kind === 'paper' && paperHome) readBody!.append(paperHome.el);
     if (pp) { // 쪽 이동 요소를 걷고 종이를 읽기 전으로
       pp.nav.remove();
+      ppHint?.remove();
+      ppHint = null;
       delete pp.paper.dataset.page;
       for (const a of pp.paper.querySelectorAll('a')) a.removeAttribute('tabindex');
       pp = null;
