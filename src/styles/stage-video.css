@@ -71,3 +71,8 @@ html.video-mode .video-books::before {
 html.video-mode.books-on[data-guided-at="5"]:not(.guided-moving) .video-books::before { opacity: 1; transition: opacity 0.5s ease; }
 html.video-mode.books-on #projects::before { display: none; } /* 폴더가 목록 역할: 타원 막(라벨 한 줄 상자라 띠로 보였다) 끔 */
 html.video-mode.books-on #s5 .eyebrow { color: var(--text); }
+/* 모바일 S5: 오른쪽 섹션 점 줄이 세 번째 폴더 카드 위에 겹친다. S5 정지점에서만 점을 흐리게 하고 누름도 폴더에 넘긴다(이동은 스와이프·키).
+   모바일 판정은 폴더 캐러셀의 모바일 배치와 같은 기준(tiers.ts isMobile: pointer coarse 또는 폭 760px 이하) */
+@media (pointer: coarse), (max-width: 760px) {
+  html.video-mode[data-guided-at="5"]:not(.guided-moving) .section-nav { opacity: 0.35; pointer-events: none; }
+}

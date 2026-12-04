@@ -180,3 +180,4 @@
 - 2026-12-03: Contact 라벨을 항상 "Contact"로 하고 마우스 호버로 열리게 했다. 상세 페이지에 공통 헤더(BC, Contact, 언어 버튼)를 넣었다.
 - 2026-12-03: 안 쓰는 것을 지웠다: `public/detail/desk-3168.webp`와 `desk.config.ts`의 `image.src`, i18n `intro`·`_todoDeskLabels`·`chooseLanguage`, `SITE_NAME_KO`, `rig.ts`의 `blueprintToWorld()`. 화면 확인이 필요해 남긴 것: `.desk-bp`·`.desk-plate-b`·`.is-blue`·`.todo` 스타일과 인트로 CSS 변수, 루트의 옛 사이트 파일.
 - 2026-12-03: 상세 책상의 파일꽂이 안내 라벨("Click a file to switch project" / "파일을 눌러 프로젝트 이동", i18n `deskSwitchHint`)을 넣고, 선택 화면이 될 때마다(진입·방 안 전환·읽기에서 돌아옴) 약 4초만 보였다 사라지게 했다(`scene3d.ts` `rackLabel`, 클래스 전환만이라 쉴 때 렌더 0 유지).
+- 2026-12-03: 모바일(`pointer: coarse` 또는 폭 760px 이하) 영상 홈의 S5 정지점에서 섹션 점을 흐리게(0.35) 하고 누름을 끈다(`stage-video.css`). 점 줄이 세 번째 폴더 카드 위에 겹쳐서다. 다른 정지점과 데스크톱은 그대로.
