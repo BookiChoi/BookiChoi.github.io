@@ -48,10 +48,16 @@ html.video-mode #s4 .note { color: var(--text); }
    서면 영상 마지막 프레임 위에서 제자리 페이드 인. 숨은 동안 클릭은 통과, Tab 포커스는 guided.ts가 S6로 이동시킨다 */
 html.video-mode #s6 { --s6-fade-in: 1.2s; background: transparent; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
 html.video-mode #s6 { --s6-star-count: 2; --s6-star-gain: 1.6; --s6-star-rmin: 0.7; } /* About.astro 별: 영상 은하수 위에서 묻히지 않게 개수·알파·최소 크기 */
-/* S6 = 화면 높이(dvh = innerHeight, 주소창 상태와 무관): 마지막 정지점(S6 top)이 문서 끝이라 S6 구간에 네이티브 스크롤이 없다.
-   넘치는 글은 #s6의 overflow: clip(stage.css) 안에서 guided.ts가 .s6-story를 translateY로 움직인다(관성이 정지점 경계와 다투지 않게) */
+/* S6 = 화면 높이(dvh = innerHeight, 주소창 상태와 무관): 마지막 정지점(S6 top)이 문서 끝이라 S6에는 스크롤이 없다(다른 섹션처럼 한 화면).
+   한 화면에는 ABOUT 라벨, 큰 한 줄, 버튼 둘만 두고 본문은 "About me" 패널에서 읽는다(패널과 그 연출은 about.css·About.astro).
+   .skills-on = About.astro 스크립트가 준비됨(패널을 열 수 있을 때만 본문을 한 화면에서 뺀다) */
 html.video-mode #s6 { min-height: 0; height: 100vh; height: 100dvh; }
-html.video-mode #s6 .s6-story { will-change: transform; }
+html.video-mode.skills-on #s6 .s6-story { height: 100%; display: grid; align-content: center; padding-top: var(--header-h); padding-bottom: 1.5rem; }
+html.video-mode.skills-on #s6 .about { display: block; }
+html.video-mode.skills-on #s6 .about-head { margin-bottom: clamp(1.25rem, 4vh, 2.5rem); }
+/* 큰 한 줄: S1~S5의 .role과 같은 계열. vh 항이 낮은 창(1280×500, 폰 가로)에서 줄여 한 화면에 들어오게 한다 */
+html.video-mode.skills-on #s6 .about-lead { max-width: 14em; font-size: clamp(2.25rem, min(6vw, 11vh), 4.5rem); line-height: 1.08; }
+html.video-mode.skills-on #s6 .skills-open { margin-top: 0; }
 html.video-mode[data-guided-at="6"]:not(.guided-moving) #s6 { opacity: 1; pointer-events: auto; transition: opacity var(--s6-fade-in) ease; } /* 회색(--text-secondary)은 막대 그래프 위에서 대비 약 3.8:1 */
 
 /* --- S5 3D 폴더(books3d.ts) ---

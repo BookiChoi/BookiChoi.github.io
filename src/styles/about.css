@@ -126,4 +126,47 @@ html.skills-lock { overflow: hidden; }
 .skills-on .s6-skills li { opacity: 0; transition: opacity 0.25s ease; }
 .skills-on #s6.is-landed .s6-skills li { opacity: 1; }
 
+/* --- About 패널(영상 홈의 한 화면 S6 전용, About.astro openAbout/closeAbout) ---
+   기본(점 구름 홈, JS 꺼짐, 스크립트 준비 전): 묶음은 display: contents라 문단과 버튼이 예전처럼 흐름에 놓이고 패널용 버튼은 없다 */
+.about-text, .about-scroll, .about-actions { display: contents; }
+.about-close, .about-open { display: none; }
+html.video-mode.skills-on #s6 .about-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+html.video-mode.skills-on #s6 .about-open { display: inline-block; }
+html.video-mode.skills-on #s6 .about-text { display: none; }
+/* 열림: 헤더 아래 화면 고정. 닫기 버튼 띠(3.5rem) 아래의 .about-scroll만 브라우저 기본 스크롤(위아래 옅은 페이드) */
+html.video-mode.skills-on #s6.is-about .about-text { display: block; position: fixed; inset: var(--header-h) 0 0 0; z-index: 2; }
+html.video-mode.skills-on #s6.is-about .about-close { display: inline-block; position: absolute; top: 0.4rem; right: 1.5rem; animation: about-fade 0.35s ease both; }
+html.video-mode.skills-on #s6.is-about .about-scroll {
+  display: block;
+  position: absolute;
+  inset: 3.5rem 0 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.5rem 1.5rem calc(4rem + env(safe-area-inset-bottom));
+  outline: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 24px, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(transparent, #000 24px, #000 calc(100% - 48px), transparent);
+}
+html.video-mode.skills-on #s6 .about-scroll p { max-width: 38rem; margin-inline: auto; opacity: 1; transform: none; filter: none; transition: none; }
+/* 열린 동안: 한 줄·버튼은 흐려지며 위로, 배지는 가라앉고, 영상 위에 어두운 막(별·점 canvas보다 아래라 점과 글자 밝기는 그대로) */
+.s6-space::before { content: ''; position: absolute; inset: 0; background: rgba(5, 5, 7, 0.55); opacity: 0; transition: opacity 0.35s ease; }
+#s6.is-about:not(.is-about-leave) .s6-space::before { opacity: 1; }
+#s6:is(.is-about, .is-about-leave) .fl { transition: opacity 0.35s ease; }
+#s6.is-about:not(.is-about-leave) .fl { opacity: 0.08 !important; }
+html.video-mode #s6:is(.is-about, .is-about-leave) :is(.about-head, .about-actions) .s6-out { transition: opacity 0.35s ease, transform 0.35s ease, filter 0.35s ease; transition-delay: 0s; }
+html.video-mode #s6.is-about:not(.is-about-leave) :is(.about-head, .about-actions) .s6-out { opacity: 0; transform: translateY(-8px); filter: blur(6px); }
+/* 본문 글자의 상태(#s6의 클래스). build: 점이 모이는 중(글 투명, 스크롤 잠금) → in: 같은 자리에서 0.15초 페이드 인.
+   soft: 점 없이 문단이 차례로 맺힘. fade: reduced-motion의 0.15초 교차 페이드. out: 페이드 아웃. gone: 즉시 투명(점이 대신 흩어진다).
+   soft·fade·out은 animation이라 아래 reduced-motion의 transition 차단에 걸리지 않는다 */
+@keyframes about-soft { from { opacity: 0; transform: translateY(10px); filter: blur(8px); } }
+@keyframes about-fade { from { opacity: 0; } }
+@keyframes about-out { to { opacity: 0; } }
+html.video-mode.skills-on #s6.is-about-build .about-scroll { overflow: hidden; }
+html.video-mode.skills-on #s6.is-about-build .about-scroll p { opacity: 0; }
+html.video-mode.skills-on #s6.is-about-in .about-scroll p { opacity: 1; transition: opacity 0.15s ease; }
+html.video-mode.skills-on #s6.is-about-soft .about-scroll p { animation: about-soft 0.5s ease both; animation-delay: calc((var(--i) - 2) * 70ms); }
+html.video-mode.skills-on #s6.is-about-fade .about-scroll p { animation: about-fade 0.15s ease both; }
+html.video-mode.skills-on #s6.is-about-out .about-scroll p { animation: about-out var(--about-out, 0.25s) ease both; }
+html.video-mode.skills-on #s6.is-about-gone .about-scroll p { opacity: 0; }
+
 @media (prefers-reduced-motion: reduce) { #s6, #s6 * { transition: none !important; } }
