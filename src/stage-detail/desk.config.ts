@@ -19,7 +19,6 @@ export const DESK = {
   // 청사진 오른쪽·아래와 종이 아래는 바로 밖에 그림자 꼬리가 있어 단면에서 시트 끝 픽셀(급변 지점)로 확정했다. 기울기(회전)는 1px 이내로 0
   rects: {
     paper: { x0: 0.11, y0: 0.0889, x1: 0.3578, y1: 0.9059 } as Rect, // px 348.5, 119.5, 1133.5, 1217.5
-    blueprint: { x0: 0.4108, y0: 0.0891, x1: 0.8963, y1: 0.9059 } as Rect, // px 1301.5, 119.7, 2839.5, 1217.5
   },
 
   /** 종이·청사진이 화면에 맞을 때 차지하는 비율(가로, 세로). 카메라 확대는 이 맞춤 배율을 넘지 않는다 */
@@ -31,9 +30,6 @@ export const DESK = {
 
   // 스크롤 패닝(full). 트랙 진행 0..1에서 [0, paperEnd] 종이 머무름, [paperEnd, blueEnd] 패닝, 그 뒤 청사진 머무름
   pan: { trackVh: 320, paperEnd: 0.18, blueEnd: 0.78, zoomOut: 0.16, textOut: [0, 0.14], blueIn: [0.86, 1] as [number, number] },
-
-  // reduced-motion: 패닝·줌·기울기 없이 이 진행값을 넘으면 opacity 크로스페이드
-  reduced: { switchAt: 0.45, fadeMs: 350 },
 
   /** 사진 가장자리를 사이트 배경색으로 녹이는 폭(판 크기 대비), 화면 가장자리 radial 비네트 세기 */
   vignette: { edge: 0.05, screen: 0.55 },
@@ -205,7 +201,6 @@ export const DESK = {
 export function deskCssVars(): string {
   const { image, rects, intro, vignette } = DESK;
   const p = rects.paper;
-  const b = rects.blueprint;
   const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
   return [
     `--desk-ar: ${image.w} / ${image.h}`,
@@ -219,13 +214,8 @@ export function deskCssVars(): string {
     `--paper-t: ${pct(p.y0)}`,
     `--paper-w: ${pct(p.x1 - p.x0)}`,
     `--paper-h: ${pct(p.y1 - p.y0)}`,
-    `--bp-l: ${pct(b.x0)}`,
-    `--bp-t: ${pct(b.y0)}`,
-    `--bp-w: ${pct(b.x1 - b.x0)}`,
-    `--bp-h: ${pct(b.y1 - b.y0)}`,
     `--track: ${DESK.pan.trackVh}svh`,
     `--text-fade: ${intro.textFadeMs}ms`,
-    `--fade-ms: ${DESK.reduced.fadeMs}ms`,
     `--paper-bg: ${DESK.desk3d.sheets.paper.color}`,
     `--bp-bg: ${DESK.desk3d.sheets.blueprint.color}`,
   ].join('; ');

@@ -182,3 +182,4 @@
 - 2026-12-03: 상세 책상의 파일꽂이 안내 라벨("Click a file to switch project" / "파일을 눌러 프로젝트 이동", i18n `deskSwitchHint`)을 넣고, 선택 화면이 될 때마다(진입·방 안 전환·읽기에서 돌아옴) 약 4초만 보였다 사라지게 했다(`scene3d.ts` `rackLabel`, 클래스 전환만이라 쉴 때 렌더 0 유지).
 - 2026-12-03: 모바일(`pointer: coarse` 또는 폭 760px 이하) 영상 홈의 S5 정지점에서 섹션 점을 흐리게(0.35) 하고 누름을 끈다(`stage-video.css`). 점 줄이 세 번째 폴더 카드 위에 겹쳐서다. 다른 정지점과 데스크톱은 그대로.
 - 2026-12-03: 파일꽂이 안내 라벨의 표시 시간을 약 4초에서 2초로 줄였다(`RACK_HINT_MS`).
+- 2026-12-03: 상세 책상의 죽은 마크업과 CSS를 지웠다: `.desk-bp` 요소와 규칙, `--bp-l/t/w/h`·`--fade-ms` 변수, `rects.blueprint`·`DESK.reduced`, `.desk[data-kind='reduced']`·`.is-blue`·`.desk-plate-b` 규칙. 남긴 것(쓰이거나 화면 확인이 필요): `.todo`, `.desk-plate`, `.desk-world`, `.desk-vignette`, 그 밖의 인트로 CSS 변수.

@@ -119,7 +119,7 @@
   --bp-grid: rgba(150, 185, 230, 0.14);
   --bp-grid-major: rgba(160, 195, 235, 0.28);
 }
-.desk-bp, .desk-vignette { display: none; }
+.desk-vignette { display: none; }
 
 html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-js .detail main { max-width: none; padding: 0; }
@@ -217,15 +217,8 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
   white-space: nowrap;
 }
 
-/* 청사진 오버레이(SVG, blueprint.ts) */
-.desk-js .desk-bp { display: block; position: absolute; left: var(--bp-l); top: var(--bp-t); width: var(--bp-w); height: var(--bp-h); opacity: var(--bp-a, 0); }
+/* 청사진 그림(SVG, blueprint.ts) */
 .bp-svg { display: block; width: 100%; height: 100%; }
-
-/* reduced-motion: 두 판을 겹쳐 두고 opacity만 바꾼다(패닝·줌·기울기 없음) */
-.desk[data-kind='reduced'] .desk-plate { transition: opacity var(--fade-ms) ease; }
-.desk[data-kind='reduced'] .desk-plate-b,
-.desk[data-kind='reduced'].is-blue .desk-plate:not(.desk-plate-b) { opacity: 0; }
-.desk[data-kind='reduced'].is-blue .desk-plate-b { opacity: 1; }
 
 /* ---- 3D 책상(html.desk-3d, scene3d.ts). 위의 사진 패닝 규칙(?flat)은 그대로 두고 여기서 덮어쓴다 ----
    한 화면: 캔버스(띠 위) + 출처 띠. 스크롤 트랙 없음. 종이 HTML은 마일스톤 2에서 투영 사각형 오버레이로 다시 쓰고, 지금은 스크린리더용으로만 남긴다 */
