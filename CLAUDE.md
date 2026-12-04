@@ -16,6 +16,7 @@
 ## 수정 범위
 - 허용: package.json, package-lock.json, astro.config.mjs, tsconfig.json, .gitignore(끝에 추가만), CLAUDE.md, src/**, public/**
 - 금지: index.html, 404.html, assets/**, resume-source/**, robots.txt, sitemap.xml, .claude/**, .serena/** (여기 robots.txt, sitemap.xml은 루트의 옛 파일. 새 것은 `public/robots.txt`, `src/pages/sitemap.xml.ts`로 허용 범위 안)
+- 예외: `resume-source/resume.html`은 이력서 내용 갱신 때만 수정할 수 있고, PDF는 `public/assets/resume.pdf`로만 출력한다. `assets/resume.pdf`는 건드리지 않는다.
 - `.github/workflows/deploy.yml`은 배포 작업 때 한 번 허용해 만든 파일이고 평소에는 수정 범위 밖이다.
 
 ## 기술
@@ -38,7 +39,7 @@
 - 모양(버튼·목록의 면 `--bg` 반투명 + `--text`)은 `Contact.astro` 안의 전역 스타일 한 곳이다(홈·상세 공용). 자리만 쓰는 쪽이 정한다.
 - 홈: 헤더(`.site-header`)는 `mix-blend-mode: difference`라 그 안에 두면 함께 블렌드된다. 그래서 헤더의 형제 요소로 두고 화면 고정으로 같은 줄(언어 버튼 왼쪽)에 놓는다. 자리는 `--lang-w`(언어 버튼 글자 폭, 언어별 고정값)로 잡으므로 언어 버튼 글자를 바꾸면 같이 고친다. 홈의 BC·언어 버튼은 그대로다.
 - 상세: `[slug].astro`의 `.detail-header`(BC → `/{lang}/`, Contact, 언어 버튼 → 같은 프로젝트의 반대 언어). 3D 방이 밝은 중간 톤이라 difference 대신 세 버튼 모두 Contact와 같은 반투명 면 + 블러다. 줄의 빈 곳은 `pointer-events`가 없어 3D 캔버스가 입력을 받는다. 층은 막대(`.detail-foot`)보다 하나 위라 열린 목록이 막대에 가리지 않는다. 읽는 중(`.desk.bar-off`)에는 막대처럼 숨긴다(`:has()`, `visibility`라 Tab·스크린리더에서도 빠진다. inert는 모달이 맡는다). 방 안 프로젝트 전환 때 언어 버튼의 `href`는 `swap.ts` `applyDoc`이 새 문서의 alternate로 바꾼다(BC·Contact는 그대로).
-- 외부 링크는 새 탭 + `rel="noopener noreferrer"`, Email은 평문 `mailto:`. Resume은 `/assets/resume.pdf`이고 `public/assets/resume.pdf` 파일만 교체하면 된다(지금 파일은 루트 `assets/resume.pdf`의 복사본, 영어 한 가지).
+- 외부 링크는 새 탭 + `rel="noopener noreferrer"`, Email은 평문 `mailto:`. Resume은 `/assets/resume.pdf`이고 `public/assets/resume.pdf` 파일만 교체하면 된다(지금 파일은 `resume-source/resume.html`에서 만든 것, 영어 한 가지).
 
 ## 영상 홈 (기본 홈, `src/stage-video/`, 스타일 `src/styles/stage-video.css`)
 - 진입: `Stage.astro` 모듈 스크립트가 `?classic`이 없으면 `import('../stage-video/index')` → `initVideo(startStage)`. `?classic`이면 점 구름 홈(아래 "스테이지 구조")을 바로 연다(점 구름 청크 modulepreload도 이때만).

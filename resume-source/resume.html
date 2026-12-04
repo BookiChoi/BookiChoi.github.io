@@ -6,7 +6,7 @@
 <style>
 @page {
     size: Letter;
-    margin: 0.45in 0.65in;
+    margin: 0.35in 0.65in;
 }
 
 * {
@@ -74,7 +74,7 @@ body {
 }
 
 section {
-    margin-bottom: 7pt;
+    margin-bottom: 5pt;
 }
 
 section:last-child {
@@ -93,7 +93,7 @@ h2 {
 }
 
 .entry {
-    margin-bottom: 7pt;
+    margin-bottom: 5pt;
 }
 
 .entry:last-child {
@@ -152,7 +152,17 @@ ul.bullets li {
     margin-bottom: 2pt;
     font-size: 9.4pt;
     color: #2a2a2a;
-    line-height: 1.42;
+    line-height: 1.36;
+}
+
+ul.bullets li a,
+.summary a {
+    color: inherit;
+    text-decoration: none;
+}
+
+ul.bullets li strong {
+    font-weight: 700;
 }
 
 ul.bullets li::before {
@@ -193,7 +203,7 @@ ul.bullets li::before {
 
 <div class="header">
     <h1>Booki Choi</h1>
-    <div class="tagline">Aspiring Business Analyst &middot; Frontend Engineering &amp; Data Analytics Background</div>
+    <div class="tagline">Business &amp; Data Analyst &middot; 3.5 Years Building E-commerce SaaS as a Frontend Engineer</div>
     <div class="contact">
         <div class="contact-line">Burnaby, BC, Canada</div>
         <div class="contact-line">
@@ -209,7 +219,7 @@ ul.bullets li::before {
 </div>
 
 <p class="summary">
-Frontend Engineer with 3.5 years of experience shipping production web products at a B2B2C startup, now transitioning into Business Analysis through a Data Analytics diploma in Vancouver. Combines a hands-on engineering background with growing data and business analysis skills to bridge technical execution and product decision-making.
+Frontend engineer who built about 90% of the frontend of a review SaaS used by 4,000+ online stores, and fixed the problems customers complained about most. Now a Data Science Diploma student in Vancouver with four finished analysis projects in SQL and Python, written up at <a href="https://bookichoi.github.io">bookichoi.github.io</a>.
 </p>
 
 <section>
@@ -219,36 +229,39 @@ Frontend Engineer with 3.5 years of experience shipping production web products 
             <span class="entry-title">Onmydev</span>
             <span class="entry-date">Jul 2022 – Dec 2025</span>
         </div>
-        <div class="entry-meta">Frontend Engineer &middot; Seongnam, South Korea</div>
+        <div class="entry-meta">Frontend Engineer &middot; Seongnam, South Korea &middot; Maker of ReviewAid, a review SaaS for 4,000+ online stores on Cafe24 (Korea)</div>
         <ul class="bullets">
-            <li>Joined as an early engineer and independently built ~90% of the merchant admin dashboard (product, review, comment, and loyalty-point management); proposed and led the adoption of TanStack Query to replace manual-refresh-dependent state with optimistic updates, earning direct customer feedback that the tool had become "much easier to use."</li>
-            <li>Built a Chrome-extension-based tool to import Instagram reviews that the backend couldn't access directly; adopted 120+ times/week with zero support tickets and positive customer feedback.</li>
-            <li>Diagnosed a rendering bottleneck in the review widget and rebuilt it with a custom slider and windowing technique, improving render performance by ~60% (initial load time 2s → 0.8s) and eliminating all speed-related customer complaints.</li>
-            <li>Built an IndexedDB caching layer to eliminate redundant API calls across multiple widgets loaded on the same page, improving average widget load time by ~70%.</li>
+            <li>Joined as an early engineer and built about 90% of the frontend alone: merchant admin, internal back office, and the review widgets embedded in customer stores. Also handled customer inquiries.</li>
+            <li>Traced a recurring support issue (changes showed only after a page refresh) to how the admin handled server data and led the move to TanStack Query. Customers said it was "much easier to use."</li>
+            <li>Proposed and built a Chrome extension to import Instagram reviews the backend could not collect; used 120+ times a week with no support requests.</li>
+            <li>Rebuilt a slow review widget with a custom slider and windowing (initial display 2s to 0.8s, no speed complaints afterward) and added a shared IndexedDB cache that cut average widget load time by about 70%.</li>
         </ul>
     </div>
 </section>
 
 <section>
-    <h2>Personal Projects</h2>
+    <h2>Analysis Projects</h2>
     <div class="entry">
         <div class="entry-header">
-            <span class="entry-title">Talearnt</span>
-            <span class="entry-date">Archived</span>
+            <span class="entry-title">AI-Agent Analysis Pipeline</span>
+            <span class="entry-date">2026</span>
         </div>
-        <div class="entry-meta">Solo Frontend Developer &middot; <a href="https://github.com/Talearnt/Front-Talearnt">github.com/Talearnt/Front-Talearnt</a></div>
+        <div class="entry-meta">Python &middot; SQL (DuckDB) &middot; Claude Code sub-agents and hooks &middot; <a href="https://bookichoi.github.io">bookichoi.github.io</a></div>
         <ul class="bullets">
-            <li>Designed and built a talent-exchange platform end-to-end as the sole frontend engineer on a small team — Feature-Sliced architecture, memory access token + HttpOnly refresh cookie authentication, WebSocket-based real-time chat, AWS (S3/CloudFront) deployment, GitHub Actions CI/CD, and bundle-splitting optimization.</li>
+            <li>I write the business questions, approve the data and analysis plans, and own the recommendations; six Claude Code agents do the research, analysis, re-computation and critique.</li>
+            <li><a href="https://bookichoi.github.io/en/projects/netflix/"><strong>Do Netflix Genres Follow the Calendar?</strong></a> Matched 7 half-year Netflix engagement reports to IMDb genres to test whether genre groups trade viewing share by season. No tested group passed; reported as "no evidence," not proof.</li>
+            <li><a href="https://bookichoi.github.io/en/projects/nyc-taxi-trips/"><strong>NYC Taxi Trips</strong></a><strong>:</strong> 36 zones hold 80% of yellow-cab pickups versus 128 for ride-hail. Zone-trip share fell after congestion pricing, but a before/after comparison cannot isolate the toll.</li>
         </ul>
     </div>
     <div class="entry">
         <div class="entry-header">
-            <span class="entry-title">BA Learning Portfolio</span>
-            <span class="entry-date">In Progress</span>
+            <span class="entry-title">Course Projects</span>
+            <span class="entry-date">CICCC, solo</span>
         </div>
-        <div class="entry-meta"><a href="https://github.com/BookiChoi/BA-Portfolio">github.com/BookiChoi/BA-Portfolio</a></div>
+        <div class="entry-meta">SQL (SQLite) &middot; Python (pandas)</div>
         <ul class="bullets">
-            <li>Ongoing self-directed portfolio building foundations in SQL, Python, EDA, Tableau, and business case analysis through a "Learn → Practice → Build" approach.</li>
+            <li><a href="https://bookichoi.github.io/en/projects/airbnb-nyc/"><strong>Airbnb NYC</strong></a><strong>:</strong> The top 4 of 18 segments hold 84.2% of $389M in estimated revenue; recommended starting registration outreach with the 35 hosts behind 80% of at-risk revenue.</li>
+            <li><a href="https://bookichoi.github.io/en/projects/online-retail/"><strong>Online Retail</strong></a><strong>:</strong> Cleaned 541,909 order rows with 7 documented rules. The UK is 84.4% of revenue; the top 20% of customers bring 73.9% of identified-customer revenue.</li>
         </ul>
     </div>
 </section>
@@ -258,9 +271,9 @@ Frontend Engineer with 3.5 years of experience shipping production web products 
     <div class="edu-entry">
         <div class="entry-header">
             <span class="entry-title">Cornerstone International Community College of Canada (CICCC)</span>
-            <span class="entry-date">Jan 2026 – Present</span>
+            <span class="entry-date">Feb 2026 – Present</span>
         </div>
-        <div class="entry-meta">Data Science Diploma (In Progress) &middot; Vancouver, BC</div>
+        <div class="entry-meta">Data Science Diploma &middot; Vancouver, BC &middot; Coursework ends Jan 2027</div>
     </div>
     <div class="edu-entry">
         <div class="entry-header">
@@ -274,10 +287,10 @@ Frontend Engineer with 3.5 years of experience shipping production web products 
 <section>
     <h2>Skills</h2>
     <div class="skills-grid">
-        <span class="skill-label">Data &amp; Business Analysis</span>
-        <span class="skill-value">SQL, Python (Pandas, NumPy), Tableau, Statistics, EDA &amp; Data Cleaning, Hypothesis-Driven Analysis, Business Case Analysis</span>
+        <span class="skill-label">Analysis</span>
+        <span class="skill-value">SQL, Python (pandas, NumPy, Matplotlib, Seaborn), Jupyter, Excel, data cleaning and EDA, descriptive statistics, Tableau (learning), Claude Code, Cursor</span>
         <span class="skill-label">Engineering</span>
-        <span class="skill-value">React, TypeScript, JavaScript, SCSS, State Management (TanStack Query, Recoil, Jotai), Jest, Storybook, Performance Optimization</span>
+        <span class="skill-value">React, TypeScript, JavaScript, TanStack Query, Jest, Storybook</span>
     </div>
 </section>
 
