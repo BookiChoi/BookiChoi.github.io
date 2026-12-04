@@ -17,6 +17,8 @@
   "next": "다음",
   "projects": "프로젝트",
   "s5": "PROJECTS",
+  "s5Hint": "파일을 눌러 프로젝트 보기",
+  "s5HintTouch": "파일을 눌러 프로젝트 보기",
   "about": "ABOUT",
   "aboutLead": "화면을 만들던 사람이, 이제 질문을 만듭니다.",
   "aboutBody": [

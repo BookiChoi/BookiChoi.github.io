@@ -124,7 +124,15 @@ const books = JSON.stringify(
         <p></p>
         <span class="label">{t.open} →</span>
       </div>
+      {/* 영상 홈의 S5 정지점에서만 보인다(stage-video.css). 그 밖에서는 hidden 그대로다 */}
+      <p class="s5-hint label" aria-hidden="true" hidden><span class="for-mouse">{t.s5Hint}</span><span class="for-touch">{t.s5HintTouch}</span></p>
+      <button type="button" class="skills-btn s5-about" hidden>{t.aboutMe} <span aria-hidden="true">↓</span></button>
     </section>
     <About t={t} />
   </main>
 </Base>
+
+<script>
+  // S5의 "About me ↓": 섹션 점의 S6 링크를 누른 것과 같다(영상 홈에서는 guided.ts가 그 클릭을 받아 한 칸 이동한다)
+  document.querySelector('.s5-about')?.addEventListener('click', () => document.querySelector<HTMLAnchorElement>('.section-nav a[href="#s6"]')?.click());
+</script>

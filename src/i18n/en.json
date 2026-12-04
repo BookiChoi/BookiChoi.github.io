@@ -17,6 +17,8 @@
   "next": "Next",
   "projects": "Projects",
   "s5": "PROJECTS",
+  "s5Hint": "Click a file to open the project",
+  "s5HintTouch": "Tap a file to open the project",
   "about": "ABOUT",
   "aboutLead": "I used to build screens. Now I write the questions.",
   "aboutBody": [

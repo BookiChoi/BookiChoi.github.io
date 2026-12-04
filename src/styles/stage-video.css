@@ -82,3 +82,30 @@ html.video-mode.books-on #s5 .eyebrow { color: var(--text); }
 @media (pointer: coarse), (max-width: 760px) {
   html.video-mode[data-guided-at="5"]:not(.guided-moving) .section-nav { opacity: 0.35; pointer-events: none; }
 }
+
+/* --- S5 안내(index.astro .s5-hint, .s5-about): 폴더가 준비된 영상 홈의 S5 정지점에서만. 마크업은 hidden이라 그 밖(폴백, 준비 전)에서는 없다 ---
+   안내 한 줄: PROJECTS 라벨 아래(#projects와 같은 칸). About 버튼: 폴더 이전/다음 버튼 줄의 오른쪽 끝(모바일에서는 S5 점이 눌리지 않아 이 버튼이 S6로 가는 길이다) */
+html.video-mode.books-on :is(.s5-hint, .s5-about) { display: block; position: fixed; z-index: var(--z-content); opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s 0.3s; }
+html.video-mode.books-on[data-guided-at="5"]:not(.guided-moving) :is(.s5-hint, .s5-about) { opacity: 1; visibility: visible; transition: opacity 0.3s ease, visibility 0s; }
+html.video-mode.books-on .s5-hint { top: calc(var(--header-h) + 6rem); left: 1.5rem; right: 1.5rem; max-width: 1100px; margin: 0 auto; color: var(--text); pointer-events: none; }
+/* 밝은 방 위라 그림자만으로는 흐리다: 글자 뒤에 옅은 어두운 칩(글자 왼쪽 끝은 PROJECTS 라벨에 맞춘다) */
+.s5-hint span { margin-left: -0.5rem; padding: 0.3rem 0.5rem; border-radius: 4px; background: color-mix(in srgb, var(--bg) 60%, transparent); }
+.s5-hint .for-touch { display: none; }
+html.video-mode.books-on .s5-about { right: 1.5rem; bottom: calc(2.5rem + env(safe-area-inset-bottom)); }
+@media (pointer: coarse), (max-width: 760px) {
+  .s5-hint .for-mouse { display: none; }
+  .s5-hint .for-touch { display: inline; }
+  html.video-mode.books-on .s5-about { right: 1rem; padding: 0 0.8rem; font-size: 0.7rem; letter-spacing: 0.08em; } /* 가운데 이전/다음 버튼과 겹치지 않게 */
+}
+@media (prefers-reduced-motion: reduce) { html.video-mode.books-on :is(.s5-hint, .s5-about) { transition: none; } }
+/* 섹션 점(데스크톱·마우스): 점 줄은 difference 블렌드(stage.css)라 중간 밝기인 S5의 방 위에서 배경과 비슷한 회색이 된다. S5 정지점에서만 블렌드를 끄고
+   밝은 방 위에서 읽히는 어두운 점 + 밝은 테두리로 바꾼다(흰 점은 밝은 벽 위에서 대비가 2 안팎에 그쳤다) */
+@media (pointer: fine) and (min-width: 761px) {
+  html.video-mode[data-guided-at="5"]:not(.guided-moving) .section-nav { mix-blend-mode: normal; }
+  html.video-mode[data-guided-at="5"]:not(.guided-moving) .section-nav a::before { background: var(--bg); opacity: 0.7; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
+  html.video-mode[data-guided-at="5"]:not(.guided-moving) .section-nav a:is(:hover, [aria-current])::before { opacity: 1; }
+}
+/* 마지막 점(S6) 맥박: S5에 머무는 동안 1.5초 뒤부터 3번(상세 책상의 유도 빛과 같은 방식). CSS 애니메이션뿐이라 영상·렌더와 무관하다 */
+@keyframes s6-dot-pulse { 50% { transform: scale(2.4); opacity: 1; } }
+html.video-mode[data-guided-at="5"]:not(.guided-moving) .section-nav a[href="#s6"]::before { animation: s6-dot-pulse 1.2s ease-in-out 1.5s 3; }
+@media (prefers-reduced-motion: reduce) { html.video-mode[data-guided-at="5"]:not(.guided-moving) .section-nav a[href="#s6"]::before { animation: none; opacity: 0.8; } }
