@@ -407,7 +407,7 @@ for (let k = 0; floats.length < n; k++) for (const g of groups) if (g.items[k]) 
     };
 
     // --- 떠다니는 배지 사본: 배지마다 독립된 느린 곡선 경로(방향이 천천히 휜다), 깊이에 따라 크기·속도·투명도 ---
-    // idle: 모바일에서 25번째 이후 사본. 평소엔 화면 밖에 투명하게 멈춰 있다가(성능) 스킬 화면을 열고 닫을 때만 날아든다/날아간다
+    // idle: 모바일에서 13번째 이후 사본. 평소엔 화면 밖에 투명하게 멈춰 있다가(성능) 스킬 화면을 열고 닫을 때만 날아든다/날아간다
     type Fl = { el: HTMLElement; li: HTMLElement; g: number; w: number; h: number; x: number; y: number; z: number; th: number; o1: number; p1: number; o2: number; p2: number; r: number; s: number; op: number; idle: boolean };
     const items = new Map([...panel.querySelectorAll<HTMLElement>('li')].map((li) => [li.dataset.i, li]));
     let fls: Fl[] = [];
@@ -415,7 +415,7 @@ for (let k = 0; floats.length < n; k++) for (const g of groups) if (g.items[k]) 
     const setDepth = (f: Fl, z: number) => {
       f.z = z;
       f.s = 0.5 + 0.45 * z;
-      f.op = f.idle ? 0 : 0.1 + 0.18 * z; // 먼 것 0.1, 가까운 것 0.28(0.35는 문단 뒤 로고 칸 색이 읽기를 방해했다)
+      f.op = f.idle ? 0 : 0.1 + (narrow() ? 0.08 : 0.18) * z; // 먼 것 0.1, 가까운 것 0.28(0.35는 문단 뒤 로고 칸 색이 읽기를 방해했다). 모바일은 0.18까지(좁은 화면에서 큰 한 줄과 겹친다)
       f.el.style.zIndex = String(Math.round(z * 100));
     };
     // 레이어 바깥 무작위 가장자리(배지 크기만큼 여유)와 무작위 깊이
@@ -427,13 +427,13 @@ for (let k = 0; floats.length < n; k++) for (const g of groups) if (g.items[k]) 
     };
     const initBadges = () => {
       const BW = layer.clientWidth, BH = layer.clientHeight;
-      const few = narrow(); // 모바일: 떠다니는 건 24개까지(스킬 화면에는 전부)
+      const few = narrow(); // 모바일: 떠다니는 건 12개까지(스킬 화면에는 전부)
       fls = [...layer.querySelectorAll<HTMLElement>('.fl')].map((el, k) => {
         const f: Fl = {
           el, li: items.get(el.dataset.i)!, g: Number(el.dataset.g), w: el.offsetWidth, h: el.offsetHeight,
           x: rnd(-40, BW), y: rnd(-20, BH), z: 0, th: rnd(0, Math.PI * 2),
           o1: rnd(0.04, 0.12), p1: rnd(0, 6.3), o2: rnd(0.1, 0.25), p2: rnd(0, 6.3),
-          r: 0, s: 1, op: 0, idle: few && k >= 24,
+          r: 0, s: 1, op: 0, idle: few && k >= 12,
         };
         if (f.idle) toEdge(f);
         else setDepth(f, Math.random());
