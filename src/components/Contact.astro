@@ -1,0 +1,36 @@
+---
+// 홈 헤더의 Contact(펼침 목록). 헤더(.site-header)는 mix-blend-mode: difference라 그 안에 두면 함께 블렌드되므로
+// 헤더의 형제 요소로 두고 stage.css(.contact)가 같은 줄에 고정한다. <details>라 JS 없이 열리고 닫힌다.
+// 항목 이름은 영어 고정, 버튼 라벨만 i18n. Resume은 public/assets/resume.pdf 파일만 바꾸면 된다
+interface Props { label: string }
+const { label } = Astro.props;
+const LINKS = [
+  { name: 'GitHub', href: 'https://github.com/BookiChoi', ext: true },
+  { name: 'LinkedIn', href: 'https://www.linkedin.com/in/bookichoi/', ext: true },
+  { name: 'Email', href: 'mailto:bookichoi98@gmail.com', ext: false },
+  { name: 'Resume', href: '/assets/resume.pdf', ext: true },
+];
+---
+<details class="contact">
+  <summary>{label}</summary>
+  <ul>
+    {LINKS.map((l) => <li><a href={l.href} target={l.ext ? '_blank' : undefined} rel={l.ext ? 'noopener noreferrer' : undefined}>{l.name}</a></li>)}
+  </ul>
+</details>
+
+<script>
+  // 닫기: Esc(버튼으로 포커스 복귀), 바깥 누름, 항목 클릭, 페이지를 떠나거나 돌아올 때. 스크립트가 없어도 summary로 열고 닫을 수 있다
+  const d = document.querySelector<HTMLDetailsElement>('details.contact');
+  if (d) {
+    const close = () => { d.open = false; };
+    addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !d.open) return;
+      close();
+      d.querySelector('summary')?.focus();
+    });
+    addEventListener('pointerdown', (e) => { if (d.open && !(e.target instanceof Node && d.contains(e.target))) close(); });
+    d.querySelector('ul')?.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('a')) close(); });
+    addEventListener('pagehide', close);
+    addEventListener('pageshow', close);
+  }
+</script>

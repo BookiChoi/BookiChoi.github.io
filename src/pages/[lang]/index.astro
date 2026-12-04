@@ -5,6 +5,7 @@ import SectionNav from '../../components/SectionNav.astro';
 import NameInk from '../../components/NameInk.astro';
 import Stage from '../../components/Stage.astro';
 import About from '../../components/About.astro';
+import Contact from '../../components/Contact.astro';
 // 제목 서체(홈 전용): Instrument Serif 400과 400 italic(강조 단어, S6 lead)
 import '@fontsource/instrument-serif/400.css';
 import '@fontsource/instrument-serif/400-italic.css';
@@ -61,6 +62,7 @@ const books = JSON.stringify(
     <a class="label" href={`/${lang}/`} aria-label={SITE_NAME}>{SITE_SHORT}</a>
     <a class="label" href={`/${other}/`} hreflang={other} lang={other}>{t.switchLang}</a>
   </header>
+  <Contact label={t.contact} />
   <SectionNav label={t.sections} items={sections} />
   <main id="main" class="stage-main" data-snap>
     <section id="s0" class="snap screen s0">

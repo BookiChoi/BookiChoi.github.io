@@ -45,6 +45,52 @@
 .site-header a { display: inline-block; padding: 11px 13px; margin: -11px -13px; }
 .site-header a:hover { opacity: 0.6; }
 
+/* --- Contact(Contact.astro): 헤더 줄의 언어 버튼 왼쪽. 헤더(difference 블렌드) 밖의 형제 요소라 어떤 배경(밝은 S0·S5 방, 어두운 섹션)에서도
+   같은 면(--bg 70%, 상세 막대와 같은 모양) + --text로 읽힌다. --lang-w = 언어 버튼 글자 폭(JS 없이 자리를 잡는 값: 버튼 글자를 바꾸면 같이) --- */
+.contact {
+  --lang-w: 2.9rem; /* en 화면의 "한국어" */
+  position: fixed;
+  top: 0;
+  right: calc(1.5rem + var(--lang-w) + 1.1rem);
+  z-index: var(--z-header);
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  font: 12px/1.3 var(--font-mono);
+  letter-spacing: 0.05em;
+}
+.contact:lang(ko) { --lang-w: 4.2rem; } /* ko 화면의 "English" */
+.contact summary {
+  position: relative;
+  list-style: none;
+  padding: 0.4rem 0.7rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+.contact summary::-webkit-details-marker { display: none; }
+.contact summary::after { content: ''; position: absolute; inset: -9px -4px; } /* 탭 대상 약 44px(모양은 그대로) */
+.contact summary:hover, .contact[open] summary { background: color-mix(in srgb, var(--bg) 88%, transparent); }
+.contact summary:focus-visible, .contact a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.contact ul {
+  position: absolute;
+  top: calc(100% - 0.25rem);
+  right: 0;
+  min-width: 9.5rem;
+  max-width: calc(100vw - 1rem);
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.contact a { display: flex; align-items: center; min-height: 44px; padding: 0 0.8rem; border-radius: 5px; color: var(--text); text-decoration: none; }
+.contact a:hover { background: rgb(255 255 255 / 0.08); }
+
 /* --- 스냅 스크롤: main[data-snap]이 있는 문서(홈)에만 걸린다 --- */
 html:has(main[data-snap]) { scroll-snap-type: y mandatory; }
 /* S6(화면보다 김) 맨 위를 지난 안쪽(About.astro가 html.s6-inside를 토글)에서만 proximity: iOS Safari는 화면보다 큰 스냅 영역 안(맨 밑 포함)을 정지 위치로 인정하지 않고 start로 되돌린다.

@@ -2,6 +2,7 @@
 
 ## 공개/내용
 - 공개 레포. 이메일, 전화번호, 주소, 키, 토큰 등 개인정보 금지.
+  - 예외: 사용자가 공개하기로 한 Contact의 연락 수단(GitHub, LinkedIn, 이메일, 이력서)은 `src/components/Contact.astro`에 그대로 둔다. 이메일 숨김 규칙은 폐기했다. 그 값을 이 문서·커밋 메시지·보고에 옮겨 적지는 않는다.
 - 경력/성과/결론 문장은 내가 확인한 것만 쓴다. 확인 안 된 문장은 "TODO: 내 확인 필요"로 둔다. 내용을 지어내지 않는다.
 - 설명은 한국어로.
 
@@ -30,6 +31,12 @@
 - 상세 페이지 WebGL: 3D 책상(`src/stage-detail/scene3d.ts`, three는 `stage-detail/index`를 동적 import한 뒤 청크에만 있다)이 기본이다. `[slug].astro` 인라인 스크립트가 `html.desk-js desk-3d`(reduced-motion이면 `desk-reduced`)를 붙이고, 3D 실패(WebGL 생성 실패·context lost·장면 생성 실패), 모듈 로드 실패, 3초 안에 `desk-ready`가 안 붙으면 `desk-*` 클래스를 떼어 세로 읽기로 돌아간다. ProjectCover는 three를 import하지 않는 `coverArt`(2D)를 쓴다. 책상에서 종이·청사진을 고르면 읽기 화면이 되고, 결과 종이의 읽기는 3D 종이 전용이다(글은 질감에 그린다. 옮겨 온 HTML 종이는 스크린리더용으로만 남는다. 아래 "상세 페이지" 절). 예전 `?flat`(1단계 사진 패닝)과 그 코드(`stage-detail/scene.ts`)는 없다.
 - prefers-reduced-motion / WebGL 실패 / JS 없음이면 HTML 폴백(#projects 목록). — 구현됨: 목록을 숨기는 `books-on`은 책 준비가 성공했을 때만 붙고 `fail()`(WebGL 실패, context lost)에서 뗀다. reduced-motion은 점 구름 정적 한 장만 그리고 책을 만들기 전에 끝나므로 목록이 보인다(캔버스의 정적 점은 보인다).
 - 파티클 tier 128² / 256² / 512²를 자동으로 하향. — 구현됨: `tiers.ts` `TIERS = [512, 256, 128]`, 초기값 데스크톱 512 / 모바일 128, `createDownshiftGate`로 한 단계씩 내린다.
+
+## Contact (홈 헤더, `src/components/Contact.astro`, 스타일 `src/styles/stage.css`의 `.contact`)
+- 홈 헤더 줄의 언어 버튼 왼쪽에 "Contact"(ko "연락처", i18n `contact`) 버튼. 누르면 GitHub / LinkedIn / Email / Resume 목록이 열린다(항목 이름은 영어 고정). 지금은 홈에만 있다(상세 페이지는 다음 단계).
+- `<details>`/`<summary>`라 JS 없이 열리고 닫힌다. 스크립트는 닫기만 맡는다: Esc(버튼으로 포커스 복귀), 바깥 누름, 항목 클릭, `pagehide`/`pageshow`.
+- 헤더(`.site-header`)는 `mix-blend-mode: difference`라 그 안에 두면 함께 블렌드된다. 그래서 헤더의 형제 요소로 두고 화면 고정으로 같은 줄에 놓는다. 버튼과 목록은 상세 막대와 같은 면(`--bg` 반투명 + `--text`)이라 밝은 S0·S5와 어두운 섹션 모두에서 읽힌다. 자리는 `--lang-w`(언어 버튼 글자 폭, 언어별 고정값)로 잡으므로 언어 버튼 글자를 바꾸면 같이 고친다.
+- 외부 링크는 새 탭 + `rel="noopener noreferrer"`, Email은 평문 `mailto:`. Resume은 `/assets/resume.pdf`이고 `public/assets/resume.pdf` 파일만 교체하면 된다(지금 파일은 루트 `assets/resume.pdf`의 복사본, 영어 한 가지).
 
 ## 영상 홈 (기본 홈, `src/stage-video/`, 스타일 `src/styles/stage-video.css`)
 - 진입: `Stage.astro` 모듈 스크립트가 `?classic`이 없으면 `import('../stage-video/index')` → `initVideo(startStage)`. `?classic`이면 점 구름 홈(아래 "스테이지 구조")을 바로 연다(점 구름 청크 modulepreload도 이때만).
@@ -154,8 +161,7 @@
 - 종이 그림·청사진·폴더 카드의 새 문구(그림 안 라벨, nyc·airbnb-nyc 종이 전용 짧은 글, 청사진에 새로 붙인 라벨, 카드 이름, i18n 조작 안내)는 내 확인 전이다.
 - airbnb-nyc와 online-retail 종이 그림의 조작은 디버그 경로로만 확인했다(실제 포인터 끌기·누르기·키보드·스크린리더는 확인 전).
 - 숫자 점검 스크립트(종이·청사진의 숫자 ↔ 본문·CSV)와 청사진 그림 검사 스크립트(겹침, 여백 등)를 레포에 넣을지 미정.
-- 연락처 링크(사이트에 아직 없음).
-- 이력서 링크: 옛 `/assets/resume.pdf` 주소는 지금 배포에서 404.
+- 연락처·이력서 링크: 홈에는 Contact로 들어갔다(`/assets/resume.pdf` 주소도 다시 산다). 상세 페이지에는 아직 없다. 이력서는 영어 한 가지뿐이다.
 - i18n `intro` 키는 더 이상 쓰이지 않는다(삭제 여부 미정).
 
 ## 변경 기록
@@ -168,3 +174,4 @@
 - 2026-12-01: 청사진 엔진에 순서 지연(draw 단계 번호)과 숫자 올라감(`count`)을 옵트인으로 넣고 세 프로젝트 청사진에 적용했다. airbnb-nyc의 남은 본문 사실을 종이와 청사진에 보충하고, 디자인 규칙에 "강조는 글자 크기가 아니라 움직임·조작·도형으로"와 엔진 파일 수정 조건을 더했다.
 - 2026-12-01: 세 프로젝트의 청사진·종이 주인공 글자 크기를 두 단계(첫 화면 / 그 밖)로 맞추고 디자인 규칙에 "글자 크기 단계"를 더했다.
 - 2026-12-02: online-retail의 본문, 데이터(CSV 5개), 종이(짧은 글 + 그림 일곱), 청사진 8탭(강조색 `#E8BE72`)을 적었다.
+- 2026-12-03: 홈 헤더에 Contact(GitHub / LinkedIn / Email / Resume)를 넣고 `public/assets/resume.pdf`를 두었다. 이메일 숨김 규칙을 폐기했다.
