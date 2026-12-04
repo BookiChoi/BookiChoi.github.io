@@ -61,5 +61,17 @@ export const SKILL_GROUPS: { id: 'data' | 'frontend' | 'tools' | 'ai'; items: Sk
       { name: 'Jira', icon: 'jira' },
     ],
   },
-  { id: 'ai', items: [{ name: 'Claude Code', icon: 'claudecode' }, { name: 'Cursor', icon: 'cursor' }] },
+  {
+    id: 'ai',
+    items: [
+      { name: 'Claude Code', icon: 'claudecode' },
+      { name: 'Cursor', icon: 'cursor' },
+      // 작업 방식 항목: 로고가 없어 이니셜 칸으로 통일한다(이름은 en·ko 같은 영어 표기)
+      { name: 'Subagents', mark: 'SA' },
+      { name: 'Hooks', mark: 'Hk' },
+      { name: 'Custom Skills', mark: 'CS' },
+      { name: 'CLAUDE.md', mark: 'MD' },
+      { name: 'Prompt Design', mark: 'PD' },
+    ],
+  },
 ];

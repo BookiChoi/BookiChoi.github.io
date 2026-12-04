@@ -46,7 +46,7 @@ const badge = (s: Skill) => `<span class="badge">${logo(s)}<span class="badge-na
 
 let n = 0;
 const groups = SKILL_GROUPS.map((g, gi) => ({ id: g.id, items: g.items.map((s) => ({ i: n++, g: gi, html: badge(s) })) }));
-// 떠다니는 순서: 그룹을 돌아가며 하나씩(모바일에서 앞 24개만 보여도 네 그룹이 다 들어간다)
+// 떠다니는 순서: 그룹을 돌아가며 하나씩(모바일에서 앞 12개만 보여도 네 그룹이 다 들어간다)
 const floats: { i: number; g: number; html: string }[] = [];
 for (let k = 0; floats.length < n; k++) for (const g of groups) if (g.items[k]) floats.push(g.items[k]);
 ---
