@@ -1,6 +1,7 @@
 ---
 // 홈 헤더의 Contact(펼침 목록). 헤더(.site-header)는 mix-blend-mode: difference라 그 안에 두면 함께 블렌드되므로
-// 헤더의 형제 요소로 두고 stage.css(.contact)가 같은 줄에 고정한다. <details>라 JS 없이 열리고 닫힌다.
+// 홈: 헤더의 형제 요소로 두고 stage.css(.contact)가 같은 줄에 고정한다. 상세: 블렌드 없는 헤더(.detail-header) 안에 둔다.
+// 모양은 아래 전역 스타일 한 곳(홈·상세 공용). <details>라 JS 없이 열리고 닫힌다. 마우스는 올리기만 해도 열린다.
 // 항목 이름은 영어 고정, 버튼 라벨만 i18n. Resume은 public/assets/resume.pdf 파일만 바꾸면 된다
 interface Props { label: string }
 const { label } = Astro.props;
@@ -18,15 +19,79 @@ const LINKS = [
   </ul>
 </details>
 
+<style is:global>
+  /* 버튼과 목록: 같은 면(--bg 반투명, 상세 막대와 같은 모양) + --text. 자리는 쓰는 쪽(stage.css / detail.css)이 정한다 */
+  .contact {
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    font: 12px/1.3 var(--font-mono);
+    letter-spacing: 0.05em;
+  }
+  .contact summary {
+    position: relative;
+    list-style: none;
+    padding: 0.4rem 0.7rem;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+  }
+  .contact summary::-webkit-details-marker { display: none; }
+  .contact summary::after { content: ''; position: absolute; inset: -9px -4px; } /* 탭 대상 약 44px(모양은 그대로) */
+  .contact summary:hover, .contact[open] summary { background: color-mix(in srgb, var(--bg) 88%, transparent); }
+  .contact summary:focus-visible, .contact a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .contact ul {
+    position: absolute;
+    top: calc(100% - 0.25rem);
+    right: 0;
+    min-width: 9.5rem;
+    max-width: calc(100vw - 1rem);
+    margin: 0;
+    padding: 0.3rem;
+    list-style: none;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .contact ul::before { content: ''; position: absolute; inset: -8px 0 100% 0; } /* 버튼 → 목록 사이 투명 다리(호버가 끊기지 않게) */
+  .contact a { display: flex; align-items: center; min-height: 44px; padding: 0 0.8rem; border-radius: 5px; color: var(--text); text-decoration: none; }
+  .contact a:hover { background: rgb(255 255 255 / 0.08); }
+</style>
+
 <script>
+  // 마우스: 버튼이나 목록 위에 있는 동안 열려 있고, 벗어나면 CLOSE_MS 뒤 닫힌다(터치는 탭으로 열고 닫는다. 호버로 열린 뒤의 클릭은 닫지 않는다).
   // 닫기: Esc(버튼으로 포커스 복귀), 바깥 누름, 항목 클릭, 페이지를 떠나거나 돌아올 때. 스크립트가 없어도 summary로 열고 닫을 수 있다
+  const CLOSE_MS = 150;
   const d = document.querySelector<HTMLDetailsElement>('details.contact');
   if (d) {
-    const close = () => { d.open = false; };
+    const summary = d.querySelector('summary');
+    let hovered = false;
+    let timer = 0;
+    const close = () => {
+      clearTimeout(timer);
+      hovered = false;
+      d.open = false;
+    };
+    d.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(timer);
+      hovered = true;
+      d.open = true;
+    });
+    d.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(timer);
+      timer = window.setTimeout(close, CLOSE_MS);
+    });
+    // 호버로 열려 있을 때 마우스 클릭은 닫지 않는다(detail 0 = 키보드 Enter·Space는 그대로 열고 닫는다)
+    summary?.addEventListener('click', (e) => { if (hovered && d.open && e.detail !== 0) e.preventDefault(); });
     addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !d.open) return;
       close();
-      d.querySelector('summary')?.focus();
+      summary?.focus();
     });
     addEventListener('pointerdown', (e) => { if (d.open && !(e.target instanceof Node && d.contains(e.target))) close(); });
     d.querySelector('ul')?.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('a')) close(); });
