@@ -1220,11 +1220,13 @@ export async function createDesk3d(root: HTMLElement) {
   rackLabel.textContent = label.dataset.switch ?? '';
   label.after(rackLabel);
   let rackLabelKey = '';
+  let rackHintTimer = 0; // 안내 라벨은 선택 화면이 될 때마다 RACK_HINT_MS만 보인다(계속 떠 있으면 프로젝트 제목과 겹친다). 클래스만 바꾸고 렌더는 요청하지 않는다
+  const RACK_HINT_MS = 4000;
   let glowOn = false;
   let glowSeen = false;
   let glowTimer = 0;
   let glowIdleMs: number = GL.idleMs;
-  off.push(() => { clearTimeout(glowTimer); for (const g of glows) g.el.remove(); for (const el of sheetLabels.values()) el.remove(); rackLabel.remove(); });
+  off.push(() => { clearTimeout(glowTimer); clearTimeout(rackHintTimer); for (const g of glows) g.el.remove(); for (const el of sheetLabels.values()) el.remove(); rackLabel.remove(); });
   /** 시트 메시(뜸·전환 위치 포함) 4모서리를 이 포즈로 투영해 빛 판(경계 상자 + padPx)과 다각형을 맞춘다. 같은 자리면 건드리지 않는다 */
   const placeGlows = (p: Pose) => {
     const w = view.clientWidth;
@@ -1271,6 +1273,10 @@ export async function createDesk3d(root: HTMLElement) {
       root.classList.toggle('glow-on', on);
       if (on) { pulse(glowSeen ? 'back' : 'first'); glowSeen = true; }
       else { clearTimeout(glowTimer); for (const g of glows) g.el.classList.remove('is-pulse', 'is-soft', 'is-hot'); }
+      // 파일꽂이 안내: 들어왔을 때·프로젝트 전환 뒤·읽기에서 돌아왔을 때 잠깐(다시 켜지면 타이머를 새로)
+      clearTimeout(rackHintTimer);
+      rackLabel.classList.toggle('is-brief', on);
+      if (on) rackHintTimer = window.setTimeout(() => rackLabel.classList.remove('is-brief'), RACK_HINT_MS);
     }
     if (on) {
       placeGlows(p);
