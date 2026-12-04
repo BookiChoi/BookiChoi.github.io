@@ -126,12 +126,6 @@ export function clampTarget(target: V3, dist: number, aspect: number, viewH: num
   return [clamp(target[0], s.cx, hh * aspect, s.w), target[1], clamp(target[2], 0, hh, s.d)];
 }
 
-/** 청사진 SVG 좌표(폭 U, 높이 H, 위 = 먼 쪽 −z) → 청사진 시트 윗면 월드 좌표 */
-export function blueprintToWorld(x: number, y: number, U: number, H: number): V3 {
-  const s = sheetLayout().blueprint;
-  return [s.cx - s.w / 2 + (x / U) * s.w, C.table.height + C.sheets.thick + 0.0004, -s.d / 2 + (y / H) * s.d];
-}
-
 /** 시트 윗면 네 모서리(레스트 위치, 리프트 0): 왼쪽 위(먼 쪽) → 오른쪽 위 → 오른쪽 아래 → 왼쪽 아래 */
 export function sheetCorners(id: 'paper' | 'blueprint'): V3[] {
   const s = sheetLayout()[id];

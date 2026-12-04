@@ -1,4 +1,4 @@
-// 상세 페이지 책상 장면(종이 → 청사진)의 숫자를 모두 여기 둔다. 사진이 바뀌면 image와 rects만 고치면 된다.
+// 상세 페이지 책상 장면(종이 → 청사진)의 숫자를 모두 여기 둔다. image는 예전 책상 사진의 크기(비율)만 남은 값이고 사진 파일은 없다(첫 렌더용 CSS 변수가 쓴다).
 // 쓰는 곳: [slug].astro(첫 렌더용 CSS 변수), camera.ts, scene.ts, blueprint.ts. WebGL 없음(CSS transform, SVG).
 
 /**
@@ -13,7 +13,7 @@ export interface PropDef { name: string; src: string | null; kind: 'flat' | 'upr
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
 
 export const DESK = {
-  image: { src: '/detail/desk-3168.webp', w: 3168, h: 1344 },
+  image: { w: 3168, h: 1344 },
 
   // 측정: 원본 PNG에서 밝기·색 임계로 대략 경계를 찾고, 그 ±8px 안 밝기 기울기 최대 지점을 행 41줄·열 31~41줄마다 구해 중앙값.
   // 청사진 오른쪽·아래와 종이 아래는 바로 밖에 그림자 꼬리가 있어 단면에서 시트 끝 픽셀(급변 지점)로 확정했다. 기울기(회전)는 1px 이내로 0

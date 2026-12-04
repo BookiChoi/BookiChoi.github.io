@@ -165,7 +165,6 @@
 - airbnb-nyc와 online-retail 종이 그림의 조작은 디버그 경로로만 확인했다(실제 포인터 끌기·누르기·키보드·스크린리더는 확인 전).
 - 숫자 점검 스크립트(종이·청사진의 숫자 ↔ 본문·CSV)와 청사진 그림 검사 스크립트(겹침, 여백 등)를 레포에 넣을지 미정.
 - 연락처·이력서 링크: 홈과 상세 모두 Contact로 들어갔다(`/assets/resume.pdf` 주소도 다시 산다). 이력서는 영어 한 가지뿐이다. 404 페이지와 루트 리다이렉트 페이지에는 없다.
-- i18n `intro` 키는 더 이상 쓰이지 않는다(삭제 여부 미정).
 
 ## 변경 기록
 - 2026-11-30: 상세 페이지의 3D 전용 읽기·쪽 나누기·종이 그림·숫자 확인, 폴더 그림의 `coverArt.ts` 구조를 현재 코드에 맞춰 적고, 없어진 `?flat` 코드 설명과 해결된 TODO(summary, netflix 본문)를 정리했다.
@@ -179,3 +178,4 @@
 - 2026-12-02: online-retail의 본문, 데이터(CSV 5개), 종이(짧은 글 + 그림 일곱), 청사진 8탭(강조색 `#E8BE72`)을 적었다.
 - 2026-12-03: 홈 헤더에 Contact(GitHub / LinkedIn / Email / Resume)를 넣고 `public/assets/resume.pdf`를 두었다. 이메일 숨김 규칙을 폐기했다.
 - 2026-12-03: Contact 라벨을 항상 "Contact"로 하고 마우스 호버로 열리게 했다. 상세 페이지에 공통 헤더(BC, Contact, 언어 버튼)를 넣었다.
+- 2026-12-03: 안 쓰는 것을 지웠다: `public/detail/desk-3168.webp`와 `desk.config.ts`의 `image.src`, i18n `intro`·`_todoDeskLabels`·`chooseLanguage`, `SITE_NAME_KO`, `rig.ts`의 `blueprintToWorld()`. 화면 확인이 필요해 남긴 것: `.desk-bp`·`.desk-plate-b`·`.is-blue`·`.todo` 스타일과 인트로 CSS 변수, 루트의 옛 사이트 파일.
