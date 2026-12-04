@@ -263,6 +263,41 @@ html.desk-js .rail, html.desk-js .read-progress { display: none; }
 .desk-3d .detail-foot { transition: opacity 0.2s ease, visibility 0s; }
 .desk-3d .desk.bar-off ~ .detail-foot { opacity: 0; visibility: hidden; transition: opacity 0.15s ease, visibility 0s 0.15s; }
 @media (prefers-reduced-motion: reduce) { .desk-3d .detail-foot, .desk-3d .desk.bar-off ~ .detail-foot, .desk-3d .desk-label.is-sheet { transition: none; } }
+/* --- 공통 헤더(.detail-header: BC, Contact, 언어). 홈 헤더와 같은 구성이지만 difference 블렌드 대신 Contact 버튼과 같은 반투명 면:
+   3D 방이 밝은 중간 톤이라 블렌드 글자는 읽히지 않는다. 줄의 빈 곳은 pointer-events가 없어 3D 캔버스가 그대로 입력을 받는다.
+   읽는 중(.desk.bar-off, 모달 뒤라 눌리지 않는다)에는 아래 막대처럼 숨긴다(visibility라 Tab·스크린리더에서도 빠진다) --- */
+.detail-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: calc(var(--z-header) + 1); /* 열린 Contact 목록이 바로 아래 막대(.detail-foot, 같은 층)에 가려지지 않게 */
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1rem;
+  pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0s;
+}
+.dh-right { display: flex; align-items: center; gap: 0.5rem; }
+.detail-header .contact { position: relative; }
+.detail-header :is(.dh-btn, .contact) { pointer-events: auto; }
+.dh-btn {
+  position: relative;
+  padding: 0.4rem 0.7rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--text);
+  font: 12px/1.3 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-decoration: none;
+}
+.dh-btn, .detail-header .contact summary { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.dh-btn::after { content: ''; position: absolute; inset: -9px -4px; } /* 탭 대상 약 44px(모양은 그대로) */
+.dh-btn:hover { background: color-mix(in srgb, var(--bg) 88%, transparent); }
+.dh-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html.desk-3d:has(.desk.bar-off) .detail-header { opacity: 0; visibility: hidden; transition: opacity 0.15s ease, visibility 0s 0.15s; }
+@media (prefers-reduced-motion: reduce) { .detail-header, html.desk-3d:has(.desk.bar-off) .detail-header { transition: none; } }
+@media (max-width: 600px) { .detail-header { padding: 0 0.5rem; } .dh-btn, .detail-header .contact { font-size: 11px; } }
 /* 이전/다음/목록: 같은 nav를 헤더 아래 오른쪽 한 줄 텍스트 링크로(제목은 스크린리더만). 순서는 DOM 그대로(Tab 순서 = 보이는 순서) */
 .desk-3d .detail-foot {
   position: fixed;

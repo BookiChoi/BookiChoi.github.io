@@ -105,6 +105,9 @@ export function applyDoc(doc: ProjectDoc, root: HTMLElement) {
   setMeta('meta[property="og:url"]', 'property', 'og:url', doc.canonical);
   document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.setAttribute('href', doc.canonical);
   for (const [lang, href] of Object.entries(doc.alternates)) document.head.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)?.setAttribute('href', href);
+  // 공통 헤더의 언어 버튼: 새 프로젝트의 반대 언어 주소로(alternates는 절대 주소라 경로만 쓴다). BC·Contact는 프로젝트와 무관
+  const alt = doc.alternates[document.documentElement.lang === 'ko' ? 'en' : 'ko'];
+  if (alt) document.querySelector('.detail-header .dh-lang')?.setAttribute('href', new URL(alt, location.href).pathname);
 }
 
 /**

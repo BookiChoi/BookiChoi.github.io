@@ -2,7 +2,8 @@
 import { getCollection } from 'astro:content';
 import Base from '../../../layouts/Base.astro';
 import ProjectCover from '../../../components/ProjectCover.astro';
-import { getT, type Lang } from '../../../i18n';
+import Contact from '../../../components/Contact.astro';
+import { SITE_NAME, SITE_SHORT, getT, type Lang } from '../../../i18n';
 import '../../../styles/detail.css';
 import { DESK, deskCssVars } from '../../../stage-detail/desk.config';
 
@@ -16,6 +17,7 @@ const lang = Astro.params.lang as Lang;
 const { entry } = Astro.props;
 const { data } = entry;
 const t = getT(lang);
+const other: Lang = lang === 'en' ? 'ko' : 'en'; // 공통 헤더의 언어 버튼: 같은 프로젝트의 반대 언어
 const isTodo = (s: string) => s.trimStart().startsWith('TODO');
 const TODO_P = '<p>TODO: 내 확인 필요</p>';
 
@@ -69,6 +71,15 @@ const meta: [string, string][] = [
     })();
   </script>
   <div class="detail" style={`--hue: ${data.coverHue}; ${deskCssVars()}`}>
+    {/* 공통 헤더(홈과 같은 구성: BC, Contact, 언어). 3D 방은 밝은 중간 톤이라 홈의 difference 블렌드 대신 반투명 면(detail.css .detail-header).
+        언어 버튼 href는 방 안 프로젝트 전환 때 swap.ts가 새 프로젝트 주소로 바꾼다 */}
+    <header class="detail-header">
+      <a class="dh-btn" href={`/${lang}/`} aria-label={SITE_NAME}>{SITE_SHORT}</a>
+      <div class="dh-right">
+        <Contact label={t.contact} />
+        <a class="dh-btn dh-lang" href={`/${other}/projects/${Astro.params.slug}/`} hreflang={other} lang={other}>{t.switchLang}</a>
+      </div>
+    </header>
     <div class="read-progress" aria-hidden="true" hidden><span></span></div>
     <main id="main">
       {/* 하나의 세로 흐름(JS 꺼짐이면 이 순서 그대로 읽기 레이아웃). 장면 모드에서는 사진 판 위 종이 자리에 얹히고, 장면은 src/stage-detail */}

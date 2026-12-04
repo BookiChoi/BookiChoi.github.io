@@ -32,10 +32,12 @@
 - prefers-reduced-motion / WebGL 실패 / JS 없음이면 HTML 폴백(#projects 목록). — 구현됨: 목록을 숨기는 `books-on`은 책 준비가 성공했을 때만 붙고 `fail()`(WebGL 실패, context lost)에서 뗀다. reduced-motion은 점 구름 정적 한 장만 그리고 책을 만들기 전에 끝나므로 목록이 보인다(캔버스의 정적 점은 보인다).
 - 파티클 tier 128² / 256² / 512²를 자동으로 하향. — 구현됨: `tiers.ts` `TIERS = [512, 256, 128]`, 초기값 데스크톱 512 / 모바일 128, `createDownshiftGate`로 한 단계씩 내린다.
 
-## Contact (홈 헤더, `src/components/Contact.astro`, 스타일 `src/styles/stage.css`의 `.contact`)
-- 홈 헤더 줄의 언어 버튼 왼쪽에 "Contact"(ko "연락처", i18n `contact`) 버튼. 누르면 GitHub / LinkedIn / Email / Resume 목록이 열린다(항목 이름은 영어 고정). 지금은 홈에만 있다(상세 페이지는 다음 단계).
-- `<details>`/`<summary>`라 JS 없이 열리고 닫힌다. 스크립트는 닫기만 맡는다: Esc(버튼으로 포커스 복귀), 바깥 누름, 항목 클릭, `pagehide`/`pageshow`.
-- 헤더(`.site-header`)는 `mix-blend-mode: difference`라 그 안에 두면 함께 블렌드된다. 그래서 헤더의 형제 요소로 두고 화면 고정으로 같은 줄에 놓는다. 버튼과 목록은 상세 막대와 같은 면(`--bg` 반투명 + `--text`)이라 밝은 S0·S5와 어두운 섹션 모두에서 읽힌다. 자리는 `--lang-w`(언어 버튼 글자 폭, 언어별 고정값)로 잡으므로 언어 버튼 글자를 바꾸면 같이 고친다.
+## Contact와 공통 헤더 (`src/components/Contact.astro`, 홈 자리 `src/styles/stage.css`, 상세 헤더 `src/styles/detail.css`)
+- Contact 버튼: 라벨은 언어와 무관하게 항상 "Contact"(i18n `contact`, en·ko 값이 같다). 목록은 GitHub / LinkedIn / Email / Resume(항목 이름은 영어 고정).
+- 열기: `<details>`/`<summary>`라 JS 없이 클릭으로 열리고 닫힌다. JS가 있으면 마우스를 버튼이나 목록에 올리기만 해도 열리고(`pointerType`이 mouse일 때만), 둘 다에서 벗어나면 150ms 뒤 닫힌다. 호버로 열린 뒤의 마우스 클릭은 닫지 않는다. 터치는 탭으로 열고 닫는다. 닫기: Esc(버튼으로 포커스 복귀), 바깥 누름, 항목 클릭, `pagehide`/`pageshow`.
+- 모양(버튼·목록의 면 `--bg` 반투명 + `--text`)은 `Contact.astro` 안의 전역 스타일 한 곳이다(홈·상세 공용). 자리만 쓰는 쪽이 정한다.
+- 홈: 헤더(`.site-header`)는 `mix-blend-mode: difference`라 그 안에 두면 함께 블렌드된다. 그래서 헤더의 형제 요소로 두고 화면 고정으로 같은 줄(언어 버튼 왼쪽)에 놓는다. 자리는 `--lang-w`(언어 버튼 글자 폭, 언어별 고정값)로 잡으므로 언어 버튼 글자를 바꾸면 같이 고친다. 홈의 BC·언어 버튼은 그대로다.
+- 상세: `[slug].astro`의 `.detail-header`(BC → `/{lang}/`, Contact, 언어 버튼 → 같은 프로젝트의 반대 언어). 3D 방이 밝은 중간 톤이라 difference 대신 세 버튼 모두 Contact와 같은 반투명 면 + 블러다. 줄의 빈 곳은 `pointer-events`가 없어 3D 캔버스가 입력을 받는다. 층은 막대(`.detail-foot`)보다 하나 위라 열린 목록이 막대에 가리지 않는다. 읽는 중(`.desk.bar-off`)에는 막대처럼 숨긴다(`:has()`, `visibility`라 Tab·스크린리더에서도 빠진다. inert는 모달이 맡는다). 방 안 프로젝트 전환 때 언어 버튼의 `href`는 `swap.ts` `applyDoc`이 새 문서의 alternate로 바꾼다(BC·Contact는 그대로).
 - 외부 링크는 새 탭 + `rel="noopener noreferrer"`, Email은 평문 `mailto:`. Resume은 `/assets/resume.pdf`이고 `public/assets/resume.pdf` 파일만 교체하면 된다(지금 파일은 루트 `assets/resume.pdf`의 복사본, 영어 한 가지).
 
 ## 영상 홈 (기본 홈, `src/stage-video/`, 스타일 `src/styles/stage-video.css`)
@@ -161,7 +163,7 @@
 - 종이 그림·청사진·폴더 카드의 새 문구(그림 안 라벨, nyc·airbnb-nyc 종이 전용 짧은 글, 청사진에 새로 붙인 라벨, 카드 이름, i18n 조작 안내)는 내 확인 전이다.
 - airbnb-nyc와 online-retail 종이 그림의 조작은 디버그 경로로만 확인했다(실제 포인터 끌기·누르기·키보드·스크린리더는 확인 전).
 - 숫자 점검 스크립트(종이·청사진의 숫자 ↔ 본문·CSV)와 청사진 그림 검사 스크립트(겹침, 여백 등)를 레포에 넣을지 미정.
-- 연락처·이력서 링크: 홈에는 Contact로 들어갔다(`/assets/resume.pdf` 주소도 다시 산다). 상세 페이지에는 아직 없다. 이력서는 영어 한 가지뿐이다.
+- 연락처·이력서 링크: 홈과 상세 모두 Contact로 들어갔다(`/assets/resume.pdf` 주소도 다시 산다). 이력서는 영어 한 가지뿐이다. 404 페이지와 루트 리다이렉트 페이지에는 없다.
 - i18n `intro` 키는 더 이상 쓰이지 않는다(삭제 여부 미정).
 
 ## 변경 기록
@@ -175,3 +177,4 @@
 - 2026-12-01: 세 프로젝트의 청사진·종이 주인공 글자 크기를 두 단계(첫 화면 / 그 밖)로 맞추고 디자인 규칙에 "글자 크기 단계"를 더했다.
 - 2026-12-02: online-retail의 본문, 데이터(CSV 5개), 종이(짧은 글 + 그림 일곱), 청사진 8탭(강조색 `#E8BE72`)을 적었다.
 - 2026-12-03: 홈 헤더에 Contact(GitHub / LinkedIn / Email / Resume)를 넣고 `public/assets/resume.pdf`를 두었다. 이메일 숨김 규칙을 폐기했다.
+- 2026-12-03: Contact 라벨을 항상 "Contact"로 하고 마우스 호버로 열리게 했다. 상세 페이지에 공통 헤더(BC, Contact, 언어 버튼)를 넣었다.
