@@ -74,7 +74,7 @@ body {
 }
 
 section {
-    margin-bottom: 5pt;
+    margin-bottom: 8pt;
 }
 
 section:last-child {
@@ -147,8 +147,8 @@ ul.bullets {
 }
 
 ul.bullets li {
-    position: relative;
     padding-left: 11pt;
+    text-indent: -11pt;
     margin-bottom: 2pt;
     font-size: 9.4pt;
     color: #2a2a2a;
@@ -167,14 +167,15 @@ ul.bullets li strong {
 
 ul.bullets li::before {
     content: '–';
-    position: absolute;
-    left: 0;
+    display: inline-block;
+    width: 11pt;
+    text-indent: 0;
     color: #999;
 }
 
 .skills-grid {
     display: grid;
-    grid-template-columns: 130pt 1fr;
+    grid-template-columns: 85pt 1fr;
     row-gap: 5pt;
     column-gap: 8pt;
 }
