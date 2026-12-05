@@ -29,8 +29,8 @@ export const limits: BpTab = {
       ['한 업체, 한 해', `영국 ${UK}%: 넓혀 말 못 함`, 'Q1 뒷부분: 미답', '12월은 9일까지, 11월 한 번'],
     ));
     col(688, L('INTERPRETATION', '해석과 검증'), L(
-      ['no stats test: chance', 'no asserts · one tested rule', 'products ≥ · VIP > median', `groups ${SEG.ur.toLocaleString('en-US')} · ${SEG.lr.toLocaleString('en-US')} · ${SEG.ll} · ${SEG.ul}`],
-      ['통계 검정 없음: 우연', 'assert 없음 · 테스트 하나', '상품 이상 · VIP 초과', `구간 ${SEG.ur.toLocaleString('en-US')} · ${SEG.lr.toLocaleString('en-US')} · ${SEG.ll} · ${SEG.ul}`],
+      ['no stats test: chance', 'no asserts · one tested rule', 'products ≥ · VIP > median', `Star ${SEG.ur.toLocaleString('en-US')} · Niche ${SEG.ul}`, `Low-price ${SEG.lr.toLocaleString('en-US')} · General ${SEG.ll}`],
+      ['통계 검정 없음: 우연', 'assert 없음 · 테스트 하나', '상품 이상 · VIP 초과', `Star ${SEG.ur.toLocaleString('en-US')} · Niche ${SEG.ul}`, `Low-price ${SEG.lr.toLocaleString('en-US')} · General ${SEG.ll}`],
     ));
   },
 };

@@ -18,8 +18,8 @@ export const result: BpTab = {
     const small = (y: number, big: string, label: string, step: number) => { k.text(rx, y, big, { size: 34, font: 'mono', w: 700, count: step }); k.text(rx, y + 23, label, { size: 16.2, ink: 'ink2', maxW: 298, lh: 20 }); };
     small(146, `+${f1(GROWTH)}%`, L('monthly revenue, Dec 2010 → Nov 2011', '월 매출, 2010년 12월 → 2011년 11월'), 2);
     small(206, `${78.2}%`, L(`top 20% of ${PRODUCTS.toLocaleString('en-US')} products (803)`, `상품 ${PRODUCTS.toLocaleString('en-US')}개 중 상위 20%(803개)`), 3);
-    small(266, `${f1(BIG5K)}%`, L('182 orders above £5,000 (0.9%)', '£5,000 초과 주문 182건(0.9%)'), 4);
-    small(326, `${73.9}%`, L(`top 20% of ${CUSTOMERS.toLocaleString('en-US')} customers (866)`, `고객 ${CUSTOMERS.toLocaleString('en-US')}명 중 상위 20%(866명)`), 5);
+    small(266, `${BIG5K.toFixed(2)}%`, L('182 orders above £5,000 (0.92%)', '£5,000 초과 주문 182건(0.92%)'), 4);
+    small(326, `${73.9}%`, L(`of ID’d customers’ revenue · top 20% (866)`, `고객 번호가 있는 고객의 매출 중 · 상위 20%(866명)`), 5);
     // ---- 다섯 질문 띠: 집중이 나온 셋(국가, 상품, 고객)이 차오른다 ----
     const qs = L(['Where', 'When', 'What', 'How much', 'Who'], ['어디서', '언제', '무엇이', '얼마에', '누가']);
     const hot = [0, 2, 4];
@@ -35,7 +35,7 @@ export const result: BpTab = {
     // ---- 아래: 단서 ----
     k.line([[52, 540], [948, 540]], { ink: 'line', w: 1 });
     chip(k, 52, 590, L('numbers leave out orders cancelled on the same day', '같은 날 취소된 주문을 뺀 숫자'), { strong: true });
-    chip(k, 52, 638, L('rule: chapter 06', '규칙: 06장'));
-    chip(k, 220, 638, L('limits: chapter 08', '한계: 08장'));
+    chip(k, 52, 638, L('rule: CHANGES tab', '규칙: 바뀐 것 탭'));
+    chip(k, 220, 638, L('limits: LIMITS tab', '한계: 한계 탭'));
   },
 };

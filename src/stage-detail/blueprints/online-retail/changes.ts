@@ -10,7 +10,7 @@ export const changes: BpTab = {
     k.label(52, 118, L('DECEMBER 1 · CHANGED LATER', '12월 1일 · 나중에 바꾼 것'));
     // ---- 주인공 ----
     k.text(46, 206, '£168,469.60', { size: 96, font: 'mono', w: 700, count: true });
-    k.text(720, 150, L('the largest order', '가장 큰 주문'), { size: 18, w: 700 });
+    k.text(720, 150, L('largest order (removed)', '취소돼서 지운 가장 큰 주문'), { size: 18, w: 700 });
     k.arrow([56, 240], [130, 240], { ink: 'ink', w: 4 }, 14, 1);
     k.text(144, 252, L('cancelled 12 minutes later, same amount', '12분 뒤 같은 금액으로 취소'), { size: 36, w: 700, maxW: 800 });
     // ---- 규칙과 지운 양 ----
@@ -21,8 +21,8 @@ export const changes: BpTab = {
     k.label(52, 404, L('WITHOUT THE RULE → WITH IT', '규칙 없음 → 있음'));
     let step = 2;
     const rows = L(
-      [['Dec 2011 revenue £638,793', '£469,785'], ['orders > £5,000: 18.6%', '16.7%'], ['top 20% customers: 74.6%', '73.9%'], ['non-VIP peak: December', 'November']],
-      [['2011년 12월 매출 £638,793', '£469,785'], ['£5,000 초과 주문: 18.6%', '16.7%'], ['상위 20% 고객: 74.6%', '73.9%'], ['비VIP 최대 달: 12월', '11월']],
+      [['Dec 2011 revenue £638,793', '£469,785'], ['orders > £5,000: 18.6%', '16.72%'], ['top 20%, ID’d customers: 74.6%', '73.9%'], ['non-VIP peak: December', 'November']],
+      [['2011년 12월 매출 £638,793', '£469,785'], ['£5,000 초과 주문: 18.6%', '16.72%'], ['상위 20%(번호 있는 고객 매출 중): 74.6%', '73.9%'], ['비VIP 최대 달: 12월', '11월']],
     );
     rows.forEach(([a, b], i) => pair(k, i % 2 ? 504 : 52, 420 + Math.floor(i / 2) * 70, 250, 130, a, b, step++));
     // ---- 아래 ----
