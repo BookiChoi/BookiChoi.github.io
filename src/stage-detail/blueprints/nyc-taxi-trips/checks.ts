@@ -19,7 +19,7 @@ export const checks: BpTab = {
     k.text(340, 190, L(`${N} checks`, `확인 ${N}건`), { size: 96, w: 700, count: true });
     k.text(340, 226, L('none outside tolerance · overall PASS', '허용 오차를 넘은 것 0건 · 종합 PASS'), { size: 22, w: 600 });
     const v = k.text(340, 260, L('The validator recomputed the results from the 60 raw files with its own DuckDB SQL, its own validity rules and zone list, and its own bootstrap code and seeds.', 'validator가 원본 파일 60개에서 자기 DuckDB SQL, 자기 유효성 규칙과 구역 목록, 자기 bootstrap 코드와 시드로 결과를 다시 계산했습니다.'), { size: 16.2, ink: 'ink2', maxW: 600, lh: 21 });
-    item(k, 340, v.y + 6, '', L('For the night question it resampled the same cells as the analyst.', '야간 질문은 analyst와 같은 셀 단위로 다시 뽑았습니다.'), 600, { open: true });
+    item(k, 340, v.y + 6, '', L('For the night question it resampled the same cells as the analyst.', '밤 질문은 analyst와 같은 셀 단위로 다시 뽑았습니다.'), 600, { open: true });
     // ---- 가운데: 실행 · 통계 · 내가 다시 계산한 것 ----
     const my = 356;
     k.line([[52, my - 22], [948, my - 22]], { ink: 'line', w: 1 });
@@ -27,14 +27,14 @@ export const checks: BpTab = {
     const z = k.text(52, my + 44, L('No', '0건'), { size: 38, w: 700 });
     k.text(52 + z.w + 12, my + 30, L('stop conditions', '멈춤 조건에'), { size: 16.2, ink: 'ink2' });
     k.text(52 + z.w + 12, my + 50, L('triggered', '걸렸습니다'), { size: 16.2, ink: 'ink2' });
-    const aEnd = item(k, 52, my + 80, L('One difference from the plan:', '계획과 달랐던 것 하나:'), L('the unit resampled in the night question’s bootstrap. It is listed as a limit.', '야간 질문 bootstrap의 재표집 단위. 한계에 적었습니다.'), 262);
+    const aEnd = item(k, 52, my + 80, L('One difference from the plan:', '계획과 달랐던 것 하나:'), L('the unit resampled in the night question’s bootstrap.', '밤 질문 bootstrap의 재표집 단위.'), 262);
     k.label(344, my, L('STATISTICS', '통계'));
     let y = item(k, 344, my + 28, L('Bootstrap:', 'Bootstrap:'), L('intervals that resample whole weeks, 2,000 times.', '주 단위로 다시 뽑는 구간, 2,000회.'), 270);
     y = item(k, 344, y + 4, L('Pooled weekend effect:', '합친 주말 효과:'), L('a regression with month fixed effects.', '월 고정효과 회귀.'), 270);
     // Holm 보정의 비교 수: 점 묶음 셋
     k.text(344, y + 8, L('Holm correction, comparisons:', 'Holm 보정, 비교 수:'), { size: 16.2, ink: 'ink2' });
     let dx = 344;
-    ([[6, L('airports', '공항')], [24, L('nights', '야간')], [2, L('the zone', '혼잡 구역')]] as [number, string][]).forEach(([n, name]) => {
+    ([[6, L('airports', '공항')], [24, L('nights', '밤')], [2, L('the zone', '혼잡 구역')]] as [number, string][]).forEach(([n, name]) => {
       const perRow = n > 6 ? 8 : n;
       for (let i = 0; i < n; i++) k.circle(dx + 4 + (i % perRow) * 9, y + 24 + Math.floor(i / perRow) * 9, 3, undefined, { ink: 'ink' });
       const w = Math.max(perRow * 9, k.text(dx, y + 64, `${n} ${name}`, { size: 16.2, ink: 'ink2' }).w);

@@ -20,7 +20,7 @@ export const data: BpTab = {
     const axis = 352;
     const fx = X(24) + (4 / 31) * mw; // 2025년 1월 5일
     k.line([[fx, 164], [fx, axis]], { ink: 'ink', w: 2.5 }, true);
-    k.label(fx + 10, 176, L('5 JANUARY 2025 · THE FEE BEGINS', '2025년 1월 5일 · 요금 시작'), { ink: 'ink', w: 700 });
+    k.label(fx + 10, 176, L('5 JANUARY 2025 · THE FEE BEGINS', '2025년 1월 5일 · 혼잡통행료 시작'), { ink: 'ink', w: 700 });
     k.label(x0, rowA - 10, L('BEFORE AND AFTER · JAN–SEP', '전후 비교 · 1~9월'));
     ([[0, '2023', 0.14], [12, L('2024 BEFORE', '2024 전'), 0.26], [36, L('2026 AFTER', '2026 후'), 0.42]] as [number, string, number][]).forEach(([m, t, a]) => {
       k.rect(X(m), rowA, 9 * mw, h, { ink: 'ink', w: 1.6 }, { ink: 'ink', a });
@@ -69,6 +69,6 @@ export const data: BpTab = {
     });
     const bottom = Math.max(...ends) - 20 + 18;
     cards.forEach(([n], i) => k.card(52 + i * 228, cy, 212, bottom - cy, { ink: 'ink', w: 1.6 }, `card ${n}`, { corner: true }));
-    k.text(52, bottom + 30, L('Missing: January–September 2025, the first months of the fee. So this analysis cannot show when the change started.', '빠진 것: 2025년 1~9월, 요금이 시작된 첫 몇 달입니다. 그래서 변화가 언제 시작됐는지는 이 분석으로 알 수 없습니다.'), { size: 16.2, maxW: 790, lh: 21 });
+    k.text(52, bottom + 30, L('Missing: January–September 2025, the first months of the fee. So this analysis cannot show when the change started.', '빠진 것: 2025년 1~9월, 혼잡통행료가 시작된 첫 몇 달입니다. 그래서 변화가 언제 시작됐는지는 이 분석으로 알 수 없습니다.'), { size: 16.2, maxW: 790, lh: 21 });
   },
 };

@@ -16,14 +16,14 @@ export const method: BpTab = {
     const rules: [string, string, string, string][] = L(
       [
         ['PICKUPS', 'The smallest set of zones that covers 50% of trips in each part of the day, or 40% if that takes more than 30 zones.', '“Standing”:', 'a zone in all 12 monthly lists. Otherwise “seasonal”.'],
-        ['AIRPORTS', 'Name destination zones only if the top five destinations take a larger share than the top five pickup zones do overall.', '', 'Under 1,000 valid trips, no verdict.'],
-        ['NIGHTS', 'Split the guidance only if, in every one of the 12 months, the weekend night share is higher by more than the largest gap among Monday to Thursday.', '', ''],
+        ['AIRPORTS', 'Name destination zones only if the airport’s top five destinations take a larger share than the usual top five pickup zones.', '', 'Under 1,000 valid trips, no verdict.'],
+        ['NIGHTS', 'Separate weekday and weekend night guidance only if, in all 12 months, the weekend night share is higher by more than the largest Monday–Thursday gap.', '', ''],
         ['THE ZONE', 'A real shift only if the change from 2024 to 2026 is larger in size than the change from 2023 to 2024.', '', ''],
       ],
       [
         ['픽업', '시간대마다 운행의 50%를 덮는 가장 작은 구역 묶음이 안내 목록입니다. 30개를 넘으면 40%로 낮춥니다.', '“상시”:', '12개월의 월별 목록에 모두 들어가는 구역. 아니면 “계절”.'],
-        ['공항', '상위 5개 목적지 비중이 전체 상위 5개 픽업 구역의 비중보다 클 때만 목적지 구역을 적습니다.', '', '유효 운행이 1,000건 미만이면 판정하지 않습니다.'],
-        ['야간', '12개월 모두 주말 야간 비중이 평일보다 높고, 그 차이가 월~목 사이의 가장 큰 차이보다 클 때만 안내를 나눕니다.', '', ''],
+        ['공항', '공항 목적지 상위 5개 비중이 평소 상위 5개 픽업 구역 비중보다 클 때만 목적지 구역 이름을 적습니다.', '', '유효 운행이 1,000건 미만이면 판정하지 않습니다.'],
+        ['밤', '12개월 모두 주말 밤 비중이 평일보다 높고, 그 차이가 월~목 사이의 가장 큰 차이보다 클 때만 밤 안내를 평일용과 주말용으로 따로 만듭니다.', '', ''],
         ['혼잡 구역', '2024→2026년 변화의 크기가 2023→2024년 변화보다 클 때만 “실제 이동”으로 봅니다.', '', ''],
       ],
     );
@@ -40,7 +40,7 @@ export const method: BpTab = {
           k.rect(x + 16 + c * cw, y - 6, cw - 1, 12, night ? undefined : { ink: 'line', w: 0.8 }, night ? { ink: 'ink', a: 0.75 } : undefined);
         }
         k.hatch(x + 16 + 17 * cw, y - 6, cw - 1, 12, 4, { ink: 'ink', w: 1 });
-        y = k.text(x + 16, y + 28, L('Night is 22:00 to 04:59. 05:00 is left out.', '야간은 22:00~04:59. 05시는 뺐습니다.'), { size: 16.2, ink: 'ink2', maxW: 182, lh: 20 }).y;
+        y = k.text(x + 16, y + 28, L('Night is 22:00 to 04:59. 05:00 is left out.', '밤은 22:00~04:59. 05시는 뺐습니다.'), { size: 16.2, ink: 'ink2', maxW: 182, lh: 20 }).y;
       }
       return y;
     });
@@ -48,7 +48,7 @@ export const method: BpTab = {
     rules.forEach(([t], i) => k.card(52 + i * 228, cy, 212, bottom - cy, { ink: 'ink', w: 1.6 }, `rule ${t}`, { corner: true }));
     // ---- S3 분기도 ----
     const sy = bottom + 26;
-    k.label(52, sy, L('ONE EXCEPTION · S3, THE SECOND NIGHT CHECK', '예외 하나 · S3, 야간 두 번째 확인'));
+    k.label(52, sy, L('ONE EXCEPTION · S3, THE SECOND NIGHT CHECK', '예외 하나 · S3, 밤 두 번째 확인'));
     const ry = sy + 10;
     const r = k.text(64, ry + 22, L('S3 counts the 00:00–04:59 hours as the previous day, so Friday night is a weekend night.', 'S3는 새벽 0~4시 운행을 전날로 세어 금요일 밤을 주말로 보는 확인입니다.'), { size: 16.2, maxW: 236, lh: 20 });
     const rh = r.lines * 20 + 14;

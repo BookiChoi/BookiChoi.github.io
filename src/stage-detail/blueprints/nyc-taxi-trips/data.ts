@@ -40,6 +40,7 @@ export const LEVEL = by((s) => { const g = (p: string) => +results.find((r) => r
 export const VALID_YELLOW = +rows(concCsv).find((r) => r.service === 'yellow' && r.daypart === 'all')!.valid_trips;
 /** HVFHV의 전체 상위 5개 픽업 구역 비중(%): 공항 비교의 기준 */
 export const BASE_FHVHV = +air.find((r) => r.service === 'fhvhv')!.top5_overall * 100;
+export const BASE_YELLOW = +air.find((r) => r.service === 'yellow')!.top5_overall * 100;
 
 /** 본문 표기(소수 둘째 자리, 음수는 유니코드 빼기) */
 export const pp = (v: number, sign = false) => `${v < 0 ? '−' : sign ? '+' : ''}${Math.abs(v).toFixed(2)}`;

@@ -22,16 +22,16 @@ export const decision: BpTab = {
     k.label(604, 348, L('FOUR DECISIONS', '결정 넷'));
     const rows: [string, string][] = L(
       [
-        ['Which pickup zones have the most trips in each part of the day, and how concentrated are they?', 'which zones the guidance lists'],
+        ['Where are the pickups?', 'which zones go on the guidance list'],
         ['Where do trips that start at an airport end?', 'whether airport guidance names destination zones'],
-        ['Does the night share of trips differ between weekdays and weekends?', 'whether night guidance is split in two'],
-        ['How did the share of trips starting or ending in the congestion zone change after the fee began?', 'whether to review guidance for the zone and its neighbours'],
+        ['Are weekend nights different from weekday nights?', 'whether night guidance is made separately for weekdays and weekends'],
+        ['Did congestion-zone trips fall after congestion pricing began?', 'whether to review guidance for the zone and its neighbours'],
       ],
       [
-        ['시간대마다 어느 픽업 구역에 운행이 많고 얼마나 몰려 있나?', '안내 목록에 넣을 구역'],
-        ['공항에서 출발한 운행은 어디서 끝나나?', '공항 안내에 목적지 구역을 적을지'],
-        ['야간 운행 비중이 평일과 주말에 다른가?', '야간 안내를 둘로 나눌지'],
-        ['요금이 시작된 뒤 혼잡 구역에서 출발하거나 도착한 운행의 비중이 어떻게 바뀌었나?', '그 구역과 주변 구역의 안내를 다시 볼지'],
+        ['픽업은 어디에 몰려 있나?', '안내 목록에 넣을 구역'],
+        ['공항에서 출발한 운행은 어디서 끝나나?', '공항 안내에 목적지 구역 이름을 적을지'],
+        ['주말 밤은 평일 밤과 다른가?', '밤 안내를 평일용과 주말용으로 따로 만들지'],
+        ['혼잡통행료가 시작된 뒤 혼잡 구역 운행이 줄었나?', '혼잡 구역과 주변 구역의 안내를 다시 볼지'],
       ],
     );
     rows.forEach(([q, d], i) => {
@@ -47,7 +47,7 @@ export const decision: BpTab = {
     chip(k, 84, 566, L('REVISED · a question about wait times became the zone question', '고쳐진 곳 · 대기 시간 질문이 구역 질문으로 바뀌었습니다'), { strong: true });
     // ---- question-coach의 지적과 남긴 것 ----
     k.label(52, 602, L('THE QUESTION-COACH POINTED OUT', 'question-coach의 지적'));
-    const y2 = chips(k, 52, 630, L(['none of the questions mentioned the fee or the zone', 'the cutoffs had no reasons', 'one rule was circular'], ['어느 질문에도 요금이나 구역이 없음', '기준값에 이유가 없음', '규칙 하나가 순환적']), 948);
+    const y2 = chips(k, 52, 630, L(['none of the questions mentioned the fee or the zone', 'the cutoffs had no reasons', 'one rule was circular'], ['어느 질문에도 혼잡통행료나 혼잡 구역이 없음', '기준값에 이유가 없음', '규칙 하나가 순환적']), 948);
     chips(k, 52, y2 + 32, [L('Trip counts stayed as the measure, written down as a limit.', '운행 건수는 그대로 기준으로 남기고 한계로 적었습니다.')], 948);
   },
 };
