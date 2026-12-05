@@ -16,7 +16,7 @@ Online retail revenue is concentrated in a few countries, products and customers
 - **Where:** The UK accounts for 84.4% of revenue.
 - **When:** Monthly revenue grew 82.6% from December 2010 to November 2011, and November 2011 is the biggest month. December 2011 has data only up to the 9th, so it was not used in this comparison.
 - **What:** Of 4,019 products, the top 20% by revenue (803) make up 78.2% of revenue. That falls short of 80%.
-- **How much:** Across 19,873 orders, the median order value is £304 and the mean is £521. The 182 orders above £5,000 (0.9%) make up 16.7% of revenue.
+- **How much:** Across 19,873 orders, the median order value is £304 and the mean is £521. The 182 orders above £5,000 (0.92%) make up 16.72% of revenue.
 - **Who:** Of 4,331 customers with a customer ID, the top 20% (866) account for 73.9% of their revenue.
 
 The numbers leave out orders that were cancelled on the same day. Chapter 06 covers that rule and chapter 08 covers the limits.
@@ -45,7 +45,7 @@ These are the five questions written in the notebook.
 - **How much (Q4):** How are customer order values distributed? What share of revenue comes from large orders?
 - **Who (Q5):** Who are the most valuable customers, and what are their purchase patterns?
 
-The flow "where, when, what, how much, who" is a description the AI added after the questions were chosen.
+The flow "where, when, what, how much, who" is a description the AI added after the questions were chosen. The purpose of the analysis is to find growth opportunities for this online retailer.
 
 I did not answer the second half of Q1, the growth potential of markets outside the UK. I did not calculate how each country changed over time. For countries outside the UK I looked only at the current revenue ranking (as a share of total revenue: Netherlands 2.8%, Ireland 2.7%, Germany 2.2%, France 2.0%).
 
@@ -88,8 +88,8 @@ This was not an analysis that started with the questions already set. I separate
 - **Non-sale invoices removed:** 1 row of an invoice starting with A.
 - **Revenue column created:** the raw data has no revenue column, so one was added.
 
-**Handling cancellations.** Revenue is on a gross basis: cancellation rows are removed and the original orders stay. On that basis the largest order (£168,469.60) was a problem. The same customer cancelled it for the same amount 12 minutes later on the same day, but the original order stayed and inflated December 2011 revenue and the large-order figures. So the rule removes a sale row when the same customer, the same product and the same unit price have a later cancellation on the same day with exactly the opposite quantity. That is 600 rows and 171 invoices worth £294,683.10, or 2.77% of gross revenue before the rule.
-- **If other days are included:** 2,187 more rows than the same-day rule are removed, and the results barely change. The revenue share of orders above £5,000 is 16.7% and 16.5%, and the top 20% of customers hold 73.9% and 73.8%.
+**Handling cancellations.** Revenue is on a gross basis: cancellation rows are removed and the original orders stay. On that basis the largest order (£168,469.60, later cancelled and removed) was a problem. The same customer cancelled it for the same amount 12 minutes later on the same day, but the original order stayed and inflated December 2011 revenue and the large-order figures. So the rule removes a sale row when the same customer, the same product and the same unit price have a later cancellation on the same day with exactly the opposite quantity. That is 600 rows and 171 invoices worth £294,683.10, or 2.77% of gross revenue before the rule.
+- **If other days are included:** 2,187 more rows than the same-day rule are removed, and the results barely change. The revenue share of orders above £5,000 is 16.72% and 16.5%, and the top 20% of customers hold 73.9% and 73.8%.
 - **Without the rule:** the large-order share is 18.6%, the top 20% of customers hold 74.6%, and the non-VIP peak month becomes December. December 2011 revenue goes from £638,793 to £469,785.
 
 **Statistical tests.** This project has no statistical tests. It uses only descriptive statistics such as shares, medians and distributions.
@@ -105,21 +105,21 @@ This was not an analysis that started with the questions already set. I separate
 
 ## 07 What I found
 
-**84.4% of revenue comes from the UK.** The UK accounts for £8.7M of £10.4M. The top countries outside the UK are the Netherlands at £285,446 (2.76%), Ireland at £278,940 (2.69%), Germany at £227,211 (2.19%), France at £207,693 (2.01%) and Australia at £138,220 (1.33%), as shares of total revenue including the UK. I did not calculate the growth potential of markets outside the UK.
+**84.4% of revenue comes from the UK.** The UK accounts for £8.7M of £10.4M. The top countries outside the UK are the Netherlands at £285,446 (2.76%), Ireland at £278,940 (2.69%), Germany at £227,211 (2.19%), France at £207,693 (2.01%) and Australia at £138,220 (1.33%), as shares of total revenue including the UK. Together the five come to a little over a tenth of the UK. I did not calculate the growth potential of markets outside the UK.
 
 **Monthly revenue was highest in November 2011.** It grew 82.6%, from £821,870 in December 2010 to £1,500,763 in November 2011. February (£523,465) and April (£528,302) 2011 were the lowest months, and revenue rose three months in a row after August (£742,998): £1,057,643 in September, £1,141,034 in October, then November. December 2011 has data only to the 9th, so its £469,785 does not mean revenue fell. The November surge coincides with the pre-Christmas season, but I did not test the cause.
 
-**The top 20% of products make up 78.2% of revenue.** That is 803 of 4,019 products, short of 80%. Reaching 80% of revenue takes 21.6% of products (868). Purchase frequency was counted as the number of rows a product appears in. Of the top 20 products by revenue, 18 are also within the top 113 by frequency, but the product ranked 11th by revenue ranks 333rd by frequency, and the one ranked 12th ranks 3,706th. High revenue does not mean it sells often.
+**The top 20% of products make up 78.2% of revenue.** That is 803 of 4,019 products, short of 80%. It is close to the familiar 80/20, but about 1.8 percentage points short. Reaching 80% of revenue takes 21.6% of products (868). Purchase frequency was counted as the number of rows a product appears in. Of the top 20 products by revenue, 18 are also within the top 113 by frequency, but the product ranked 11th by revenue ranks 333rd by frequency, and the one ranked 12th ranks 3,706th. High revenue does not mean it sells often.
 
-**Order values are skewed toward a few large orders.** An order is one invoice, and across 19,873 orders the median is £303.78 and the mean is £521.05. Orders above £500 make up 66.95% of revenue, above £1,000 make up 46.65%, above £5,000 make up 16.72%, and above £10,000 make up 8.33%. The 182 orders above £5,000 are 0.92% of all orders. The top 1% of orders (above £4,792.44), 199 orders, make up 17.52% of revenue. The largest remaining order is £52,941, and whether these large orders are wholesale cannot be checked because there is no customer-type column.
+**Order values are skewed toward a few large orders.** An order is one invoice, and across 19,873 orders the median is £303.78 and the mean is £521.05. Orders above £500 make up 66.95% of revenue, above £1,000 make up 46.65%, above £5,000 make up 16.72%, and above £10,000 make up 8.33%. The 182 orders above £5,000 are 0.92% of all orders. The top 1% of orders (above £4,792.44), 199 orders, make up 17.52% of revenue. The largest order remaining after the rule is £52,941, and whether these large orders are wholesale cannot be checked because there is no customer-type column.
 
-**The top 20% of customers make up 73.9% of their revenue.** That is 866 of 4,331 customers with a customer ID. VIPs, whose revenue and order count are both above the median, number 1,720, and the other group has 2,611. November 2011 is the biggest month for both groups, with 13.1% of VIP revenue and 15.3% of the other group's revenue falling in that month. The other group leans more toward autumn: 41.5% of its revenue falls in September to November, against 35.5% for VIPs. I did not test why November peaks.
+**The top 20% of customers make up 73.9% of their revenue.** That is 866 of 4,331 customers with a customer ID. VIPs, whose revenue and order count are both above the median (£672, 2 orders), number 1,720, and the other group has 2,611. VIP is a different rule from the top 20% of customers. The shares below are of each group’s revenue over all 13 months. November 2011 is the biggest month for both groups, with 13.1% of VIP revenue and 15.3% of the other group's revenue falling in that month. The other group leans more toward autumn: 41.5% of its revenue falls in September to November, against 35.5% for VIPs. I did not test why November peaks.
 
 ## 08 What this does not tell you
 
 **Revenue numbers and cleaning**
 - Only cancellations that exactly offset a sale on the same day were removed. Partial cancellations with a different quantity or price were not removed, and 6,117 cancellation rows with a customer ID have no exactly matching earlier sale. The 383 cancellation rows without a customer ID cannot be paired, and neither can cancellations of orders placed before the data starts (December 2010).
-- Revenue is on a gross basis, so net revenue and returns were not examined. The cancellation rule was added after the EDA was finished, once the largest order turned out to be a same-day cancellation. Without the rule, the revenue share of orders above £5,000 is 18.6%, not 16.7%, and with other days included it is 16.5%.
+- Revenue is on a gross basis, so net revenue and returns were not examined. The cancellation rule was added after the EDA was finished, once the largest order turned out to be a same-day cancellation. Without the rule, the revenue share of orders above £5,000 is 18.6%, not 16.72%, and with other days included it is 16.5%.
 - Rows without a customer ID (24.93%) were left out of the customer question.
 
 **Scope and period**
@@ -130,7 +130,7 @@ This was not an analysis that started with the questions already set. I separate
 **Interpretation and checks**
 - None of these explanations was tested, and the notebook gives no source for them: the November surge, the VIP peak in November, and large orders looking like wholesale. The data has no customer-type column, so wholesale and retail cannot be separated.
 - With no statistical tests, I cannot say the concentration is not due to chance. The notebook has no asserts, the only automated tests cover the cancellation rule, and I did not recalculate everything from scratch in another tool.
-- Product groups are split at the median of revenue and frequency using "at or above", while customer groups (VIP) use "above the median". The rules differ, and changing them would change the group sizes. The product groups also differ widely in size (of 4,019 products: 1,996 upper right, 1,854 lower right, 167 lower left and 2 upper left).
+- Product groups are split at the median of revenue and frequency using "at or above", while customer groups (VIP) use "above the median". The rules differ, and changing them would change the group sizes. The product groups also differ widely in size (of 4,019 products: 1,996 upper right, Star Product; 1,854 lower right, Low-price Popular; 167 lower left, General; and 2 upper left, Niche/Premium. Across is frequency, up is revenue).
 
 ## 09 Me and my AI tools
 

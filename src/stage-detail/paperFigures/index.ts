@@ -6,7 +6,7 @@ import type { PaperDoc, Region } from '../paperText';
 import { airbnb, airbnbSections } from './airbnb-nyc';
 import { netflix, netflixSections } from './netflix';
 import { nyc, nycSections } from './nyc-taxi-trips';
-import { retail, retailCopy } from './online-retail';
+import { retail, retailSections } from './online-retail';
 
 export type Lang = 'en' | 'ko';
 /** 만질 수 있는 영역의 값(영역의 key → 값). slug별로 메모리에만 둔다(scene3d) */
@@ -41,14 +41,14 @@ export const figuresFor = (slug: string): PaperFigure[] => FIGURES[slug] ?? [];
  * 등록한 장만 종이에서 이 글로 바뀐다(본문 md, 폴백 화면, 스크린리더용 HTML 종이는 그대로). 그림의 at은 이 블록 순서를 기준으로 센다
  */
 export type PaperCopy = Record<string, (string | string[])[]>;
-const COPY: Record<string, Record<Lang, PaperCopy>> = { 'online-retail': retailCopy };
+const COPY: Record<string, Record<Lang, PaperCopy>> = {}; // 지금은 쓰는 프로젝트가 없다(네 프로젝트 모두 종이 구획). 기능은 남겨 둔다
 /**
  * 종이 구획(프로젝트별, 선택): 본문의 장 대신 프로젝트가 정한 쪽 묶음(질문별 쪽 등). 구획마다 새 쪽에서 시작한다(paginate가 장마다 새 쪽을 여는 것과 같다).
  * id = 그림의 chapter가 가리키는 이름, title·blocks = 제목과 글(PaperCopy와 같은 꼴, 없으면 본문 src장의 것 그대로), src = 스크린리더가 이 쪽에서 읽을 본문 장 번호.
  * 등록한 프로젝트는 COPY를 쓰지 않는다. 등록하지 않은 프로젝트는 예전 그대로다
  */
 export interface PaperSection { id: string; title?: string; blocks?: PaperCopy[string]; src: string }
-const SECTIONS: Record<string, Record<Lang, PaperSection[]>> = { netflix: netflixSections, 'nyc-taxi-trips': nycSections, 'airbnb-nyc': airbnbSections };
+const SECTIONS: Record<string, Record<Lang, PaperSection[]>> = { netflix: netflixSections, 'nyc-taxi-trips': nycSections, 'airbnb-nyc': airbnbSections, 'online-retail': retailSections };
 type Blocks = PaperDoc['chapters'][number]['blocks'];
 type Inl = Extract<Blocks[number], { t: 'p' }>['inl'];
 const inl = (s: string): Inl => s.split('**').map((t, i): Inl[number] => [t, i % 2 ? 'b' : 'n']).filter(([t]) => t);
