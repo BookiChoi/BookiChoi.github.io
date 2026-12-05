@@ -1,20 +1,33 @@
-// 탭 06 TOOLS: 주인공 = "Cursor는 제 IDE". 그 안에서 한 일(칩), SQLite 파일, 11월과 12월의 정리 커밋(선이 그려진다). 문장은 본문 09장.
+// 탭 06 TOOLS: 주인공 = 도구 세 줄(Cursor, 채팅, Claude Code. 네 프로젝트가 같은 순서·형식). SQLite 파일, 11월과 12월의 정리 커밋(선이 그려진다). 문장은 본문 09장.
 // 본문에 없는 말(에이전트 사용 여부 등)은 쓰지 않는다
 import type { BpTab } from '../index';
 import type { Kit } from '../../blueprintKit';
-import { chips, item } from './kit';
+import { item } from './kit';
 
 export const tools: BpTab = {
   label: { en: 'TOOLS', ko: '도구' },
   draw(k: Kit) {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('ME AND MY AI TOOLS', '나와 AI 도구'));
-    k.text(46, 232, L('Cursor is my IDE', 'Cursor는 제 IDE'), { size: L(98, 104), w: 700 });
-    chips(k, 52, 286, L(
-      ['writing, fixing code', 'code and git', 'documents', 'questions while analyzing'],
-      ['코드 쓰고 고치기', '코드와 git 확인', '문서 쓰기', '모르는 것 묻기'],
-    ), 948);
-    item(k, 52, 332, L('SQLite file:', 'SQLite 파일:'), L('built by Cursor from the downloaded CSVs. A school assignment required SQL.', '내려받은 CSV로 Cursor가 만들었습니다. 학교 과제에서 SQL을 꼭 써야 했습니다.'), 880);
+    const rows: [string, string][] = L(
+      [
+        ['Cursor', 'My IDE. Cursor’s AI wrote most of the code; I wrote the early code and set the direction. I also used it to ask about unfamiliar code and to review code.'],
+        ['Chat', 'I used GPT, Gemini and Claude chat to ask and check.'],
+        ['Claude Code', 'After the analysis, I used Claude Code for cleanup: correcting documented numbers, removing identifiers, adding aggregate CSVs.'],
+      ],
+      [
+        ['Cursor', 'IDE로 썼습니다. 코드는 대부분 Cursor의 AI가 쓰고 저는 초반 코드와 방향을 정했습니다. 모르는 코드를 묻고 코드를 평가받는 데도 썼습니다.'],
+        ['채팅', 'GPT, Gemini, Claude 채팅으로 묻고 확인했습니다.'],
+        ['Claude Code', '분석이 끝난 뒤 Claude Code로 정리했습니다: 문서 숫자 정정, 식별자 제거, 집계 CSV 추가.'],
+      ],
+    );
+    let ly = 168;
+    for (const [n, s] of rows) {
+      k.text(52, ly, n, { size: 40, w: 700 });
+      const t = k.text(320, ly - 14, s, { size: 18, ink: 'ink2', maxW: 628, lh: 23 });
+      ly += Math.max(52, t.lines * 23 + 8);
+    }
+    item(k, 52, 314, '', L('Checking code and git and writing documents also happened inside Cursor. Cursor built the SQLite file from the downloaded CSVs. A school assignment required SQL.', '코드와 git 확인, 문서 쓰기도 Cursor 안에서 했습니다. SQLite 파일은 내려받은 CSV로 Cursor가 만들었습니다. 학교 과제에서 SQL을 꼭 써야 했습니다.'), 880);
     // ---- 레포 정리: 11월 → 12월. 아래 글의 자리는 목록이 끝난 곳에서 정한다(줄이 늘어도 겹치지 않게) ----
     const ty = 412;
     k.line([[52, ty], [948, ty]], { ink: 'ink', w: 3 }, true);

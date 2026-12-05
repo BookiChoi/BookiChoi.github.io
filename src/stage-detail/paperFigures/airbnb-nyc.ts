@@ -79,7 +79,7 @@ if (import.meta.env.DEV) {
 // 그림의 at은 이 블록 순서를 센다(01장 첫 문단 뒤, 07장 문단마다 뒤, 08장 문단 뒤). 줄인 사실은 그림의 칩·눌러서 나오는 한 줄과 청사진 탭에 있다 ----
 export const airbnbCopy: Record<Lang, PaperCopy> = {
   en: {
-    '01': ['Revenue is concentrated in a few segments and a few hosts. That held for three of the four questions.', 'Revenue is an estimate for the last 365 days. Chapter 08 covers the limits.'],
+    '01': ['Revenue is concentrated in a few segments and a few hosts. That held for two of the four questions (Q1 and Q4).', 'Revenue is an estimate for the last 365 days. Chapter 08 covers the limits.'],
     '07': [
       '**Revenue is concentrated in a few segments.** Superhost listings earned more on average in all 4.',
       '**Manhattan has led growth since 2024.** Review counts are a proxy for demand.',
@@ -88,7 +88,7 @@ export const airbnbCopy: Record<Lang, PaperCopy> = {
     '08': ['Revenue is an estimate, not actual payouts. It is a snapshot from one point in June 2026.'],
   },
   ko: {
-    '01': ['매출은 소수의 자치구·숙소 유형과 소수의 호스트에 몰려 있었습니다. 네 질문 중 셋에서 그랬습니다.', '매출은 데이터에 들어 있는 최근 365일 추정치입니다. 한계는 08장에 적었습니다.'],
+    '01': ['매출은 소수의 자치구·숙소 유형과 소수의 호스트에 몰려 있었습니다. 네 질문 중 둘(Q1, Q4)에서 그랬습니다.', '매출은 데이터에 들어 있는 최근 365일 추정치입니다. 한계는 08장에 적었습니다.'],
     '07': [
       '**매출은 소수의 구분에 몰려 있습니다.** 상위 4개 구분 모두에서 슈퍼호스트 매물의 평균 매출이 더 높았습니다.',
       '**성장은 2024년부터 Manhattan이 앞섭니다.** 리뷰 수는 수요의 대리 지표입니다.',

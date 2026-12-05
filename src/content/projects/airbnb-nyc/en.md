@@ -1,6 +1,6 @@
 ---
 title: "Airbnb NYC"
-summary: "Four questions on Airbnb in New York: where the revenue is, whether growth is real, who carries regulatory risk, and who to contact first. Concentration came up in three of the four answers."
+summary: "Four questions on Airbnb in New York: where the revenue is, whether growth is real, who carries regulatory risk, and who to contact first. Revenue concentration came up in two of the four questions (Q1 and Q4)."
 company: "Airbnb"
 dataset: "Inside Airbnb, New York City (June 2026)"
 tags: ["SQL", "Python", "Statistics", "EDA"]
@@ -12,7 +12,7 @@ attribution:
 
 ## 01 The answer first
 
-New York short-term rental revenue is concentrated in a few boroughs and room types, and in a few hosts. That held for three of the four questions.
+New York short-term rental revenue is concentrated in a few boroughs and room types, and in a few hosts. That held for two of the four questions (Q1 and Q4).
 
 - **Where is the revenue:** Of the 18 segments (borough by room type), the top 4 hold 84.2% of the estimated $389M in revenue. In those 4, the average revenue of Superhost listings was 2.8 to 6.0 times that of regular listings, with p < 0.001 in every case.
 - **Is the growth real:** Before COVID (2010–2019), review counts grew 76.6% a year in Brooklyn and 71.9% a year in Manhattan. After COVID (2021–2025), Manhattan grew a significant 17.1% a year, while Brooklyn's 5.2% a year was not significant.
@@ -127,7 +127,11 @@ These are averages of estimated revenue per listing over the last 365 days, with
 
 ## 09 Me and my AI tools
 
-Cursor is my IDE, and I worked on this project in Cursor too. Writing and fixing code, checking code and git, and writing documents all happen inside Cursor. I also asked it about things I did not know while analyzing, and Cursor built the SQLite file from the downloaded CSVs. A school assignment required using SQL.
+Cursor was my IDE. Cursor's AI wrote most of the code; I wrote the early code and set the direction. I also used it to ask about unfamiliar code and to review code. Checking code and git and writing documents also happened inside Cursor, and Cursor built the SQLite file from the downloaded CSVs. A school assignment required using SQL.
+
+I used GPT, Gemini and Claude chat to ask and check.
+
+After the analysis, I used Claude Code for cleanup: correcting documented numbers, removing identifiers, adding aggregate CSVs.
 
 In November, while the repository was being cleaned up, three commits were written together with Claude, and they carry a note saying so. They strengthened .gitignore, kept run logs and title- or ID-level outputs from being pushed, and replaced the host IDs in charts, and the customer IDs in another project's charts, with ranks. In December, the same kind of work fixed mismatched numbers and wording in the analysis repository's documents and notebooks and removed identifying values, and those commits carry the same note.
 
