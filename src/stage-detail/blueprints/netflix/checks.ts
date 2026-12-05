@@ -1,4 +1,4 @@
-// 탭 05 CHECKS: 주인공 = validator의 재계산(30행 PASS, FAIL 0)과 그 한계(독립적인 단계, 다시 계산하지 않은 것).
+// 탭 05 CHECKS: 주인공 = validator의 재계산(30행 모두 일치, 불일치 0)과 그 한계(독립적인 단계, 다시 계산하지 않은 것).
 // 아래: 매칭 단계와 모호한 key 725개(668 / 57), 파일럿, 통계, 400개 key 재매칭. 문장은 본문 06장
 import type { BpTab } from '../index';
 import type { Kit } from '../../blueprintKit';
@@ -9,10 +9,10 @@ export const checks: BpTab = {
   draw(k: Kit) {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('HOW IT WAS CHECKED', '어떻게 검증했나'));
-    // ---- 주인공: 30행 모두 PASS ----
+    // ---- 주인공: 다시 계산한 30행이 모두 일치 ----
     for (let i = 0; i < 30; i++) k.rect(52 + (i % 10) * 26, 138 + Math.floor(i / 10) * 26, 21, 21, undefined, { ink: 'ink', a: 0.6 });
-    k.text(340, 178, L('30 rows PASS', '30행 PASS'), { size: 84, w: 700, count: true });
-    k.text(340, 210, L('0 FAIL · overall PASS', 'FAIL 0 · 종합 PASS'), { size: 22, w: 600 });
+    k.text(340, 178, L('30 rows match', '30행 일치'), { size: 84, w: 700, count: true });
+    k.text(340, 210, L('validator recomputation · 0 mismatches', 'validator 재계산 · 불일치 0'), { size: 22, w: 600 });
     let y = k.text(340, 240, L('An AI validator recomputed the numbers with its own code.', 'AI validator가 자기 코드로 숫자를 다시 계산했습니다.'), { size: 16.2, ink: 'ink2', maxW: 600, lh: 21 }).y;
     y = item(k, 340, y + 4, '', L('It reused the analyst’s cleaning, title-key and matching code, so only the steps after the hours table are independent.', 'analyst의 정제·key·매칭 코드를 재사용해서, 시청시간 표 이후 단계만 독립적입니다.'), 600) + 4;
     item(k, 340, y, L('Not recomputed:', '다시 계산하지 않음:'), L('the bootstrap interval of check 3, or the 725 ambiguous keys and their tie-breaks.', '검정 3 margin의 bootstrap 구간, 모호한 key 725개와 동점 처리.'), 600, { open: true });
@@ -43,7 +43,7 @@ export const checks: BpTab = {
     // 파일럿
     const px = 500;
     k.label(px, my, L('PILOT', '파일럿'), { ink: 'ink' });
-    y = k.text(px, my + 28, L('30 of 30 were correct (the bar was 27), checked by an AI.', '30건 중 30건이 맞았습니다(통과 기준 27건). AI가 확인했습니다.'), { size: 16.2, ink: 'ink2', maxW: 196, lh: 20 }).y;
+    y = k.text(px, my + 28, L('Pilot of 30 matches: all 30 correct on an AI check (the bar was 27).', '파일럿 30건: AI 확인으로 30건 모두 맞음(기준 27건).'), { size: 16.2, ink: 'ink2', maxW: 196, lh: 20 }).y;
     item(k, px, y + 6, '', L('That is weaker evidence than a hand check, so it is also listed as a limit.', '직접 확인보다 약한 근거라서 한계에도 적어 두었습니다.'), 196, { open: true });
     // 통계 + 재매칭
     const sx = 724;

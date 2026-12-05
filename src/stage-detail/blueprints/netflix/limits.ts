@@ -17,8 +17,8 @@ export const limits: BpTab = {
 
     // ---- 숫자 카드 ----
     const cards: [string, string][] = L(
-      [['7', 'half-years only'], ['57.0%', "of labelled hours land in a genre different from the one the title's first IMDb genre would give"], ['725', 'ambiguous keys, none checked by hand'], ['0 / 5,040', 'orderings pass at 2 pp in the first check: hard to pass even by chance']],
-      [['7', '반기 7개뿐입니다'], ['57.0%', '라벨 시간이 그 타이틀의 첫 IMDb 장르로 정했을 때와 다른 장르에 들어갑니다'], ['725', '모호한 key를 손으로 확인하지 않았습니다'], ['0 / 5,040', '2pp 통과(첫 번째 검정 기준): 우연으로도 통과하기 어렵습니다']],
+      [['7', 'half-years only'], ['57.0%', 'of viewing hours land in a genre different from the one the first-listed IMDb genre would give'], ['725', 'ambiguous keys, none checked by hand'], ['0 / 5,040', 'shuffled orders cleared 2 pp: hard to pass even by chance']],
+      [['7', '반기 7개뿐입니다'], ['57.0%', '시청시간이, IMDb에 첫 번째로 적힌 장르로 정했을 때와 다른 장르에 들어갑니다'], ['725', '모호한 key를 손으로 확인하지 않았습니다'], ['0 / 5,040', '2pp를 넘은 뒤섞은 순서: 우연으로도 통과하기 어렵습니다']],
     );
     // 카드 높이 = 가장 긴 글 아래 + 여백(꺾쇠와 글 사이 PAD_MIN 이상)
     const ends = cards.map(([n, c], i) => {
@@ -35,10 +35,10 @@ export const limits: BpTab = {
     k.text(52, gy + 30, L("The validator reused the analyst's cleaning and matching code. No human reproduced the key numbers.", 'validator가 analyst의 정제·매칭 코드를 재사용했습니다. 핵심 숫자를 사람이 다시 재현하지 않았습니다.'), { size: 16.2, maxW: 190, lh: 21 });
 
     const nx = 262;
-    k.label(nx, gy, L('NOT DONE', '하지 않은 것'));
+    k.label(nx, gy, L('CHECKS NOT RUN', '해 보지 않은 확인'));
     k.list(nx, gy + 30, L(
-      ['a planted-pattern test', 'an alternative genre mapping', 'a per-half scope', 'hand checks of ambiguous matches'],
-      ['심어 둔 패턴 시험', '대체 장르 매핑', '반기별 범위', '모호한 매칭의 손 확인'],
+      ['a fake-pattern test of the rule', 'an alternative genre mapping', 'a per-half scope', 'hand checks of ambiguous matches'],
+      ['가짜 계절 패턴 시험', '대체 장르 매핑', '반기별 범위', '모호한 매칭의 손 확인'],
     ), { size: 16.2, maxW: 170, lh: 20, mark: 'box', gap: 7 });
 
     const vx = 456;
@@ -58,6 +58,6 @@ export const limits: BpTab = {
     k.line([P[a], P[a + 1]], { ink: 'ink', w: 4, cap: 'round' }, 2); // 꺾은선 다음에 점프 구간
     k.circle(P[a + 1][0], P[a + 1][1], 4.5, { ink: 'ink', w: 2 }, { ink: 'bg' });
     const oy = k.text(sx, gy + 70, L('The Sci-Fi & Fantasy rise is one observation.', 'Sci-Fi & Fantasy의 상승은 한 번의 관찰입니다.'), { size: 16.2, w: 600, maxW: 280, lh: 20 }).y;
-    k.text(sx, oy + 6, L('Average aligned shift 1.85 pp (95% interval 0.33 to 3.46), resampling titles, not years.', '평균 정렬 이동 1.85pp(95% 구간 0.33~3.46), 연도가 아니라 타이틀을 다시 뽑은 구간입니다.'), { size: 16.2, ink: 'ink2', maxW: 280, lh: 20 });
+    k.text(sx, oy + 6, L('Average of the six moves (average aligned shift) 1.85 pp (95% interval 0.33 to 3.46), resampling titles, not years.', '여섯 움직임의 평균(평균 정렬 이동) 1.85pp(95% 구간 0.33~3.46), 연도가 아니라 작품을 다시 뽑은 구간입니다.'), { size: 16.2, ink: 'ink2', maxW: 280, lh: 20 });
   },
 };

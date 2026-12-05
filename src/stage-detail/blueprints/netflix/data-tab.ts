@@ -88,7 +88,7 @@ export const data: BpTab = {
       k.label(x + 14, ky + 24, h, { ink: 'ink' });
       let end = k.text(x + 14, ky + 46, t, { size: 16.2, ink: 'ink2', maxW: cw - 28, lh: 19 }).y;
       // 범위 크기 세 가지가 모두 계획의 상한을 넘어 analyst가 멈췄다(03장)
-      if (i === 0) end = item(k, x + 14, end + 2, L('7,342 · 5,548 · 4,287 keys:', '7,342 / 5,548 / 4,287 key:'), L('all three scope sizes were above the plan’s cap of 3,000.', '범위 크기 세 가지가 모두 계획의 상한 3,000을 넘었습니다.'), cw - 28) + 2;
+      if (i === 0) end = item(k, x + 14, end + 2, L('7,523 · 5,683 · 4,398 keys:', '7,523 / 5,683 / 4,398 key:'), L('all three scope sizes were above the plan’s cap of 3,000.', '범위 크기 세 가지가 모두 계획의 상한 3,000을 넘었습니다.'), cw - 28) + 2;
       k.card(x, ky, cw, end - ky - 19 + 16, { ink: 'line', w: 1.3 }, h);
       x += cw + 16;
     });

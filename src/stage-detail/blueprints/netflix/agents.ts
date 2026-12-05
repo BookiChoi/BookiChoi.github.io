@@ -21,8 +21,8 @@ export const agents: BpTab = {
       k.text(x + w / 2, by + bh / 2 + 4, L('agents work', '에이전트 작업'), { size: 16.2, font: L('mono', 'body'), ink: 'ink2', anchor: 'middle' });
     }
     const gates = [
-      { x: 232, id: 'G1', name: L('Data plan', '데이터 계획'), head: L('I DECIDED AT G1', 'G1에서 정한 것'), items: L('genre source, primary-genre rule, pilot, coverage rule, multiple-testing handling', '장르 출처, 대표 장르 규칙, 파일럿, 커버리지 규칙, 다중 검정 처리') },
-      { x: 442, id: 'G2', name: L('Analysis plan', '분석 계획'), head: L('I DECIDED AT G2', 'G2에서 정한 것'), items: L('third check, labelling scope, matching stages, permutation null, frozen mapping table', '세 번째 검정, 라벨 범위, 매칭 단계, permutation 기준, 고정 매핑표') },
+      { x: 232, id: 'G1', name: L('Data plan', '데이터 계획'), head: L('I DECIDED AT G1', 'G1에서 정한 것'), items: L('genre source: IMDb; a title with several genres goes to the first in the priority order; a 30-match pilot', '장르 출처는 IMDb, 장르가 여럿이면 우선순위에서 가장 앞선 하나, 매칭 표본 30건 확인(파일럿)') },
+      { x: 442, id: 'G2', name: L('Analysis plan', '분석 계획'), head: L('I DECIDED AT G2', 'G2에서 정한 것'), items: L('new vs carried-over titles as a separate check; matching stages; 5,040 shuffled orders; mapping table frozen before any share', '신작과 이어진 작품을 따로 보는 검정, 매칭 단계(기본 제목 → 대체 제목), 뒤섞은 순서 5,040가지, 계산 전에 고정한 매핑표') },
     ];
     for (const g of gates) {
       k.line([[g.x - 6, by - 12], [g.x - 6, by + bh + 12]], { ink: 'ink', w: 3 });
