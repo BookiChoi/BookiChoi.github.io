@@ -33,7 +33,7 @@ export const data: BpTab = {
     // 같은 달끼리: 세 칸을 잇는 묶음선
     const by0 = rowA + h + 12;
     k.path([...[0, 12, 36].map((m): [number, number][] => [[X(m), by0 - 6], [X(m), by0], [X(m + 9), by0], [X(m + 9), by0 - 6]]), [[X(4.5), by0], [X(4.5), by0 + 8], [X(40.5), by0 + 8], [X(40.5), by0]], [[X(16.5), by0], [X(16.5), by0 + 8]]], { ink: 'ink2', w: 1.3 });
-    k.text(x0, by0 + 28, L('Same months, so season is not the difference.', '같은 달끼리 비교하니 계절 차이는 아닙니다.'), { size: 16.2, ink: 'ink2' });
+    k.text(x0, by0 + 28, L('Same months, so ^^season^^ is not the difference.', '같은 달끼리 비교하니 ^^계절 차이^^는 아닙니다.'), { size: 16.2, ink: 'ink2' });
     k.label(X(33), rowB - 10, L('LATEST 12 MONTHS', '최근 12개월'));
     k.rect(X(33), rowB, 12 * mw, h, { ink: 'ink', w: 1.6 }, { ink: 'ink', a: 0.26 });
     k.text(X(33) + 10, rowB + 27, L('OCT 2025 – SEP 2026', '2025년 10월~2026년 9월'), { size: 16.2, font: 'mono', w: 700 });
@@ -69,6 +69,6 @@ export const data: BpTab = {
     });
     const bottom = Math.max(...ends) - 20 + 18;
     cards.forEach(([n], i) => k.card(52 + i * 228, cy, 212, bottom - cy, { ink: 'ink', w: 1.6 }, `card ${n}`, { corner: true }));
-    k.text(52, bottom + 30, L('Missing: January–September 2025, the first months of the fee. So this analysis cannot show when the change started.', '빠진 것: 2025년 1~9월, 혼잡통행료가 시작된 첫 몇 달입니다. 그래서 변화가 언제 시작됐는지는 이 분석으로 알 수 없습니다.'), { size: 16.2, maxW: 790, lh: 21 });
+    k.text(52, bottom + 30, L('Missing: ^^January–September 2025^^, the first months of the fee. So this analysis cannot show when the change started.', '빠진 것: ^^2025년 1~9월^^, 혼잡통행료가 시작된 첫 몇 달입니다. 그래서 변화가 언제 시작됐는지는 이 분석으로 알 수 없습니다.'), { size: 16.2, maxW: 790, lh: 21 });
   },
 };

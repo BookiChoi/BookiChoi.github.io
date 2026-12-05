@@ -40,7 +40,7 @@ export const method: BpTab = {
           k.rect(x + 16 + c * cw, y - 6, cw - 1, 12, night ? undefined : { ink: 'line', w: 0.8 }, night ? { ink: 'ink', a: 0.75 } : undefined);
         }
         k.hatch(x + 16 + 17 * cw, y - 6, cw - 1, 12, 4, { ink: 'ink', w: 1 });
-        y = k.text(x + 16, y + 28, L('Night is 22:00 to 04:59. 05:00 is left out.', '밤은 22:00~04:59. 05시는 뺐습니다.'), { size: 16.2, ink: 'ink2', maxW: 182, lh: 20 }).y;
+        y = k.text(x + 16, y + 28, L('Night is 22:00 to 04:59. ^^05:00^^ is left out.', '밤은 22:00~04:59. ^^05시^^는 뺐습니다.'), { size: 16.2, ink: 'ink2', maxW: 182, lh: 20 }).y;
       }
       return y;
     });
@@ -58,11 +58,11 @@ export const method: BpTab = {
     const lh1 = lit.lines * 20 + 14;
     k.rect(bx, ry, 576, lh1, { ink: 'line', w: 1.2, dash: [5, 3] });
     const iy = ry + lh1 + 6;
-    const int = k.text(bx + 12, iy + 22, L('Intended reading: yellow taxis pass 12 of 12 months and HVFHV 11 of 12. I chose it after seeing both results.', '의도한 해석: 옐로캡 12개월, HVFHV 11개월이 통과합니다. 두 결과를 본 뒤에 제가 골랐습니다.'), { size: 16.2, w: 700, maxW: 552, lh: 20 });
+    const int = k.text(bx + 12, iy + 22, L('Intended reading: yellow taxis pass 12 of 12 months and HVFHV 11 of 12. I chose it ^^after seeing both results^^.', '의도한 해석: 옐로캡 12개월, HVFHV 11개월이 통과합니다. ^^두 결과를 본 뒤^^에 제가 골랐습니다.'), { size: 16.2, w: 700, maxW: 552, lh: 20 });
     const lh2 = int.lines * 20 + 14;
     k.rect(bx, iy, 576, lh2, { ink: 'ink', w: 2 }, { ink: 'ink', a: 0.06 });
     k.arrow([312, ry + rh / 2], [bx - 6, ry + lh1 / 2], { ink: 'line', w: 1.4 }, 8, 1);
     k.arrow([312, ry + rh / 2], [bx - 6, iy + lh2 / 2], { ink: 'ink', w: 1.8 }, 9, 2);
-    k.text(52, Math.max(ry + rh, iy + lh2) + 22, L('The main result, by pickup date, does not depend on this choice.', '주 결과(픽업한 날짜 기준)는 이 선택과 무관합니다.'), { size: 16.2, maxW: 780 });
+    k.text(52, Math.max(ry + rh, iy + lh2) + 22, L('The main result, by pickup date, ^^does not depend^^ on this choice.', '주 결과(픽업한 날짜 기준)는 이 선택과 ^^무관^^합니다.'), { size: 16.2, maxW: 780 });
   },
 };

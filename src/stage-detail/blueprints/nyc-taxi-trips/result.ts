@@ -20,10 +20,10 @@ export const result: BpTab = {
       return t.y + 58;
     };
     let y = head(0, L('Q1 · WHERE ARE THE PICKUPS?', 'Q1 · 픽업은 어디에 몰려 있나?'), `${BASE_YELLOW.toFixed(2)}% · ${BASE_FHVHV.toFixed(2)}%`);
-    y = k.text(X(0) + 18, y, L('of pickups are in the top 5 zones (yellow taxis · HVFHV). Yellow taxis are far more concentrated in a few places.', '상위 5개 구역의 픽업 비중(옐로캡 · HVFHV). 옐로캡이 훨씬 몇 곳에 몰려 있습니다.'), { size: 16.2, ink: 'ink2', maxW: 252, lh: 21 }).y;
+    y = k.text(X(0) + 18, y, L('of pickups are in the top 5 zones (yellow taxis · HVFHV). Yellow taxis are ^^far more concentrated^^ in a few places.', '상위 5개 구역의 픽업 비중(옐로캡 · HVFHV). 옐로캡이 ^^훨씬 몇 곳에 몰려^^ 있습니다.'), { size: 16.2, ink: 'ink2', maxW: 252, lh: 21 }).y;
     item(k, X(0) + 18, y + 14, L('Limit:', '한계:'), L('the lists come from one year of data, October 2025 to September 2026. Whether the same zones would be picked in another year was not checked.', '2025년 10월~2026년 9월 한 해 자료로 만든 목록입니다. 다른 해에도 같은 구역이 뽑힐지는 확인하지 않았습니다.'), 252, { open: true });
     y = head(1, L('Q2 · WHERE DO TRIPS THAT START AT AN AIRPORT END?', 'Q2 · 공항에서 출발한 운행은 어디서 끝나나?'), L('HVFHV only', 'HVFHV만'));
-    y = k.text(X(1) + 18, y, L('airport guidance names destination zones (JFK, LaGuardia). Yellow-taxi guidance does not.', '공항 안내에 목적지 구역 이름을 적습니다(JFK·LaGuardia). 옐로캡은 적지 않습니다.'), { size: 16.2, ink: 'ink2', maxW: 252, lh: 21 }).y;
+    y = k.text(X(1) + 18, y, L('airport guidance names destination zones (JFK, LaGuardia). Yellow-taxi guidance ^^does not^^.', '공항 안내에 목적지 구역 이름을 적습니다(JFK·LaGuardia). 옐로캡은 ^^적지 않습니다^^.'), { size: 16.2, ink: 'ink2', maxW: 252, lh: 21 }).y;
     item(k, X(1) + 18, y + 14, '', L(`HVFHV’s bar is low (usually ${BASE_FHVHV.toFixed(2)}%); yellow taxis already have ${BASE_YELLOW.toFixed(2)}%. Part of the difference may come from the bar.`, `HVFHV는 평소 ${BASE_FHVHV.toFixed(2)}%로 기준이 낮고, 옐로캡은 평소에도 ${BASE_YELLOW.toFixed(2)}%입니다. 차이 일부는 기준의 차이일 수 있습니다.`), 252, { open: true });
     y = head(2, L('Q3 · ARE WEEKEND NIGHTS DIFFERENT FROM WEEKDAY NIGHTS?', 'Q3 · 주말 밤은 평일 밤과 다른가?'), L(`${PASS} of 12 months`, `12개월 중 ${PASS}개월`));
     y = k.text(X(2) + 18, y, L(`Main definition: ${u(pp(POOLED.yellow.coef, true))} for yellow taxis, ${u(pp(POOLED.fhvhv.coef, true))} for HVFHV.`, `기본 정의: 옐로캡 ${u(pp(POOLED.yellow.coef, true))}, HVFHV ${u(pp(POOLED.fhvhv.coef, true))}.`), { size: 16.2, ink: 'ink2', maxW: 252, lh: 21 }).y;
@@ -42,7 +42,7 @@ export const result: BpTab = {
     const b = k.text(84, 562, `${pp(ZONE.yellow.main)} · ${pp(ZONE.fhvhv.main)}`, { size: 70, w: 700, count: true });
     k.text(84 + b.w + 10, 562, 'pp', { size: 30, w: 700 });
     k.text(84, 588, L('yellow taxis · HVFHV', '옐로캡 · HVFHV'), { size: 17, font: L('mono', 'body'), w: 600 });
-    k.text(84, 614, L('Both fell by more than their usual movement. Before and after only: the fee’s effect cannot be separated out.', '평소 움직임보다 더 줄었습니다. 전후 비교라 혼잡통행료의 효과만 따로 떼어낼 수 없습니다.'), { size: 16.2, maxW: 500, lh: 21 });
+    k.text(84, 614, L('Both fell by more than their ^^usual movement^^. Before and after only: the fee’s effect cannot be separated out.', '^^평소 움직임^^보다 더 줄었습니다. 전후 비교라 혼잡통행료의 효과만 따로 떼어낼 수 없습니다.'), { size: 16.2, maxW: 500, lh: 21 });
     k.text(590, 522, L('The share of trips starting or ending in the zone fell between January–September 2024 and the same months of 2026.', '혼잡 구역에서 출발하거나 도착한 운행의 비중이 2024년 1~9월에서 2026년 같은 달 사이에 줄었습니다.'), { size: 16.2, ink: 'ink2', maxW: 336, lh: 21 });
     // 전·후 수준 값(눈금 둘과 화살표)
     ([['yellow', L('yellow taxis', '옐로캡')], ['fhvhv', 'HVFHV']] as ['yellow' | 'fhvhv', string][]).forEach(([s, name], i) => {

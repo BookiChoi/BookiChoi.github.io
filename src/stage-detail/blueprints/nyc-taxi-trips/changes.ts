@@ -16,7 +16,7 @@ export const changes: BpTab = {
       if (i === 7) k.rect(x, 140, 19, 38, undefined, { ink: 'ink', a: 0.35 });
     }
     k.text(440, 176, L('7 of 8', '8개 중 7개'), { size: L(96, 88), w: 700 });
-    k.text(52, 206, L('I accepted 7 of the critic’s 8 points and part of the other. Both the insights and the recommendations documents keep their original text and add an amendment at the end.', 'critic의 지적 8개 중 7개를 받아들이고 1개는 일부만 받아들였습니다. 인사이트와 권고 문서는 본문을 그대로 두고 끝에 정정을 붙였습니다.'), { size: 16.2, ink: 'ink2', maxW: 880, lh: 21 });
+    k.text(52, 206, L('I accepted 7 of the critic’s 8 points and part of the other. Both the insights and the recommendations documents ^^keep their original text^^ and add an amendment at the end.', 'critic의 지적 8개 중 7개를 받아들이고 1개는 일부만 받아들였습니다. 인사이트와 권고 문서는 ^^본문을 그대로 두고^^ 끝에 정정을 붙였습니다.'), { size: 16.2, ink: 'ink2', maxW: 880, lh: 21 });
     // ---- 전 → 후 짝 ----
     let y = 248;
     y = pair(k, 52, y, 430, 402, L('a number once called “month-to-month stability”', '“월별 안정성”이라고 부른 수치'), L('renamed', '이름을 바로잡음'), 1) + 8;

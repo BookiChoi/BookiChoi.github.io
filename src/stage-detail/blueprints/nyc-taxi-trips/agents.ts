@@ -14,7 +14,7 @@ export const agents: BpTab = {
     k.text(52, 196, L('AI agents', 'AI 에이전트'), { size: 16.2, font: L('mono', 'body'), w: 700 });
     k.text(172, 196, L('did the research, planning, running, checking and critique.', '조사, 계획, 실행, 검증, 비판을 맡았습니다.'), { size: 16.2, ink: 'ink2' });
     k.text(52, 218, L('I', '저'), { size: 16.2, font: L('mono', 'body'), w: 700 });
-    k.text(172, 218, L('set the questions and rules, read the results and chose.', '질문과 규칙을 정하고 결과를 읽고 골랐습니다.'), { size: 16.2, ink: 'ink2' });
+    k.text(172, 218, L('set the ^^questions and rules^^, read the results and chose.', '^^질문과 규칙^^을 정하고 결과를 읽고 골랐습니다.'), { size: 16.2, ink: 'ink2' });
     // ---- 승인 지점 ----
     const gates: [string, string][] = L(
       [['GATE 1 · DATA PLAN', 'I settled the 60 files, the zone list and the periods.'], ['GATE 2 · ANALYSIS PLAN', 'I confirmed eight assumptions the AI listed, left 05:00 out of the night hours, kept S3, and set the neighbouring-zone rule.']],

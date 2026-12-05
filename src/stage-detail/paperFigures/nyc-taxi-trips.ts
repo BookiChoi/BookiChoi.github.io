@@ -173,81 +173,83 @@ const cumCaption = (th: number, lang: Lang) => (lang === 'ko'
 export const nycSections: Record<Lang, PaperSection[]> = {
   en: [
     { id: 'intro', src: '01', title: 'What this analysis answers', blocks: [
-      'I analyzed trip records separately for yellow taxis and for high-volume for-hire vehicles (HVFHV) such as Uber and Lyft.',
-      'The assumed decision makers are a yellow-taxi fleet operations manager and an Uber/Lyft platform operations manager. Neither assigns drivers to zones; they give drivers zone and time-of-day guidance such as “this zone is busy at this hour”.',
-      'The four questions are about how to build that guidance. For each, the decision rule was set before the answer was seen.',
+      '>- I analyzed trip records separately for yellow taxis and for ^^high-volume for-hire vehicles (HVFHV)^^ such as Uber and Lyft.',
+      'The assumed decision makers are a yellow-taxi fleet operations manager and an Uber/Lyft platform operations manager. Neither assigns drivers to zones; they give drivers ^^zone and time-of-day guidance^^ such as “this zone is busy at this hour”.',
+      'The four questions are about how to build that guidance. For each, the decision rule was set ^^before the answer was seen^^.',
     ] },
     { id: 'q1', src: '07', title: 'Q1 Where are the pickups?', blocks: [
-      'Taxi zones are the areas the TLC divides New York City into. This analysis uses 263 valid zones. Zones differ in size, so large zones have an advantage.',
-      'The guidance list is the smallest set of zones that covers half of the pickups. For yellow taxis, 17 zones cover 50%. HVFHV needs more than 30 zones for 50%, so by the rule the target drops to 40%, which takes 43. The targets differ, so 17 and 43 cannot be compared directly.',
-      'A zone on the list in all 12 months is marked “standing”; one on it only in some months is “seasonal”, because the busy zones shift a little from month to month. Yellow taxis have 15 standing and 2 seasonal zones; HVFHV has 38 and 5.',
+      '>> Taxi zones are the areas the TLC divides New York City into.',
+      'This analysis uses ^^263^^ valid zones. Zones differ in size, so large zones have an advantage.',
+      'The guidance list is the smallest set of zones that covers half of the pickups. For yellow taxis, ^^17 zones^^ cover 50%. HVFHV needs more than 30 zones for 50%, so by the rule the target drops to 40%, which takes 43. The targets differ, so 17 and 43 cannot be compared directly.',
+      'A zone on the list in all 12 months is marked “^^standing^^”; one on it only in some months is “seasonal”, because the busy zones shift a little from month to month. Yellow taxis have 15 standing and 2 seasonal zones; HVFHV has 38 and 5.',
       'The lists above are for the whole day. Split by time of day, they hold 15 to 18 zones for yellow taxis and 33 to 51 for HVFHV.',
-      '**Limit:** the lists come from one year of data, October 2025 to September 2026. Whether the same zones would be picked in another year was not checked.',
+      '!! the lists come from one year of data, October 2025 to September 2026. Whether the same zones would be picked in another year was not checked.',
     ] },
     { id: 'q2', src: '07', title: 'Q2 Where do trips that start at an airport end?', blocks: [
-      'The operations manager decides whether guidance for airport pickups should name the destination zones that get many of those trips.',
-      'The rule: name them if the top five destinations’ share of trips leaving the airport is larger than the usual top five pickup zones’ share. Naming zones is only worth it when airport trips are more concentrated than usual.',
-      'The result: HVFHV names them (JFK +4.54 pp, LaGuardia +8.55 pp). Yellow taxis do not (−3.42 pp, −1.06 pp).',
-      'A pp (percentage point) is the difference between two shares. Going from 20% to 30% is +10 pp.',
+      '>> The operations manager decides whether guidance for airport pickups should name the destination zones that get many of those trips.',
+      'The rule: name them if the top five destinations’ share of trips leaving the airport is larger than ^^the usual top five pickup zones’ share^^. Naming zones is only worth it when airport trips are more concentrated than usual.',
+      'The result: ^^HVFHV names them^^ (JFK +4.54 pp, LaGuardia +8.55 pp). Yellow taxis do not (−3.42 pp, −1.06 pp).',
+      'A ^^pp^^ (percentage point) is the difference between two shares. Going from 20% to 30% is +10 pp.',
       'HVFHV trips are usually spread widely, at 7.17%, so its bar is low. Yellow taxis already have 19.64% in five zones. So part of the difference between the two services may come from the difference in the bar.',
-      'The shares are among trips with a known destination. For HVFHV, about 20% of JFK trips and about 13% of LaGuardia trips have no known destination and were left out.',
-      '**Limit:** this only counts where trips go. Whether naming the zones in guidance helps drivers was not tested.',
+      'The shares are among ^^trips with a known destination^^. For HVFHV, about 20% of JFK trips and about 13% of LaGuardia trips have no known destination and were left out.',
+      '!! this only counts where trips go. Whether naming the zones in guidance helps drivers was not tested.',
     ] },
     { id: 'q3', src: '07', title: 'Q3 Are weekend nights different from weekday nights?', blocks: [
-      'The operations manager decides whether night guidance is made separately for weekdays and weekends.',
-      'Night is 22:00 to 04:59. The night share is the share of a day’s trips that start at night. Weekends are Saturday and Sunday; weekdays are Monday to Friday, without public holidays.',
-      'The rule: make them separately if, in every one of the 12 months, the gap between the weekend and weekday night shares is larger than the largest gap among ordinary weekdays (Monday to Thursday).',
-      'The result: under the main definition both services pass in all 12 months. Under the reading that counts Friday night as the weekend (the reading I chose), HVFHV passes in 11.',
-      '**Limit:** these are shares, not counts. A night share also rises when daytime trips fall. Trips per night were not counted.',
+      '>- The operations manager decides whether night guidance is made separately for weekdays and weekends.',
+      'Night is ^^22:00 to 04:59^^. The night share is the share of a day’s trips that start at night. Weekends are Saturday and Sunday; weekdays are Monday to Friday, without public holidays.',
+      'The rule: make them separately if, in every one of the 12 months, the gap between the weekend and weekday night shares is larger than ^^the largest gap among ordinary weekdays^^ (Monday to Thursday).',
+      'The result: under the main definition both services pass in all 12 months. Under the reading that counts Friday night as the weekend (the reading I chose), HVFHV passes in ^^11^^.',
+      '!! these are shares, not counts. A night share also rises when daytime trips fall. Trips per night were not counted.',
     ] },
     { id: 'q4', src: '08', title: 'Q4 Did congestion-zone trips fall after congestion pricing began?', blocks: [
-      'Since 5 January 2025, vehicles entering the congestion zone set by the MTA (the Central Business District, 38 taxi zones) pay a fee.',
+      '>> Since 5 January 2025, vehicles entering the congestion zone set by the MTA (the Central Business District, 38 taxi zones) pay a fee.',
       'The operations manager decides whether to review guidance for the zone and its neighbours.',
-      'Shares move a little from year to year even without a fee. So the change across the two years before the fee (2023 → 2024) is taken as the “usual movement”, and it was decided in advance to call the before-and-after change (2024 → 2026) a “real shift” only if it is larger.',
-      'The result: yellow taxis, usual −0.18 pp, before and after −1.99 pp. HVFHV, usual −1.69 pp, before and after −4.26 pp. Both are real shifts.',
-      'The comparison is January–September 2024 (before the fee) against January–September 2026 (after it); January–September 2025 is not used in the comparison.',
-      'So recommendation R3 says not to make a decision such as entering a new zone on this result alone, and to run a follow-up analysis first: add 2025 data, compare trip counts, add a comparison group, and check other year pairs.',
-      '**Limit:** it is a before-and-after comparison, so the effect of the fee cannot be separated out. In June–September 2026 a new column (request_source) appears in the yellow-taxi files and the share rebounds, so a change in the data could also be the cause.',
+      'Shares move a little from year to year even without a fee. So the change across the two years before the fee (2023 → 2024) is taken as the “^^usual movement^^”, and it was decided in advance to call the before-and-after change (2024 → 2026) a “real shift” only if it is larger.',
+      'The result: yellow taxis, usual −0.18 pp, before and after −1.99 pp. HVFHV, usual −1.69 pp, before and after −4.26 pp. Both are ^^real shifts^^.',
+      'The comparison is January–September 2024 (before the fee) against January–September 2026 (after it); ^^January–September 2025^^ is not used in the comparison.',
+      'So recommendation R3 says not to make a decision such as entering a new zone on this result alone, and to run a ^^follow-up analysis^^ first: add 2025 data, compare trip counts, add a comparison group, and check other year pairs.',
+      '!! it is a before-and-after comparison, so the effect of the fee cannot be separated out. In June–September 2026 a new column (request_source) appears in the yellow-taxi files and the share rebounds, so a change in the data could also be the cause.',
     ] },
     { id: 'sources', src: '10' },
   ],
   ko: [
     { id: 'intro', src: '01', title: '이 분석이 답하려는 것', blocks: [
-      '옐로캡과, Uber·Lyft 같은 고용량 호출 차량(HVFHV)의 운행 기록을 따로 분석했습니다.',
-      '가정한 의사결정자는 옐로캡 차량 운영 관리자와 Uber·Lyft 플랫폼 운영 관리자입니다. 둘 다 기사를 구역에 배차하지 않습니다. 대신 기사에게 ‘이 구역은 이 시간에 바쁘다’ 같은 구역·시간대 안내를 줍니다.',
-      '네 질문은 이 안내를 어떻게 만들지 정하려는 것이고, 질문마다 답을 보기 전에 판단 규칙을 정해 두었습니다.',
+      '>- 옐로캡과, Uber·Lyft 같은 ^^고용량 호출 차량(HVFHV)^^의 운행 기록을 따로 분석했습니다.',
+      '가정한 의사결정자는 옐로캡 차량 운영 관리자와 Uber·Lyft 플랫폼 운영 관리자입니다. 둘 다 기사를 구역에 배차하지 않습니다. 대신 기사에게 ‘이 구역은 이 시간에 바쁘다’ 같은 ^^구역·시간대 안내^^를 줍니다.',
+      '네 질문은 이 안내를 어떻게 만들지 정하려는 것이고, 질문마다 ^^답을 보기 전에^^ 판단 규칙을 정해 두었습니다.',
     ] },
     { id: 'q1', src: '07', title: 'Q1 픽업은 어디에 몰려 있나?', blocks: [
-      '택시 구역은 TLC가 뉴욕시를 나눈 구획이고, 이 분석에 쓴 유효한 구역은 263개입니다. 구역마다 크기가 달라 큰 구역이 유리합니다.',
-      '안내 목록은 픽업의 절반을 덮는 가장 작은 구역 묶음으로 정했습니다. 옐로캡은 17개면 50%를 덮습니다. HVFHV는 50%에 30개가 넘게 필요해서, 규칙대로 기준을 40%로 낮췄고 43개입니다. 기준이 달라서 17과 43을 그대로 견줄 수는 없습니다.',
-      '12개월 내내 목록에 드는 구역은 ‘상시’, 일부 달에만 드는 구역은 ‘계절’로 표시합니다. 바쁜 구역이 달마다 조금씩 달라서입니다. 옐로캡은 상시 15·계절 2, HVFHV는 상시 38·계절 5입니다.',
+      '>> 택시 구역은 TLC가 뉴욕시를 나눈 구획이고, 이 분석에 쓴 유효한 구역은 ^^263개^^입니다.',
+      '구역마다 크기가 달라 큰 구역이 유리합니다.',
+      '안내 목록은 픽업의 절반을 덮는 가장 작은 구역 묶음으로 정했습니다. 옐로캡은 ^^17개^^면 50%를 덮습니다. HVFHV는 50%에 30개가 넘게 필요해서, 규칙대로 기준을 40%로 낮췄고 43개입니다. 기준이 달라서 17과 43을 그대로 견줄 수는 없습니다.',
+      '12개월 내내 목록에 드는 구역은 ‘^^상시^^’, 일부 달에만 드는 구역은 ‘계절’로 표시합니다. 바쁜 구역이 달마다 조금씩 달라서입니다. 옐로캡은 상시 15·계절 2, HVFHV는 상시 38·계절 5입니다.',
       '위 목록은 하루 전체 기준이고, 시간대별로 나누면 옐로캡 15~18개, HVFHV 33~51개입니다.',
-      '**한계:** 2025년 10월~2026년 9월 한 해 자료로 만든 목록입니다. 다른 해에도 같은 구역이 뽑힐지는 확인하지 않았습니다.',
+      '!! 2025년 10월~2026년 9월 한 해 자료로 만든 목록입니다. 다른 해에도 같은 구역이 뽑힐지는 확인하지 않았습니다.',
     ] },
     { id: 'q2', src: '07', title: 'Q2 공항에서 출발한 운행은 어디서 끝나나?', blocks: [
-      '운영 관리자는 공항에서 태운 운행의 안내에 ‘이 목적지 구역이 많다’고 이름을 적을지 정합니다.',
-      '규칙: 공항 출발 운행의 목적지 상위 5개 비중이 평소 상위 5개 픽업 구역 비중보다 크면 적습니다. 공항 운행이 평소보다 더 몰려 있을 때만 이름을 적는 의미가 있기 때문입니다.',
-      '결과: HVFHV는 적고(JFK +4.54pp, LaGuardia +8.55pp), 옐로캡은 적지 않습니다(−3.42pp, −1.06pp).',
-      'pp(퍼센트포인트)는 비율끼리의 차이입니다. 20%에서 30%가 되면 +10pp입니다.',
+      '>> 운영 관리자는 공항에서 태운 운행의 안내에 ‘이 목적지 구역이 많다’고 이름을 적을지 정합니다.',
+      '규칙: 공항 출발 운행의 목적지 상위 5개 비중이 ^^평소 상위 5개 픽업 구역 비중^^보다 크면 적습니다. 공항 운행이 평소보다 더 몰려 있을 때만 이름을 적는 의미가 있기 때문입니다.',
+      '결과: ^^HVFHV는 적고^^(JFK +4.54pp, LaGuardia +8.55pp), 옐로캡은 적지 않습니다(−3.42pp, −1.06pp).',
+      '^^pp^^(퍼센트포인트)는 비율끼리의 차이입니다. 20%에서 30%가 되면 +10pp입니다.',
       'HVFHV는 평소 7.17%로 넓게 퍼져 있어서 기준이 낮습니다. 옐로캡은 평소에도 19.64%가 몰려 있습니다. 그래서 두 서비스의 차이 일부는 기준의 차이일 수 있습니다.',
-      '비중은 목적지를 알 수 있는 운행 중의 값입니다. HVFHV는 JFK 약 20%, LaGuardia 약 13%가 목적지 불명이라 빠졌습니다.',
-      '**한계:** 어디로 많이 가는지만 셌고, 안내에 적었을 때 기사에게 도움이 되는지는 시험하지 않았습니다.',
+      '비중은 ^^목적지를 알 수 있는 운행 중^^의 값입니다. HVFHV는 JFK 약 20%, LaGuardia 약 13%가 목적지 불명이라 빠졌습니다.',
+      '!! 어디로 많이 가는지만 셌고, 안내에 적었을 때 기사에게 도움이 되는지는 시험하지 않았습니다.',
     ] },
     { id: 'q3', src: '07', title: 'Q3 주말 밤은 평일 밤과 다른가?', blocks: [
-      '운영 관리자는 밤 안내를 평일용과 주말용으로 따로 만들지 정합니다.',
-      '밤은 22시~04시 59분입니다. 밤 비중은 그날 운행 중 밤에 시작한 운행의 비율입니다. 주말은 토·일, 평일은 월~금(공휴일 제외)입니다.',
-      '규칙: 12개월 모든 달에서 주말과 평일의 밤 비중 차이가, 평범한 평일끼리(월~목)의 가장 큰 차이보다 크면 따로 만듭니다.',
-      '결과: 기본 정의에서 두 서비스 모두 12개월 통과. 금요일 밤을 주말로 세는 읽기(제가 고른 해석)에서는 HVFHV가 11개월입니다.',
-      '**한계:** 건수가 아니라 비중입니다. 낮 운행이 줄어도 밤 비중은 올라갑니다. 하루 밤 운행 건수는 세지 않았습니다.',
+      '>- 운영 관리자는 밤 안내를 평일용과 주말용으로 따로 만들지 정합니다.',
+      '밤은 ^^22시~04시 59분^^입니다. 밤 비중은 그날 운행 중 밤에 시작한 운행의 비율입니다. 주말은 토·일, 평일은 월~금(공휴일 제외)입니다.',
+      '규칙: 12개월 모든 달에서 주말과 평일의 밤 비중 차이가, ^^평범한 평일끼리(월~목)의 가장 큰 차이^^보다 크면 따로 만듭니다.',
+      '결과: 기본 정의에서 두 서비스 모두 12개월 통과. 금요일 밤을 주말로 세는 읽기(제가 고른 해석)에서는 HVFHV가 ^^11개월^^입니다.',
+      '!! 건수가 아니라 비중입니다. 낮 운행이 줄어도 밤 비중은 올라갑니다. 하루 밤 운행 건수는 세지 않았습니다.',
     ] },
     { id: 'q4', src: '08', title: 'Q4 혼잡통행료가 시작된 뒤 혼잡 구역 운행이 줄었나?', blocks: [
-      '2025년 1월 5일부터 MTA가 정한 혼잡 구역(Central Business District, 택시 구역 38개)에 들어가는 차량에 통행료를 받습니다.',
+      '>> 2025년 1월 5일부터 MTA가 정한 혼잡 구역(Central Business District, 택시 구역 38개)에 들어가는 차량에 통행료를 받습니다.',
       '운영 관리자는 혼잡 구역과 주변 구역의 안내를 다시 볼지 정합니다.',
-      '요금이 없던 해에도 비중은 해마다 조금씩 움직입니다. 그래서 요금 전 두 해(2023 → 2024)의 변화를 ‘평소 움직임’으로 두고, 요금 전후(2024 → 2026)의 변화가 이보다 크면 ‘실제 이동’으로 보기로 미리 정했습니다.',
-      '결과: 옐로캡 평소 −0.18pp, 전후 −1.99pp. HVFHV 평소 −1.69pp, 전후 −4.26pp. 둘 다 실제 이동입니다.',
-      '요금 전 2024년과 요금 후 2026년을 같은 1~9월끼리 비교했고, 2025년 1~9월은 비교에 쓰지 않았습니다.',
-      '그래서 권고(R3)는 이 결과 하나로 사업개발 쪽의 새 구역 진출 같은 결정을 하지 말고, 먼저 후속 분석(2025년 자료 추가, 운행 건수 비교, 비교 집단 추가, 다른 연도 쌍으로 확인)을 하자는 것입니다.',
-      '**한계:** 전후 비교라 요금의 효과만 따로 떼어낼 수 없습니다. 2026년 6~9월 옐로캡 파일에 새 열(request_source)이 생기며 비중이 되돌아와, 데이터가 바뀐 탓일 가능성도 남아 있습니다.',
+      '요금이 없던 해에도 비중은 해마다 조금씩 움직입니다. 그래서 요금 전 두 해(2023 → 2024)의 변화를 ‘^^평소 움직임^^’으로 두고, 요금 전후(2024 → 2026)의 변화가 이보다 크면 ‘실제 이동’으로 보기로 미리 정했습니다.',
+      '결과: 옐로캡 평소 −0.18pp, 전후 −1.99pp. HVFHV 평소 −1.69pp, 전후 −4.26pp. 둘 다 ^^실제 이동^^입니다.',
+      '요금 전 2024년과 요금 후 2026년을 같은 1~9월끼리 비교했고, ^^2025년 1~9월^^은 비교에 쓰지 않았습니다.',
+      '그래서 권고(R3)는 이 결과 하나로 사업개발 쪽의 새 구역 진출 같은 결정을 하지 말고, 먼저 ^^후속 분석^^(2025년 자료 추가, 운행 건수 비교, 비교 집단 추가, 다른 연도 쌍으로 확인)을 하자는 것입니다.',
+      '!! 전후 비교라 요금의 효과만 따로 떼어낼 수 없습니다. 2026년 6~9월 옐로캡 파일에 새 열(request_source)이 생기며 비중이 되돌아와, 데이터가 바뀐 탓일 가능성도 남아 있습니다.',
     ] },
     { id: 'sources', src: '10' },
   ],
@@ -292,22 +294,24 @@ const svOf = (v: unknown): Sv => (v === 'fhvhv' ? 'fhvhv' : 'yellow');
 const svOpts = (lang: Lang): [string, string][] => SV.map((s) => [s, NAME[s][lang]]);
 
 /** 1쪽 맨 위: 이 분석의 큰 질문(글만, 왼쪽에 강조색 막대) */
-const ASK_H = (w: number, em: number) => (narrow(w, em) ? 6.6 : 3.8) * em;
+/** 큰 질문의 글자(질문 단계): 1.7em, en은 제목 서체(이탤릭), ko는 본문 서체 600. 줄 수 어림(한글 ≈ 0.95em, 이탤릭 ≈ 0.42em, 여유 12%)으로 높이를 잡는다 */
+const ASK = 1.6;
+const ASK_H = (w: number, em: number, lang: Lang) => (Math.ceil((T.ask[lang].length * (lang === 'ko' ? 0.95 : 0.42) * ASK * em * 1.12) / (w - 0.95 * em)) * ASK * 1.25 + 0.5) * em;
 const ask: PaperFigure = {
   id: 'ask',
   chapter: 'intro',
   at: 'top',
   height: ASK_H,
   draw({ k, x, y, w, em, lang }) {
-    k.rect(x, y + 0.2 * em, 0.3 * em, ASK_H(w, em) - 0.5 * em, undefined, { ink: 'ink', c: MARK });
-    k.text(x + 0.95 * em, y + 1.4 * em, T.ask[lang], { size: 1.35 * em, lh: 1.35 * em * 1.32, font: 'body', w: 700, maxW: w - 0.95 * em, soft: true });
+    k.rect(x, y + 0.2 * em, 0.3 * em, ASK_H(w, em, lang) - 0.5 * em, undefined, { ink: 'ink', c: MARK });
+    k.text(x + 0.95 * em, y + 1.65 * em, T.ask[lang], { size: ASK * em, lh: ASK * em * 1.25, font: lang === 'en' ? 'display' : 'body', w: lang === 'en' ? 400 : 600, maxW: w - 0.95 * em, soft: true });
     return [];
   },
   alt: (_s, lang) => T.ask[lang],
 };
 
 /** 1쪽 끝: 질문 줄 넷(질문 + 그 답으로 정하는 것). 누르면 그 질문의 답이 아래 한 칸에 펼쳐진다(처음엔 아무것도 고르지 않음). 높이는 상태와 무관 */
-const CARD = (w: number, em: number) => { const n = narrow(w, em); return { h: (n ? 3.5 : 1.75) * em, ans: (n ? 3.6 : 2.0) * em, gap: 0.1 * em }; };
+const CARD = (w: number, em: number) => { const n = narrow(w, em); return { h: (n ? 3.5 : 1.5) * em, ans: (n ? 3.6 : 1.7) * em, gap: (n ? 0.1 : 0.05) * em }; };
 const cards: PaperFigure = {
   id: 'cards',
   chapter: 'intro',
@@ -321,8 +325,8 @@ const cards: PaperFigure = {
       const cy = y + i * (c.h + c.gap);
       const on = i === sel;
       k.rect(x, cy, w, c.h, { ink: 'ink', w: on ? 1.6 : 1 }, on ? { ink: 'ink', c: MARK, a: 0.35 } : { ink: 'ink', a: 0.03 });
-      mono(k, x + 0.5 * em, cy + 0.72 * em, `Q${i + 1}`, 0.7 * em);
-      const t = k.text(x + 2.2 * em, cy + 0.72 * em, q, { size: 0.76 * em, lh: 0.76 * em * 1.25, font: 'body', w: 700, maxW: w - 2.7 * em, soft: true });
+      mono(k, x + 0.5 * em, cy + 0.66 * em, `Q${i + 1}`, 0.7 * em);
+      const t = k.text(x + 2.2 * em, cy + 0.66 * em, q, { size: 0.76 * em, lh: 0.76 * em * 1.25, font: 'body', w: 700, maxW: w - 2.7 * em, soft: true });
       cap(k, x + 2.2 * em, t.y - 0.1 * em, `→ ${T.decides[lang]}: ${d}`, em, { maxW: w - 2.7 * em });
       return { kind: 'press', key: 'card', value: `q${i + 1}`, on, label: `Q${i + 1} ${q}`, x, y: cy, w, h: c.h };
     });
@@ -380,7 +384,7 @@ const SIZES_H = (w: number, em: number) => (narrow(w, em) ? 9.6 : 7.6) * em;
 const sizes: PaperFigure = {
   id: 'sizes',
   chapter: 'q1',
-  at: 3,
+  at: 4,
   withPrev: true,
   height: SIZES_H,
   draw({ k, x, y, w, em, lang }) {

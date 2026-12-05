@@ -16,7 +16,7 @@ export const decision: BpTab = {
     k.label(52, 180, L('THE QUESTION BEHIND THE DECISION', '결정 뒤의 질문'));
     k.bracket(52, 196, 300, 1, { ink: 'ink', w: 3 }, 16);
     k.text(84, 244, L('Two assumed decision makers', '가정한 의사결정자는 둘입니다'), { size: L(56, 64), w: 700 }); // en은 64에서 시트 오른쪽을 넘어 맞는 크기로
-    k.text(84, 270, L('A yellow-taxi fleet operations manager and an Uber/Lyft platform operations manager. Neither assigns drivers to zones; each decides what zone and time-of-day guidance to give drivers.', '옐로캡 차량 운영 관리자와 Uber·Lyft 플랫폼 운영 관리자입니다. 둘 다 기사를 배차하지 않고, 기사에게 어느 구역이 어느 시간대에 바쁜지 안내합니다.'), { size: 16.2, ink: 'ink2', maxW: 860, lh: 21 });
+    k.text(84, 270, L('A yellow-taxi fleet operations manager and an Uber/Lyft platform operations manager. ^^Neither assigns drivers^^ to zones; each decides what zone and time-of-day guidance to give drivers.', '옐로캡 차량 운영 관리자와 Uber·Lyft 플랫폼 운영 관리자입니다. 둘 다 ^^기사를 배차하지 않고^^, 기사에게 어느 구역이 어느 시간대에 바쁜지 안내합니다.'), { size: 16.2, ink: 'ink2', maxW: 860, lh: 21 });
     // ---- 질문 넷 → 결정 넷 ----
     k.label(52, 348, L('FOUR QUESTIONS', '질문 넷'));
     k.label(604, 348, L('FOUR DECISIONS', '결정 넷'));

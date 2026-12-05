@@ -18,7 +18,7 @@ export const checks: BpTab = {
     for (let i = 0; i < N; i++) k.rect(52 + (i % cols) * c, 136 + Math.floor(i / cols) * c, c - 1.6, c - 1.6, undefined, { ink: 'ink', a: 0.5 });
     k.text(340, 190, L(`${N} checks`, `확인 ${N}건`), { size: 96, w: 700, count: true });
     k.text(340, 226, L('none outside tolerance · overall PASS', '허용 오차를 넘은 것 0건 · 종합 PASS'), { size: 22, w: 600 });
-    const v = k.text(340, 260, L('The validator recomputed the results from the 60 raw files with its own DuckDB SQL, its own validity rules and zone list, and its own bootstrap code and seeds.', 'validator가 원본 파일 60개에서 자기 DuckDB SQL, 자기 유효성 규칙과 구역 목록, 자기 bootstrap 코드와 시드로 결과를 다시 계산했습니다.'), { size: 16.2, ink: 'ink2', maxW: 600, lh: 21 });
+    const v = k.text(340, 260, L('The validator recomputed the results from the ^^60 raw files^^ with its own DuckDB SQL, its own validity rules and zone list, and its own bootstrap code and seeds.', 'validator가 ^^원본 파일 60개^^에서 자기 DuckDB SQL, 자기 유효성 규칙과 구역 목록, 자기 bootstrap 코드와 시드로 결과를 다시 계산했습니다.'), { size: 16.2, ink: 'ink2', maxW: 600, lh: 21 });
     item(k, 340, v.y + 6, '', L('For the night question it resampled the same cells as the analyst.', '밤 질문은 analyst와 같은 셀 단위로 다시 뽑았습니다.'), 600, { open: true });
     // ---- 가운데: 실행 · 통계 · 내가 다시 계산한 것 ----
     const my = 356;
@@ -47,7 +47,7 @@ export const checks: BpTab = {
     y = item(k, 640, y + 4, L('169 trips too many', '169건 많게'), L('after merging the files and then applying the date range; counting only each file’s own month matched.', '나왔습니다(파일을 합친 뒤 날짜 범위를 걸었을 때). 파일마다 자기 달만 세도록 고치자 맞았습니다.'), 300);
     // 다섯 가지 결과 중 내가 본 것 하나, 나머지는 validator
     for (let i = 0; i < 5; i++) { k.rect(640 + i * 20, y - 4, 15, 15, { ink: 'ink', w: 1.4 }, i === 0 ? { ink: 'ink' } : undefined); if (i) k.hatch(640 + i * 20, y - 4, 15, 15, 5, { ink: 'line', w: 1 }); }
-    k.text(640, y + 32, L('The validator recomputed the other numbers by a separate path (DuckDB): 775 checks, none outside tolerance.', '나머지 숫자는 validator가 다른 경로(DuckDB)로 775건을 다시 계산했고, 허용 범위를 넘는 차이는 0건입니다.'), { size: 16.2, ink: 'ink2', maxW: 300, lh: 20 });
+    k.text(640, y + 32, L('The validator recomputed the other numbers by a separate path (DuckDB): ^^775 checks^^, none outside tolerance.', '나머지 숫자는 validator가 다른 경로(DuckDB)로 ^^775건^^을 다시 계산했고, 허용 범위를 넘는 차이는 0건입니다.'), { size: 16.2, ink: 'ink2', maxW: 300, lh: 20 });
     // ---- 아래: 점추정값 옆에 보고한 것 ----
     // 아래 띠는 왼쪽·가운데 칸이 끝난 자리 아래에서 시작한다(글 줄 수가 언어마다 달라 고정 위치로 두면 선이 라벨과 겹친다)
     const by0 = Math.max(aEnd, bEnd) + 30;
