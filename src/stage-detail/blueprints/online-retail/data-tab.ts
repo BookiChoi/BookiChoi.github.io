@@ -28,7 +28,7 @@ export const data: BpTab = {
     k.text(220, 514, L('left out of the customer question only', '고객 질문에서만 뺐음'), { size: 16.2, ink: 'ink2' });
     chip(k, 52, 560, L('invoice starting with C = cancellation', 'C로 시작하는 인보이스 = 취소'), { strong: true });
     // ---- 아래 오른쪽: 출처, 이유 ----
-    let y = item(k, 560, 492, L('Provider:', '제공처:'), L('mainly gifts for special occasions; many customers are wholesalers.', '주로 기념일용 선물, 고객 중 도매업자가 많음.'), 388);
+    let y = item(k, 560, 492, L('Provider:', '제공처:'), L('mainly gifts for special occasions; many customers are ^^wholesalers^^.', '주로 기념일용 선물, 고객 중 ^^도매업자^^가 많음.'), 388);
     y = item(k, 560, y + 6, L('Why this data:', '고른 이유:'), L('I had worked in e-commerce, so it felt familiar.', '이커머스 관련 일을 했던 경험이 있어 친숙했음.'), 388);
     chip(k, 52, 620, L('raw data not published here · aggregates only', '원본은 올리지 않음 · 집계만'));
   },

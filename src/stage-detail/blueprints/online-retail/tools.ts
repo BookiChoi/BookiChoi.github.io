@@ -19,10 +19,10 @@ export const tools: BpTab = {
     chips(k, 620, 184, L(['.gitignore · README refs', 'no logs, title/ID outputs', 'customer IDs → ranks', 'customer files local'], ['.gitignore · README 참조', '로그·제목/ID 출력 막기', '고객 ID → 순위', '고객 파일 로컬 전용']), 948);
     // ---- 누가 무엇을(질문 고르기와 정제 규칙의 역할은 METHOD 탭에) ----
     k.line([[52, 300], [948, 300]], { ink: 'line', w: 1 });
-    let y = item(k, 52, 336, 'Cursor:', L('My IDE. Cursor’s AI wrote most of the code; I wrote the early code and set the direction. I also used it to ask about unfamiliar code and to review code.', 'IDE로 썼습니다. 코드는 대부분 Cursor의 AI가 쓰고 저는 초반 코드와 방향을 정했습니다. 모르는 코드를 묻고 코드를 평가받는 데도 썼습니다.'), 430);
+    let y = item(k, 52, 336, 'Cursor:', L('My IDE. Cursor’s AI wrote ^^most of the code^^; I wrote the early code and set the direction. I also used it to ask about unfamiliar code and to review code.', 'IDE로 썼습니다. 코드는 ^^대부분^^ Cursor의 AI가 쓰고 저는 초반 코드와 방향을 정했습니다. 모르는 코드를 묻고 코드를 평가받는 데도 썼습니다.'), 430);
     y = item(k, 52, y + 6, L('Chat:', '채팅:'), L('I used GPT, Gemini and Claude chat to ask and check.', 'GPT, Gemini, Claude 채팅으로 묻고 확인했습니다.'), 430);
     let y2 = item(k, 518, 336, 'Claude Code:', L('After the analysis, I used Claude Code for cleanup: correcting documented numbers, removing identifiers, adding aggregate CSVs, adding the same-day cancellation rule and regenerating results.', '분석이 끝난 뒤 Claude Code로 정리했습니다: 문서 숫자 정정, 식별자 제거, 집계 CSV 추가, 같은 날 취소 규칙을 넣고 결과를 다시 만든 작업.'), 430);
-    y2 = item(k, 518, y2 + 6, '', L('The AI designed the customer quadrants and the VIP rule.', '고객 4분면과 VIP 기준은 AI가 설계했습니다.'), 430);
+    y2 = item(k, 518, y2 + 6, '', L('^^The AI designed^^ the customer quadrants and the VIP rule.', '고객 4분면과 VIP 기준은 ^^AI가 설계^^했습니다.'), 430);
     // ---- 출처 없는 추정 셋 ----
     const gy = Math.max(y, y2) + 30;
     k.label(52, gy, L('THREE GUESSES, WHO SAID IT FIRST · NO SOURCE · NOT CHECKED IN CODE', '추정 셋, 먼저 말한 쪽 · 출처 없음 · 코드로 확인 안 함'));

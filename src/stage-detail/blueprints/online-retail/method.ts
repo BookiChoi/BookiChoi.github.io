@@ -21,7 +21,7 @@ export const method: BpTab = {
     const col = (i: number, lead: string, text: string) => item(k, xs[i], ty + 40, lead, text, 182);
     col(0, L('No questions.', '질문 없음.'), L('First cell: check every unusual value before objectives.', '첫 셀: 목표 전에 이상한 값부터 조사.'));
     col(1, L('5 questions.', '질문 5개.'), L('From GPT’s candidates; wording unchanged. Top-20% product cut already in them.', 'GPT 후보에서 고름, 문구 그대로. 상위 20% 상품 기준 포함.'));
-    col(2, L('Cleaning rules.', '정제 규칙.'), L('I pointed, AI proposed, I approved.', '제가 짚고 AI가 제안, 제가 승인.'));
+    col(2, L('Cleaning rules.', '정제 규칙.'), L('I pointed, AI proposed, ^^I approved^^.', '제가 짚고 AI가 제안, ^^제가 승인^^.'));
     col(3, L('Same-day rule.', '같은 날 규칙.'), L('Q1–Q5 recalculated after the EDA.', 'EDA 뒤 추가, Q1–Q5 재계산.'));
     // ---- 정제 규칙 일곱(실행 순서) ----
     k.label(52, 404, L('SEVEN CLEANING RULES, IN EXECUTION ORDER · 541,909 → 528,997 ROWS', '정제 규칙 일곱, 실행 순서 · 541,909 → 528,997행'));
@@ -32,6 +32,6 @@ export const method: BpTab = {
     // ---- 기준 ----
     k.line([[52, 530], [948, 530]], { ink: 'line', w: 1 });
     const y = item(k, 52, 566, L('Revenue basis (Jul 11):', '매출 기준(7월 11일):'), L('gross: cancellations out, originals kept; pairing judged hard to do reliably.', '총매출: 취소 행만 빼고 원래 주문은 둠. 짝짓기는 구현이 어렵다고 봄.'), 896);
-    item(k, 52, y + 8, L('Top-20% customers and VIP:', '고객 상위 20%와 VIP:'), L('same commit as the results; git cannot prove the order.', '결과와 같은 커밋, git으로 순서 증명 불가.'), 896);
+    item(k, 52, y + 8, L('Top-20% customers and VIP:', '고객 상위 20%와 VIP:'), L('same commit as the results; git ^^cannot prove the order^^.', '결과와 같은 커밋, git으로 ^^순서 증명 불가^^.'), 896);
   },
 };

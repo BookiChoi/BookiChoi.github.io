@@ -22,8 +22,8 @@ export const checks: BpTab = {
     k.text(360, 418, '528,997', { size: 38, font: 'mono', w: 700, count: 4 });
     k.text(560, 412, L('matched', '일치'), { size: 18, w: 700 });
     // ---- 한 것 ----
-    let y = item(k, 52, 476, L('Check cells:', '확인 셀:'), L('9,287 cancellations, all negative; 1,336 more negatives. Top 20% = 78.2%, not strict 80/20.', '취소 9,287행 모두 음수, 취소 아닌 음수 1,336행. 상위 20% = 78.2%, 엄밀한 80/20 아님.'), 896);
-    y = item(k, 52, y + 6, L('December review:', '12월 점검:'), L('the notebook sum came after removing 507 non-country rows; its title said raw.', '노트북 합은 비국가 507행을 지운 뒤 값, 제목은 원본.'), 896);
+    let y = item(k, 52, 476, L('Check cells:', '확인 셀:'), L('9,287 cancellations, all negative; 1,336 more negatives. Top 20% = ^^78.2%^^, not strict 80/20.', '취소 9,287행 모두 음수, 취소 아닌 음수 1,336행. 상위 20% = ^^78.2%^^, 엄밀한 80/20 아님.'), 896);
+    y = item(k, 52, y + 6, L('December review:', '12월 점검:'), L('the notebook sum came after removing ^^507 non-country rows^^; its title said raw.', '노트북 합은 ^^비국가 507행^^을 지운 뒤 값, 제목은 원본.'), 896);
     y = item(k, 52, y + 6, L('Documents:', '문서:'), L('README, notebook and CSVs cross-checked; three fixes.', 'README, 노트북, CSV 대조, 세 곳 고침.'), 896);
     let cx = 70;
     for (const s of L(['question-timing sentence', 'cell 79 title', 'non-VIP peak'], ['질문 시점 문장', '셀 79 제목', '비VIP 피크'])) cx += chip(k, cx, y + 26, s) + 8;

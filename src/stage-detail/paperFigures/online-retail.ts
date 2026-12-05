@@ -63,73 +63,79 @@ if (import.meta.env.DEV) {
 export const retailSections: Record<Lang, PaperSection[]> = {
   en: [
     { id: 'intro', src: '01', title: 'What this analysis answers', blocks: [
-      'Using one year of transactions from a single UK online retailer (UCI Online Retail), five questions were asked to look for growth opportunities.',
-      'Revenue was concentrated in a few for three of the five questions (countries, products and customers).',
-      'The largest order (£168,469.60) was cancelled for the same amount 12 minutes later. After seeing that, sales exactly offset on the same day were removed. Every number here is after that rule.',
+      '>- Using one year of transactions from a single UK online retailer (UCI Online Retail), five questions were asked to look for ^^growth opportunities^^.',
+      'Revenue was concentrated in a few for ^^three of the five questions^^ (countries, products and customers).',
+      'The largest order (£168,469.60) was cancelled for the same amount 12 minutes later. After seeing that, ^^sales exactly offset on the same day^^ were removed. Every number here is after that rule.',
     ] },
     { id: 'q1', src: '07', title: 'Q1 Which countries does the revenue come from?', blocks: [
-      'Outside the UK the order is the Netherlands, Ireland, Germany, France and Australia. Together the five come to a little over a tenth of the UK.',
-      '**Limit:** how large the markets outside the UK could become was not calculated.',
+      '>- Outside the UK the order is the Netherlands, Ireland, Germany, France and Australia.',
+      'Together the five come to ^^a little over a tenth^^ of the UK.',
+      '!! how large the markets outside the UK could become was not calculated.',
     ] },
     { id: 'q2', src: '07', title: 'Q2 How did monthly revenue change?', blocks: [
-      'February and April were the lowest months, and revenue rose three months in a row from August to November.',
-      '**Limit:** the surge coincides with the pre-Christmas season, but the cause was not tested. With one year of data, it is not known whether it happens every year.',
+      '>- ^^February and April^^ were the lowest months, and revenue rose three months in a row from August to November.',
+      '!! the surge coincides with the pre-Christmas season, but the cause was not tested. With one year of data, it is not known whether it happens every year.',
     ] },
     { id: 'q3', src: '07', title: 'Q3 Which products make the revenue?', blocks: [
-      'It is close to the familiar 80/20 (the top 20% make 80%), but about 1.8 percentage points short.',
-      'High revenue does not mean a product sells often. Of the top 20 products by revenue, 18 are also within the top 113 by how often they sold, but two rank 333rd and 3,706th.',
-      '**Limit:** frequency is the number of rows a product appears in, not the number of units sold.',
+      '>> It is close to the familiar 80/20 (the top 20% make 80%), but about ^^1.8 percentage points^^ short.',
+      'High revenue does not mean a product sells often. Of the top 20 products by revenue, 18 are also within the top 113 by how often they sold, but two rank ^^333rd and 3,706th^^.',
+      '!! frequency is the number of rows a product appears in, not the number of units sold.',
     ] },
     { id: 'q4', src: '07', title: 'Q4 How are order values spread?', blocks: [
-      'An order is one invoice. Across 19,873 orders the median is £303.78 and the mean is £521.05: a few large orders pull the mean up.',
-      'Orders above £5,000 number 182, only 0.92% of all orders, but they make 16.72% of revenue.',
-      'The boundary of the top 1% of orders is £4,792.44.',
-      '**Limit:** whether the large orders are wholesale customers cannot be checked, because there is no customer-type column.',
+      '>- An order is ^^one invoice^^.',
+      'Across 19,873 orders the median is £303.78 and the mean is £521.05: a few large orders pull the mean up.',
+      'Orders above £5,000 number 182, only 0.92% of all orders, but they make ^^16.72%^^ of revenue.',
+      'The boundary of the top 1% of orders is ^^£4,792.44^^.',
+      '!! whether the large orders are wholesale customers cannot be checked, because there is no customer-type column.',
     ] },
     { id: 'q5', src: '07', title: 'Q5 Who are the most valuable customers?', blocks: [
-      'This is the top 20% when each customer’s revenue is added up and customers are ranked from the largest.',
-      'Transactions without a customer ID (about 24.9% of rows) were left out of this question only.',
-      'For both VIPs and the others, November 2011 was the biggest month (13.1% and 15.3% of each group’s 13 months of revenue).',
-      '**Limit:** how much the VIPs and the top 20% of customers overlap was not calculated, and why November is the biggest was not tested.',
+      '>- This is the top 20% when each customer’s revenue is added up and customers are ranked from the largest.',
+      '^^Transactions without a customer ID^^ (about 24.9% of rows) were left out of this question only.',
+      'For both VIPs and the others, ^^November 2011^^ was the biggest month (13.1% and 15.3% of each group’s 13 months of revenue).',
+      '!! how much the VIPs and the top 20% of customers overlap was not calculated, and why November is the biggest was not tested.',
     ] },
     { id: 'limits', src: '08', title: 'What this does not tell you', blocks: [
-      'This is one retailer’s transactions over one year, in the UK. Only same-day exact cancellations were removed. Press a box below for each limit.',
+      '>> This is ^^one retailer’s^^ transactions over one year, in the UK.',
+      'Only ^^same-day exact cancellations^^ were removed. Press a box below for each limit.',
     ] },
     { id: 'sources', src: '10' },
   ],
   ko: [
     { id: 'intro', src: '01', title: '이 분석이 답하려는 것', blocks: [
-      '영국 온라인 소매업체 한 곳의 한 해 거래(UCI Online Retail)로, 성장 기회를 찾으려고 다섯 질문을 던졌습니다.',
-      '매출이 소수에 몰린 것은 다섯 질문 중 셋(나라, 상품, 고객)이었습니다.',
-      '가장 큰 주문(£168,469.60)이 12분 뒤 같은 금액으로 취소된 것을 보고, 같은 날 정확히 상쇄된 판매는 지웠습니다. 모든 숫자는 이 규칙을 적용한 뒤의 값입니다.',
+      '>- 영국 온라인 소매업체 한 곳의 한 해 거래(UCI Online Retail)로, ^^성장 기회^^를 찾으려고 다섯 질문을 던졌습니다.',
+      '매출이 소수에 몰린 것은 다섯 질문 중 ^^셋(나라, 상품, 고객)^^이었습니다.',
+      '가장 큰 주문(£168,469.60)이 12분 뒤 같은 금액으로 취소된 것을 보고, ^^같은 날 정확히 상쇄된 판매^^는 지웠습니다. 모든 숫자는 이 규칙을 적용한 뒤의 값입니다.',
     ] },
     { id: 'q1', src: '07', title: 'Q1 어느 나라에서 매출이 나오나?', blocks: [
-      '영국 밖에서는 네덜란드, 아일랜드, 독일, 프랑스, 호주 순입니다. 다섯 나라를 합쳐도 영국의 10분의 1 남짓입니다.',
-      '**한계:** 영국 밖 시장이 얼마나 클 수 있는지는 계산하지 않았습니다.',
+      '>- 영국 밖에서는 네덜란드, 아일랜드, 독일, 프랑스, 호주 순입니다.',
+      '다섯 나라를 합쳐도 영국의 ^^10분의 1 남짓^^입니다.',
+      '!! 영국 밖 시장이 얼마나 클 수 있는지는 계산하지 않았습니다.',
     ] },
     { id: 'q2', src: '07', title: 'Q2 월 매출은 어떻게 변했나?', blocks: [
-      '2월과 4월이 가장 낮았고, 8월부터 11월까지 석 달 연속 올랐습니다.',
-      '**한계:** 크리스마스 전 시즌과 겹치지만, 원인은 검정하지 않았습니다. 한 해치 데이터라 해마다 그런지도 모릅니다.',
+      '>- ^^2월과 4월^^이 가장 낮았고, 8월부터 11월까지 석 달 연속 올랐습니다.',
+      '!! 크리스마스 전 시즌과 겹치지만, 원인은 검정하지 않았습니다. 한 해치 데이터라 해마다 그런지도 모릅니다.',
     ] },
     { id: 'q3', src: '07', title: 'Q3 어떤 상품이 매출을 만드나?', blocks: [
-      '흔히 말하는 80/20(상위 20%가 80%를 만든다)에 가깝지만 약 1.8%p 모자랍니다.',
-      '매출이 크다고 자주 팔리는 것은 아닙니다. 매출 상위 20개 중 18개는 자주 팔린 순서로도 113위 안이지만, 둘은 333위와 3,706위입니다.',
-      '**한계:** 빈도는 상품이 나온 행 수이고, 팔린 개수가 아닙니다.',
+      '>> 흔히 말하는 80/20(상위 20%가 80%를 만든다)에 가깝지만 약 ^^1.8%p^^ 모자랍니다.',
+      '매출이 크다고 자주 팔리는 것은 아닙니다. 매출 상위 20개 중 18개는 자주 팔린 순서로도 113위 안이지만, 둘은 ^^333위와 3,706위^^입니다.',
+      '!! 빈도는 상품이 나온 행 수이고, 팔린 개수가 아닙니다.',
     ] },
     { id: 'q4', src: '07', title: 'Q4 주문 금액은 어떻게 퍼져 있나?', blocks: [
-      '주문은 인보이스 하나입니다. 주문 19,873건의 중앙값은 £303.78, 평균은 £521.05로, 소수의 큰 주문이 평균을 끌어올립니다.',
-      '£5,000을 넘는 주문은 182건으로 전체 주문의 0.92%뿐이지만, 매출의 16.72%를 차지합니다.',
-      '상위 1% 주문의 경계는 £4,792.44입니다.',
-      '**한계:** 큰 주문이 도매 고객인지는 고객 유형 열이 없어 확인할 수 없습니다.',
+      '>- 주문은 ^^인보이스 하나^^입니다.',
+      '주문 19,873건의 중앙값은 £303.78, 평균은 £521.05로, 소수의 큰 주문이 평균을 끌어올립니다.',
+      '£5,000을 넘는 주문은 182건으로 전체 주문의 0.92%뿐이지만, 매출의 ^^16.72%^^를 차지합니다.',
+      '상위 1% 주문의 경계는 ^^£4,792.44^^입니다.',
+      '!! 큰 주문이 도매 고객인지는 고객 유형 열이 없어 확인할 수 없습니다.',
     ] },
     { id: 'q5', src: '07', title: 'Q5 가장 가치 높은 고객은 누구인가?', blocks: [
-      '고객별 매출을 더해 큰 순서로 줄 세웠을 때 상위 20%입니다.',
-      '고객 번호가 없는 거래(행의 약 24.9%)는 이 질문에서만 뺐습니다.',
-      'VIP와 나머지 모두 2011년 11월이 가장 컸습니다(각 집단 13개월 매출 중 13.1%, 15.3%).',
-      '**한계:** VIP와 상위 20% 고객이 얼마나 겹치는지는 계산하지 않았고, 11월이 가장 큰 이유도 검정하지 않았습니다.',
+      '>- 고객별 매출을 더해 큰 순서로 줄 세웠을 때 상위 20%입니다.',
+      '^^고객 번호가 없는 거래^^(행의 약 24.9%)는 이 질문에서만 뺐습니다.',
+      'VIP와 나머지 모두 ^^2011년 11월^^이 가장 컸습니다(각 집단 13개월 매출 중 13.1%, 15.3%).',
+      '!! VIP와 상위 20% 고객이 얼마나 겹치는지는 계산하지 않았고, 11월이 가장 큰 이유도 검정하지 않았습니다.',
     ] },
     { id: 'limits', src: '08', title: '말해주지 못하는 것', blocks: [
-      '영국 한 업체의 한 해 거래입니다. 취소는 같은 날 정확히 상쇄되는 경우만 지웠습니다. 아래 칸을 누르면 한계가 하나씩 나옵니다.',
+      '>> 영국 ^^한 업체의 한 해^^ 거래입니다.',
+      '취소는 ^^같은 날 정확히 상쇄되는 경우만^^ 지웠습니다. 아래 칸을 누르면 한계가 하나씩 나옵니다.',
     ] },
     { id: 'sources', src: '10' },
   ],
@@ -257,7 +263,9 @@ const pair = (k: Kit, x: number, y: number, w: number, em: number, key: string, 
 };
 
 /** 1쪽 맨 위: 이 분석의 큰 질문(글만, 왼쪽에 강조색 막대). 줄 수 어림(한글 ≈ 0.95em, 라틴 ≈ 0.52em, 여유 12%)으로 높이를 잡는다 */
-const ASK_H = (w: number, em: number, lang: Lang) => (Math.ceil((T.ask[lang].length * (lang === 'ko' ? 0.95 : 0.52) * 1.3 * em * 1.12) / (w - 0.95 * em)) * 1.3 * 1.32 + 0.5) * em;
+/** 큰 질문의 글자(질문 단계): 1.7em, en은 제목 서체(이탤릭), ko는 본문 서체 600 */
+const ASK = 1.6;
+const ASK_H = (w: number, em: number, lang: Lang) => (Math.ceil((T.ask[lang].length * (lang === 'ko' ? 0.95 : 0.42) * ASK * em * 1.12) / (w - 0.95 * em)) * ASK * 1.25 + 0.5) * em;
 const ask: PaperFigure = {
   id: 'ask',
   chapter: 'intro',
@@ -265,14 +273,14 @@ const ask: PaperFigure = {
   height: ASK_H,
   draw({ k, x, y, w, em, lang }) {
     k.rect(x, y + 0.2 * em, 0.32 * em, ASK_H(w, em, lang) - 0.5 * em, undefined, { ink: 'ink', c: MARK });
-    k.text(x + 0.95 * em, y + 1.4 * em, T.ask[lang], { size: 1.3 * em, lh: 1.3 * em * 1.32, font: 'body', w: 700, maxW: w - 0.95 * em, soft: true });
+    k.text(x + 0.95 * em, y + 1.65 * em, T.ask[lang], { size: ASK * em, lh: ASK * em * 1.25, font: lang === 'en' ? 'display' : 'body', w: lang === 'en' ? 400 : 600, maxW: w - 0.95 * em, soft: true });
     return [];
   },
   alt: (_s, lang) => T.ask[lang],
 };
 
 /** 1쪽 끝: 질문 줄 다섯(질문 문장 그대로). 누르면 그 질문의 답이 아래 한 칸에 펼쳐진다(처음엔 아무것도 고르지 않음). 큰 숫자는 각 질문 쪽에만 둔다. 높이는 상태와 무관 */
-const CARD = (w: number, em: number) => { const n = narrow(w, em); return { h: (n ? 3.2 : 1.55) * em, ans: (n ? 4.6 : 2.2) * em, gap: (n ? 0.25 : 0.15) * em }; };
+const CARD = (w: number, em: number) => { const n = narrow(w, em); return { h: (n ? 3.2 : 1.4) * em, ans: (n ? 4.6 : 2.4) * em, gap: (n ? 0.25 : 0.1) * em }; };
 const cards: PaperFigure = {
   id: 'cards',
   chapter: 'intro',
@@ -286,14 +294,14 @@ const cards: PaperFigure = {
       const cy = y + i * (c.h + c.gap);
       const on = i === sel;
       chipBox(k, x, cy, w, c.h, on);
-      k.text(x + 0.6 * em, cy + 1.05 * em, `Q${i + 1}`, { size: 0.72 * em, font: 'mono', w: 700 });
-      k.text(x + 2.4 * em, cy + 1.05 * em, T.cards[q][lang][0], { size: 0.8 * em, lh: 0.8 * em * 1.25, font: 'body', w: 700, maxW: w - 3.0 * em, soft: true });
+      k.text(x + 0.6 * em, cy + 0.93 * em, `Q${i + 1}`, { size: 0.72 * em, font: 'mono', w: 700 });
+      k.text(x + 2.4 * em, cy + 0.93 * em, T.cards[q][lang][0], { size: 0.8 * em, lh: 0.8 * em * 1.25, font: 'body', w: 700, maxW: w - 3.0 * em, soft: true });
       return { kind: 'press', key: 'q', value: q, on, label: `Q${i + 1} ${T.cards[q][lang][0]}`, x, y: cy, w, h: c.h };
     });
     const ay = y + QS.length * (c.h + c.gap);
     k.rect(x, ay, 0.32 * em, c.ans, undefined, sel < 0 ? { ink: 'ink', a: 0.2 } : { ink: 'ink', c: MARK });
-    if (sel < 0) cap(k, x + 0.9 * em, ay + 1.4 * em, T.cardsEmpty[lang], em, { maxW: w - 0.9 * em });
-    else k.text(x + 0.9 * em, ay + 0.9 * em, [[`Q${sel + 1} ${T.answer[lang]}  `, 700], [T.cards[QS[sel]][lang][1], 400]], { size: 0.76 * em, lh: 0.76 * em * 1.3, font: 'body', maxW: w - 0.9 * em, soft: true });
+    if (sel < 0) cap(k, x + 0.9 * em, ay + 1.1 * em, T.cardsEmpty[lang], em, { maxW: w - 0.9 * em });
+    else k.text(x + 0.9 * em, ay + 0.8 * em, [[`Q${sel + 1} ${T.answer[lang]}  `, 700], [T.cards[QS[sel]][lang][1], 400]], { size: 0.76 * em, lh: 0.76 * em * 1.3, font: 'body', maxW: w - 0.9 * em, soft: true });
     return regions;
   },
   alt: (state, lang) => { const i = QS.findIndex((q) => state.q === q); return i < 0 ? QS.map((q, j) => `Q${j + 1} ${T.cards[q][lang][0]}`).join(' ') : `Q${i + 1} ${T.cards[QS[i]][lang][0]} ${T.answer[lang]}: ${T.cards[QS[i]][lang][1]}`; },
@@ -366,7 +374,7 @@ const where: PaperFigure = {
 };
 
 /** 3쪽 맨 위(큰 답): 큰 +82.6%와 "가장 큰 달은 2011년 11월" + 월별 막대(2010-12와 2011-11 강조, 2월·4월 최저, 8월부터 석 달 상승 화살표). 토글을 켜면 2011-12(9일치)가 빗금 막대로 나타난다 */
-const q2Chart = (w: number, em: number) => (narrow(w, em) ? 0.4 : 0.38) * w;
+const q2Chart = (w: number, em: number) => (narrow(w, em) ? 0.4 : 0.33) * w;
 const q2Top = (w: number, em: number) => (2.8 + 0.6 + (narrow(w, em) ? 5.6 : 4.4)) * em + up(w, em); // 큰 숫자 아래 라벨이 두세 줄
 const MON = { en: ['D', 'J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], ko: ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'] };
 const when: PaperFigure = {
@@ -534,7 +542,7 @@ const quadrant: PaperFigure = {
 // 끌기 값 = round(100 × log10(기준)): 270·300·370·400. 사이 값은 가장 가까운 기준으로 읽는다(그림은 늘 네 기준 중 하나에 선다)
 const LV = THRESH.map((r) => Math.round(100 * Math.log10(r.t)));
 const asT = (v: unknown) => { const x = Number(v ?? LV[2]); return LV.reduce((b, l, i) => (Math.abs(l - x) < Math.abs(LV[b] - x) ? i : b), 0); };
-const q4Band = (w: number, em: number) => (narrow(w, em) ? 0.34 : 0.22) * w;
+const q4Band = (w: number, em: number) => (narrow(w, em) ? 0.34 : 0.18) * w;
 const MUCH_TOP = (w: number, em: number) => (narrow(w, em) ? 15.4 : 11.4) * em;
 const much: PaperFigure = {
   id: 'much',
@@ -656,7 +664,7 @@ const quad = (w: number, em: number) => (narrow(w, em) ? 6.4 : 4.2) * em; // 고
 const causes: PaperFigure = {
   id: 'causes',
   chapter: 'limits',
-  at: 0,
+  at: 1,
   withPrev: true,
   init: { lim: 'untested' },
   height: (w, em, lang) => cHead(w, em, lang) + 1.2 * em + 3 * (limHead(w, em) + limRow(w, em)) + 0.6 * em + quad(w, em) + 0.2 * em,
