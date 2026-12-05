@@ -16,10 +16,10 @@ New York short-term rental revenue is concentrated in a few boroughs and room ty
 
 - **Where is the revenue:** Of the 18 segments (borough by room type), the top 4 hold 84.2% of the estimated $389M in revenue. In those 4, the average revenue of Superhost listings was 2.8 to 6.0 times that of regular listings, with p < 0.001 in every case.
 - **Is the growth real:** Before COVID (2010–2019), review counts grew 76.6% a year in Brooklyn and 71.9% a year in Manhattan. After COVID (2021–2025), Manhattan grew a significant 17.1% a year, while Brooklyn's 5.2% a year was not significant.
-- **Who carries regulatory risk:** Registration-eligible listings (minimum stay under 30 nights) are 18.3% of all listings. Of the 5,540 eligible listings, 367 are unlicensed, and 85.8% of those (315) are in Manhattan.
-- **Whom to contact first:** Of the 104 at-risk hosts with unlicensed listings, 15 account for more than half (51.3%) of the $7.0M in at-risk revenue, and 35 account for 80%. 77 of the 104 hosts have revenue.
+- **Who carries regulatory risk:** Registration-eligible listings (minimum stay under 30 nights) are 18.3% of all listings. Of the 5,540 eligible listings, 367 are unlicensed, and 85.8% of those (315) are in Manhattan (by number of listings, not revenue).
+- **Whom to contact first:** Of the 104 hosts with unlicensed listings, 15 account for more than half (51.3%) of the $7.0M in unlicensed revenue, and 35 account for 80.2%. 77 of the 104 hosts have revenue.
 
-The recommendation in the notebook is to start a registration support program with roughly the top 35 hosts. It covers 80% of the at-risk revenue and is a contact list small enough to act on right away.
+The recommendation in the notebook is to start a registration support program with roughly the top 35 hosts. It covers 80% of the unlicensed revenue and is a contact list small enough to act on right away.
 
 Revenue is the estimate included in the data for the last 365 days. Chapter 08 covers the limits.
 
@@ -69,7 +69,7 @@ The hypotheses for the tests were not written down in a separate document.
 
 ## 06 How it was checked
 
-**Data cleaning.** Eligible listings are those with a minimum stay under 30 nights: 5,540 (18.3%). An empty license number means unlicensed, "Exempt" means exempt, and a number means licensed. There were 0 duplicate rows in all three tables, and 2026, a partial year, was left out of the growth rates.
+**Data cleaning.** New York City's rule (Local Law 18) treats only stays under 30 nights as needing registration; listings offered for 30 nights or more are exempt. Eligible listings are those with a minimum stay under 30 nights: 5,540 (18.3%). An empty license number means unlicensed, "Exempt" means exempt, and a number means licensed. There were 0 duplicate rows in all three tables, and 2026, a partial year, was left out of the growth rates.
 
 **Statistical tests.**
 - **Superhost effect:** Mann-Whitney U test. p < 0.001 in all of the top 4 segments.
@@ -86,7 +86,7 @@ Host concentration (the Gini coefficient) is a metric, not a test.
 
 ## 07 What I found
 
-**Revenue is concentrated in a few segments.** Among the 21,515 listings with a revenue value, grouped into 18 segments by borough and room type, the top 4 hold 84.2% of the total $389M: Manhattan Entire home/apt 39.0%, Brooklyn Entire home/apt 19.3%, Brooklyn Private room 13.3% and Manhattan Private room 12.7%. In all 4 segments, Superhost listings earned more on average than regular listings.
+**Revenue is concentrated in a few segments.** A Superhost is a host marked as a Superhost in the data. Among the 21,515 listings with a revenue value, grouped into 18 segments by borough and room type, the top 4 hold 84.2% of the total $389M: Manhattan Entire home/apt 39.0%, Brooklyn Entire home/apt 19.3%, Brooklyn Private room 13.3% and Manhattan Private room 12.7%. In all 4 segments, Superhost listings earned more on average than regular listings.
 
 - **Brooklyn Private room:** $32,028 vs $5,320 (6.0x)
 - **Brooklyn Entire home/apt:** $40,327 vs $11,071 (3.6x)
@@ -99,7 +99,7 @@ These are averages of estimated revenue per listing over the last 365 days, with
 
 **Unlicensed listings are few, and most are in Manhattan.** Of the 5,540 eligible listings, 2,905 are exempt, 2,268 are licensed and 367 are unlicensed. Of the 367 unlicensed listings, 315 (85.8%) are in Manhattan, 25 (6.8%) in Brooklyn, 19 (5.2%) in Queens and 8 (2.2%) in the Bronx. Their estimated revenue totals $7.0M, $5.7M of it in Manhattan. Against the total of $389M, that is a small part.
 
-**The hosts to contact first are few.** The 367 unlicensed listings belong to 104 hosts. 77 of them have revenue and 27 have none. 15 hosts account for 51.3% of the $7.0M in at-risk revenue, and 35 hosts account for 80.2%.
+**The hosts to contact first are few.** The 367 unlicensed listings belong to 104 hosts. 77 of them have revenue and 27 have none. 15 hosts account for 51.3% of the $7.0M in unlicensed revenue, and 35 hosts account for 80.2%. Unlicensed revenue is the sum of the estimated revenue of unlicensed listings, with empty revenue counted as 0.
 
 ## 08 What this does not tell you
 
@@ -112,7 +112,7 @@ These are averages of estimated revenue per listing over the last 365 days, with
 - Unlicensed means the license number field is empty. It does not prove that the listing is actually unregistered.
 - This analysis covers only the 18.3% of listings with a minimum stay under 30 nights. It says nothing about the other 82% or so.
 - The recommendation of roughly the top 35 hosts means the contact list is a size that can be acted on. It is not evidence that contacting them leads to registration.
-- The Gini coefficient of at-risk hosts (0.62) and of the whole market (0.63) are not comparable, because the hosts covered differ.
+- The Gini coefficient of hosts with unlicensed listings (0.62) and of the whole market (0.63) are not comparable, because the hosts covered differ.
 
 **Growth and Superhosts**
 - Review counts are a proxy for demand, not for stays or revenue. Only reviews that link to current listings are counted.

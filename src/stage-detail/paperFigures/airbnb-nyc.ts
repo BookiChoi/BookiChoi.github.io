@@ -11,7 +11,7 @@ import unlCsv from '../../data/airbnb-nyc/q3_unlicensed_by_borough.csv?raw';
 import hostCsv from '../../data/airbnb-nyc/q4_host_cumulative_share.csv?raw';
 import type { Kit, Pt } from '../blueprintKit';
 import type { Region } from '../paperText';
-import type { Lang, PaperCopy, PaperFigure } from './index';
+import type { Lang, PaperFigure, PaperSection } from './index';
 
 const MARK = '#FF385C'; // 강조색(도형만, 글자에는 쓰지 않는다). 종이색 #efe9dc 위 대비 2.91:1
 const rows = (csv: string) => {
@@ -48,7 +48,7 @@ const SUPER = TOP.map((s) => { const r = sup.find((x) => `${x.borough} ${x.room_
 const TREND = rows(trendCsv).map((r) => ({ y: +r.review_year, bk: +r.Brooklyn, mh: +r.Manhattan }));
 const yr = (y: number) => TREND.find((r) => r.y === y)!;
 /** 본문에만 있는 숫자(CSV 없음). 본문을 고치면 여기도 같이: 01장 "18개 구분", "$389M", "5,540", "104명", "$7.0M", 07장 "27명은 매출이 0" */
-const BODY = { segments: 18, revenue: '$389M', eligible: 5540, hosts: 104, risk: '$7.0M', noRevenue: 27,
+const BODY = { segments: 18, revenue: '$389M', listings: 30259, eligible: 5540, hosts: 104, risk: '$7.0M', noRevenue: 27,
   // 08장: "5,540개 중 521개, 367개 중 72개", "28.9%", "약 55%", "약 32%", "18.3%", "약 82%", "5개 연도", "p = 0.041", "2개나 3개", "0.62", "0.63"
   empty: { eligible: 521, unlicensed: 72 }, emptyPct: 28.9, zeroPct: 55, earnPct: 32, scopePct: 18.3, restPct: 82, years: 5, p: '0.041', gini: ['0.62', '0.63'] };
 
@@ -75,27 +75,86 @@ if (import.meta.env.DEV) {
   console.assert(LIFT.min.toFixed(1) === '2.8' && LIFT.max.toFixed(1) === '6.0', 'airbnb figures: 슈퍼호스트 배수 범위가 본문과 다름', LIFT);
 }
 
-// ---- 종이 전용 짧은 글(01·07·08장): 본문(en.md·ko.md) 문장을 줄인 것만, 새 숫자 없이. 그림에 나오는 숫자는 글에서 뺐다. 본문을 고치면 여기도 같이.
-// 그림의 at은 이 블록 순서를 센다(01장 첫 문단 뒤, 07장 문단마다 뒤, 08장 문단 뒤). 줄인 사실은 그림의 칩·눌러서 나오는 한 줄과 청사진 탭에 있다 ----
-export const airbnbCopy: Record<Lang, PaperCopy> = {
-  en: {
-    '01': ['Revenue is concentrated in a few segments and a few hosts. That held for two of the four questions (Q1 and Q4).', 'Revenue is an estimate for the last 365 days. Chapter 08 covers the limits.'],
-    '07': [
-      '**Revenue is concentrated in a few segments.** Superhost listings earned more on average in all 4.',
-      '**Manhattan has led growth since 2024.** Review counts are a proxy for demand.',
-      '**The hosts to contact first are few.** Unlicensed listings are few, and most are in Manhattan.',
-    ],
-    '08': ['Revenue is an estimate, not actual payouts. It is a snapshot from one point in June 2026.'],
-  },
-  ko: {
-    '01': ['매출은 소수의 자치구·숙소 유형과 소수의 호스트에 몰려 있었습니다. 네 질문 중 둘(Q1, Q4)에서 그랬습니다.', '매출은 데이터에 들어 있는 최근 365일 추정치입니다. 한계는 08장에 적었습니다.'],
-    '07': [
-      '**매출은 소수의 구분에 몰려 있습니다.** 상위 4개 구분 모두에서 슈퍼호스트 매물의 평균 매출이 더 높았습니다.',
-      '**성장은 2024년부터 Manhattan이 앞섭니다.** 리뷰 수는 수요의 대리 지표입니다.',
-      '**먼저 접촉할 호스트는 소수입니다.** 미등록 매물은 적고, 대부분 Manhattan에 있습니다.',
-    ],
-    '08': ['매출은 추정치이고 실제 정산액이 아닙니다. 2026년 6월 한 시점의 스냅샷입니다.'],
-  },
+/**
+ * 종이 구획(질문별 쪽): 1쪽 이 분석이 답하려는 것, 그다음 질문 하나씩(질문 → 큰 답 → 근거 그림 → 풀이 → 한계 한 줄), 말해주지 못하는 것, 출처(본문 10장 그대로).
+ * 읽는 사람은 이 분야도 이 분석도 모른다고 보고 쓴다. 숫자·사실은 본문(en.md·ko.md)과 src/data/airbnb-nyc/*.csv에 있는 것만. 본문을 고치면 여기도 같이.
+ * 그림의 at은 구획의 블록 순서를 센다. src = 스크린리더가 그 쪽에서 읽는 본문 장
+ */
+export const airbnbSections: Record<Lang, PaperSection[]> = {
+  en: [
+    { id: 'intro', src: '01', title: 'What this analysis answers', blocks: [
+      'Four questions were answered with Inside Airbnb’s New York data, collected in June 2026. Revenue is the estimate included in the data for the last 365 days.',
+      'The questions serve three decisions: where to spend budget first, how much revenue could be shaken by regulation, and whom the compliance team should contact first.',
+      'Revenue was concentrated in a few for two of the four questions (Q1 and Q4).',
+    ] },
+    { id: 'q1', src: '07', title: 'Q1 Where is the revenue concentrated?', blocks: [
+      'A segment is a borough combined with a room type (entire home, private room and so on). The data has 18 such combinations.',
+      'In all of the top 4 segments, Superhost listings earned more on average than regular listings (2.8 to 6.0 times, p < 0.001 in all four).',
+      'A Superhost is a host marked as a Superhost in the data.',
+      '**Limit:** of the 30,259 listings, 8,744 (28.9%) have no estimated revenue and were left out of this question.',
+    ] },
+    { id: 'q2', src: '07', title: 'Q2 Is the growth real, and who leads it now?', blocks: [
+      'This question checks whether the earlier picture still holds, or whether the growth story has already changed.',
+      'Growth was measured with review counts, used as a proxy for demand.',
+      'The 17.1% is the average yearly growth rate from a straight line fitted to the reviews per year. 2020 was left out of the calculation.',
+      'Its p-value of 0.041 is below the 0.05 significance level, so it counts as statistically significant. But the period has only 5 years, so it is thin evidence.',
+      '**Limit:** review counts are a proxy for demand, not for stays or revenue.',
+    ] },
+    { id: 'q3', src: '07', title: 'Q3 How much revenue sits with unlicensed hosts?', blocks: [
+      'New York City’s rule (Local Law 18) treats only stays under 30 nights as needing registration. Listings offered for 30 nights or more are exempt.',
+      'An empty license number field was counted as unlicensed, and “Exempt” as exempt.',
+      'Unlicensed revenue is the sum of the estimated revenue of unlicensed listings. Listings with empty revenue were counted as 0.',
+      'Of the unlicensed listings, 85.8% (315 of 367) are in Manhattan. That is by number of listings, not by revenue. In money it is $5.7M of the $7.0M.',
+      '**Limit:** unlicensed means the license number field is empty. It does not prove that the listing is actually unregistered.',
+    ] },
+    { id: 'q4', src: '07', title: 'Q4 Which hosts should be contacted first?', blocks: [
+      '104 hosts have unlicensed listings. 27 of them have revenue of 0 (empty revenue counted as 0), so 77 hosts have revenue.',
+      'Ranked by unlicensed revenue, the top 15 hosts hold half (51.3%) and the top 35 hold 80.2%.',
+      'So the recommendation was to start a registration support program with roughly the top 35 hosts: a contact list small enough to act on right away covers 80% of the unlicensed revenue.',
+      '**Limit:** the recommendation of roughly the top 35 hosts means the contact list is a size that can be acted on. It is not evidence that contacting them leads to registration.',
+    ] },
+    { id: 'limits', src: '08', title: 'What this does not tell you', blocks: [
+      'Revenue is an estimate, not actual payouts. It is a snapshot from one point in June 2026. Press a box below for each limit.',
+    ] },
+    { id: 'sources', src: '10' },
+  ],
+  ko: [
+    { id: 'intro', src: '01', title: '이 분석이 답하려는 것', blocks: [
+      'Inside Airbnb의 뉴욕 데이터(2026년 6월 수집)로 네 질문에 답했습니다. 매출은 데이터에 들어 있는 지난 365일 추정치입니다.',
+      '질문은 예산을 어디에 먼저 쓸지, 규제로 흔들릴 수 있는 매출이 얼마인지, 준법 팀이 누구부터 연락할지를 정하는 데 쓰입니다.',
+      '매출이 소수에 몰린 것은 네 질문 중 둘(Q1, Q4)에서였습니다.',
+    ] },
+    { id: 'q1', src: '07', title: 'Q1 매출은 어디에 몰려 있나?', blocks: [
+      '구분은 자치구와 숙소 유형(집 전체, 개인실 등)의 조합입니다. 데이터에 있는 조합은 18개입니다.',
+      '상위 4개 구분 모두에서 슈퍼호스트 매물의 평균 매출이 일반 매물보다 높았습니다(2.8배~6.0배, 네 구분 모두 p < 0.001).',
+      '슈퍼호스트는 데이터에 슈퍼호스트로 표시된 호스트입니다.',
+      '**한계:** 매물 30,259개 중 8,744개(28.9%)는 추정 매출이 없어 이 질문에서 뺐습니다.',
+    ] },
+    { id: 'q2', src: '07', title: 'Q2 성장은 진짜이고, 지금은 누가 이끄나?', blocks: [
+      '이 질문은 앞의 그림이 지금도 맞는지, 성장 이야기가 이미 바뀌었는지를 보려는 것입니다.',
+      '성장은 리뷰 수로 봤습니다. 리뷰 수를 수요의 대리 지표로 쓴 것입니다.',
+      '17.1%는 연도별 리뷰 수에 직선을 맞춰 구한 연평균 성장률입니다. 2020년은 계산에서 뺐습니다.',
+      'p값 0.041은 유의수준 0.05보다 작아 통계적으로 유의합니다. 다만 5개 연도뿐이라 얇은 근거입니다.',
+      '**한계:** 리뷰 수는 수요의 대리 지표이고 숙박 수나 매출이 아닙니다.',
+    ] },
+    { id: 'q3', src: '07', title: 'Q3 미등록 호스트에게 매출이 얼마나 있나?', blocks: [
+      '뉴욕시 규정(Local Law 18)은 30박 미만 숙박만 등록 대상으로 봅니다. 30박 이상으로 올린 매물은 등록이 면제됩니다.',
+      '등록 번호 칸이 비어 있으면 미등록, ‘Exempt’면 면제로 셌습니다.',
+      '미등록 매출은 미등록 매물의 추정 매출을 더한 값이고, 매출이 비어 있는 매물은 0으로 셌습니다.',
+      '미등록 매물의 85.8%(367개 중 315개)가 Manhattan에 있습니다. 매출이 아니라 매물 수 기준입니다. 금액으로는 $7.0M 중 $5.7M입니다.',
+      '**한계:** 미등록은 등록 번호 칸이 비어 있다는 뜻이고, 실제로 등록하지 않았다는 증명은 아닙니다.',
+    ] },
+    { id: 'q4', src: '07', title: 'Q4 어떤 호스트부터 연락해야 하나?', blocks: [
+      '미등록 매물을 가진 호스트는 104명입니다. 이 중 27명은 매출이 0(빈 매출을 0으로 셈)이라, 매출이 있는 호스트는 77명입니다.',
+      '미등록 매출이 많은 순서로 줄 세우면, 상위 15명이 절반(51.3%), 상위 35명이 80.2%를 차지합니다.',
+      '그래서 상위 약 35명부터 등록 지원 프로그램을 시작하자고 권했습니다. 바로 실행할 수 있는 크기의 연락 목록으로 미등록 매출의 80%를 다룰 수 있기 때문입니다.',
+      '**한계:** 상위 약 35명이라는 권고는 연락 목록이 실행할 수 있는 크기라는 뜻입니다. 연락하면 등록이 이뤄진다는 근거는 아닙니다.',
+    ] },
+    { id: 'limits', src: '08', title: '말해주지 못하는 것', blocks: [
+      '매출은 추정치이고 실제 정산액이 아닙니다. 2026년 6월 한 시점의 스냅샷입니다. 아래 칸을 누르면 한계가 하나씩 나옵니다.',
+    ] },
+    { id: 'sources', src: '10' },
+  ],
 };
 
 // ---- 문구(새 라벨, 영·한). 본문 문장을 줄인 것만 ----
@@ -105,30 +164,18 @@ type Lim = 'unlicensed' | 'estimate' | 'empty' | 'scope' | 'advice' | 'superhost
 const LIMS: Lim[] = ['unlicensed', 'estimate', 'empty', 'scope', 'advice', 'superhost', 'thin', 'snapshot'];
 const T = {
   choose: { en: 'choose', ko: '고르기' },
-  /** 01장 칩: 위 줄 = 질문(줄인 이름), 아래 줄 = 큰 숫자가 가리키는 대상 */
-  chip: {
-    revenue: { en: ['Revenue', 'top 4 segments'], ko: ['매출', '상위 4개 구분'] },
-    growth: { en: ['Growth', 'Manhattan, a year'], ko: ['성장', 'Manhattan, 연'] },
-    risk: { en: ['Regulatory risk', 'in Manhattan'], ko: ['규제 위험', 'Manhattan 비중'] },
-    hosts: { en: ['First contact', 'top 15 hosts'], ko: ['먼저 접촉', '상위 15명'] },
+  ask: { en: 'Where is New York Airbnb revenue concentrated, and who carries the regulatory risk?', ko: '뉴욕 Airbnb 매출은 어디에 몰려 있고, 규제 위험은 누구에게 있을까?' },
+  cardsEmpty: { en: 'Press a question and its answer appears here.', ko: '질문을 누르면 답이 여기에 나옵니다.' },
+  answer: { en: 'Answer', ko: '답' },
+  /** 1쪽 질문 줄: 질문과 답 한 줄 */
+  cards: {
+    revenue: { en: ['Where is the revenue concentrated?', `4 of the ${BODY.segments} segments hold ${p1(TOP[3].cum)}% of the revenue.`], ko: ['매출은 어디에 몰려 있나?', `${BODY.segments}개 구분 중 4개가 매출의 ${p1(TOP[3].cum)}%`] },
+    growth: { en: ['Is the growth real, and who leads it now?', `Manhattan since 2024: review counts growing ${p1(POST('Manhattan'))}% a year.`], ko: ['성장은 진짜이고, 지금은 누가 이끄나?', `2024년부터 Manhattan, 리뷰 수 연 ${p1(POST('Manhattan'))}% 성장`] },
+    risk: { en: ['How much revenue sits with unlicensed hosts?', `${usdM(UNL_REV.all)} in unlicensed revenue: a small part of the total ${BODY.revenue}.`], ko: ['미등록 호스트에게 매출이 얼마나 있나?', `미등록 매출 ${usdM(UNL_REV.all)}, 전체 ${BODY.revenue}에 견주면 작은 부분`] },
+    hosts: { en: ['Which hosts should be contacted first?', `The top 35 hosts hold ${p1(CUM[35])}% of the unlicensed revenue.`], ko: ['어떤 호스트부터 연락해야 하나?', `상위 35명이 미등록 매출의 ${p1(CUM[35])}%`] },
   },
-  /** 큰 숫자 바로 아래: 그 숫자가 무엇인지 */
-  heroLabel: {
-    revenue: { en: `of the estimated ${BODY.revenue} · top 4 of ${BODY.segments} segments`, ko: `전체 추정 매출 ${BODY.revenue} 중 · ${BODY.segments}개 구분 가운데 상위 4개` },
-    growth: { en: 'a year in Manhattan · after COVID (2021–2025)', ko: 'Manhattan의 연 성장률 · 코로나 후(2021–2025)' },
-    risk: { en: `of the ${UNL_TOTAL} unlicensed listings · in Manhattan`, ko: `미등록 ${UNL_TOTAL}개 중 · Manhattan` },
-    hosts: { en: `of the ${BODY.risk} in at-risk revenue · 15 of ${BODY.hosts} hosts`, ko: `위험 매출 ${BODY.risk} 중 · 위험 호스트 ${BODY.hosts}명 중 15명` },
-  },
-  /** 그 아래 한 줄: 큰 숫자를 되풀이하지 않고 같은 불릿의 나머지를 */
-  heroLine: {
-    revenue: { en: `Superhost listings there averaged ${LIFT.min.toFixed(1)} to ${LIFT.max.toFixed(1)} times regular listings.`, ko: `이 4개에서 슈퍼호스트 매물의 평균 매출은 일반 매물의 ${LIFT.min.toFixed(1)}배에서 ${LIFT.max.toFixed(1)}배였습니다.` },
-    growth: { en: `Brooklyn's ${p1(POST('Brooklyn'))}% a year was not significant.`, ko: `Brooklyn은 연 ${p1(POST('Brooklyn'))}%로 유의하지 않았습니다.` },
-    risk: { en: `Eligible listings are ${BODY.scopePct}% of all listings.`, ko: `등록 대상 매물은 전체의 ${BODY.scopePct}%입니다.` },
-    hosts: { en: `35 hosts account for 80%. 77 of the ${BODY.hosts} have revenue.`, ko: `35명이 80%를 차지합니다. ${BODY.hosts}명 중 매출이 있는 호스트는 77명입니다.` },
-  },
-  advice: { en: 'NOTEBOOK RECOMMENDATION · START WITH ROUGHLY THE TOP 35 HOSTS', ko: '노트북의 권고 · 상위 약 35명부터' },
-  segLabel: { en: `of the total ${BODY.revenue} · top 4 of ${BODY.segments} segments`, ko: `전체 ${BODY.revenue} 중 · ${BODY.segments}개 구분 가운데 상위 4개` },
-  segBase: { en: `${num(VALUED)} listings with a revenue value`, ko: `매출 값이 있는 매물 ${num(VALUED)}개` },
+  segLabel: { en: `of the estimated ${BODY.revenue} in revenue · top 4 of ${BODY.segments} borough × room-type segments`, ko: `추정 매출 ${BODY.revenue} 중 · 자치구×숙소 유형 ${BODY.segments}개 구분 가운데 상위 4개` },
+  segBase: { en: `revenue of the ${num(VALUED)} listings with a revenue value`, ko: `매출 값이 있는 매물 ${num(VALUED)}개의 추정 매출` },
   superTitle: { en: 'AVERAGE REVENUE PER LISTING', ko: '매물당 평균 매출' },
   superhost: { en: 'Superhost', ko: '슈퍼호스트' },
   regular: { en: 'Regular', ko: '일반' },
@@ -142,29 +189,35 @@ const T = {
   y2020: { en: '2020 left out of the growth rates', ko: '2020년은 성장률 계산에서 뺌' },
   y2026: { en: '2026 covers only part of the year', ko: '2026년은 연중까지만' },
   lead: { en: 'Manhattan ahead from 2024', ko: '2024년부터 Manhattan이 앞섬' },
-  hostTitle: { en: 'CUMULATIVE SHARE OF AT-RISK REVENUE, % · HOSTS RANKED BY REVENUE', ko: '위험 매출 누적 비중, % · 매출 순 호스트' },
+  revBig: { en: 'Manhattan, since 2024', ko: 'Manhattan, 2024년부터' },
+  hostTitle: { en: 'CUMULATIVE SHARE OF UNLICENSED REVENUE, % · HOSTS RANKED BY UNLICENSED REVENUE', ko: '미등록 매출 누적 비중, % · 미등록 매출이 많은 순서로 줄 세운 호스트' },
   hostHandle: { en: 'Number of hosts', ko: '호스트 수' },
   hostsWord: { en: 'hosts', ko: '명' },
-  ofRisk: { en: `of the ${BODY.risk} at risk`, ko: `위험 매출 ${BODY.risk} 중` },
+  ofRisk: { en: `of ${BODY.risk} unlicensed`, ko: `미등록 매출 ${BODY.risk} 중` },
   noRev: { en: `${BODY.noRevenue} hosts with no revenue`, ko: `매출이 0인 ${BODY.noRevenue}명` },
-  unlTitle: { en: `UNLICENSED LISTINGS BY BOROUGH · ${UNL_TOTAL}`, ko: `자치구별 미등록 매물 · ${UNL_TOTAL}개` },
-  /** 07장 미등록 문단을 줄인 두 줄(본문의 수와 금액 그대로) */
-  license: { en: `Of ${num(BODY.eligible)} eligible: ${num(LICENSE('Exempt'))} exempt · ${num(LICENSE('Licensed'))} licensed · ${UNL_TOTAL} unlicensed`, ko: `등록 대상 ${num(BODY.eligible)}개: 면제 ${num(LICENSE('Exempt'))} · 등록 ${num(LICENSE('Licensed'))} · 미등록 ${UNL_TOTAL}` },
-  unlRev: { en: `Unlicensed revenue ${usdM(UNL_REV.all)}, ${usdM(UNL_REV.manhattan)} of it in Manhattan: a small part of ${BODY.revenue}`, ko: `미등록 매출 ${usdM(UNL_REV.all)}, 그중 Manhattan ${usdM(UNL_REV.manhattan)}: 전체 ${BODY.revenue}에 견주면 작은 부분` },
+  unlTitle: { en: `UNLICENSED LISTINGS BY BOROUGH · ${UNL_TOTAL} · BY NUMBER OF LISTINGS, NOT REVENUE`, ko: `자치구별 미등록 매물 · ${UNL_TOTAL}개 · 매출이 아니라 매물 수 기준` },
+  license: { en: `${num(LICENSE('Exempt'))} exempt · ${num(LICENSE('Licensed'))} licensed · ${UNL_TOTAL} unlicensed`, ko: `면제 ${num(LICENSE('Exempt'))} · 등록 ${num(LICENSE('Licensed'))} · 미등록 ${UNL_TOTAL}` },
+  funLine: { en: `A small part of the total ${BODY.revenue}.`, ko: `전체 ${BODY.revenue}에 견주면 작은 부분입니다.` },
+  /** 4쪽 깔때기: 단계 이름과 눌러서 나오는 설명 한 줄 */
+  fun: {
+    all: { en: ['All listings', 'Every listing in Inside Airbnb’s New York data.'], ko: ['전체 매물', 'Inside Airbnb 뉴욕 데이터의 매물 전체입니다.'] },
+    eligible: { en: ['Stays under 30 nights · registration required', `Only listings with a minimum stay under 30 nights need registration. They are ${BODY.scopePct}% of all listings.`], ko: ['30박 미만 · 등록 대상', `최소 숙박이 30박 미만인 매물만 등록 대상입니다. 전체의 ${BODY.scopePct}%입니다.`] },
+    status: { en: ['License number field', 'Empty was counted as unlicensed, “Exempt” as exempt, and a number as licensed.'], ko: ['등록 번호 칸의 상태', '등록 번호 칸이 비어 있으면 미등록, ‘Exempt’면 면제, 번호가 있으면 등록으로 셌습니다.'] },
+    revenue: { en: [`Unlicensed revenue · of the total ${BODY.revenue}`, `The estimated revenue of the ${UNL_TOTAL} unlicensed listings, added up. Listings with empty revenue were counted as 0.`], ko: [`미등록 매출 · 전체 ${BODY.revenue} 중`, `미등록 매물 ${UNL_TOTAL}개의 추정 매출을 더한 값입니다. 매출이 비어 있는 매물은 0으로 셌습니다.`] },
+  },
   notProof: { en: ['NOT', 'PROOF'], ko: ['증명이', '아님'] },
   /** 08장 작은 칸: 이름(명사)과 눌러서 나오는 한 줄(본문 08장 문장) */
   lim: {
-    unlicensed: { en: ['Unlicensed', 'Unlicensed means the license number field is empty. It does not prove the listing is unregistered.'], ko: ['미등록', '미등록은 등록 번호 칸이 비어 있다는 뜻입니다. 실제로 등록하지 않았다는 증명은 아닙니다.'] },
+    unlicensed: { en: ['Unlicensed', 'Unlicensed means the license number field is empty. It does not prove that the listing is actually unregistered.'], ko: ['미등록', '미등록은 등록 번호 칸이 비어 있다는 뜻이고, 실제로 등록하지 않았다는 증명은 아닙니다.'] },
     estimate: { en: ['Estimate', 'Revenue is an estimate included in the data, not actual payouts.'], ko: ['추정치', '매출은 데이터에 들어 있는 추정치이고 실제 정산액이 아닙니다.'] },
     empty: { en: ['Empty revenue', `Q1 excluded listings with empty revenue. Q3 and Q4 counted them as 0.`], ko: ['빈 매출', 'Q1은 매출이 빈 매물을 뺐고, Q3와 Q4는 0으로 계산했습니다.'] },
-    scope: { en: [`${BODY.scopePct}%`, `Only listings with a minimum stay under 30 nights are covered. Nothing is said about the other ${BODY.restPct}% or so.`], ko: [`${BODY.scopePct}%`, `최소 숙박 30박 미만인 매물만 다룹니다. 나머지 약 ${BODY.restPct}%에 대해서는 말하지 않습니다.`] },
-    advice: { en: ['Recommendation', 'No evidence that contacting hosts leads to registration.'], ko: ['권고', '연락하면 등록이 이뤄진다는 근거는 아닙니다.'] },
+    scope: { en: ['Eligible scope', `Only the ${BODY.scopePct}% of listings with a minimum stay under 30 nights are covered. Nothing is said about the other ${BODY.restPct}% or so.`], ko: ['등록 대상 범위', `최소 숙박 30박 미만인 ${BODY.scopePct}%의 매물만 다룹니다. 나머지 약 ${BODY.restPct}%에 대해서는 말하지 않습니다.`] },
+    advice: { en: ['Recommendation', 'The recommendation of roughly the top 35 hosts means the contact list is a size that can be acted on. It is not evidence that contacting them leads to registration.'], ko: ['권고', '상위 약 35명이라는 권고는 연락 목록이 실행할 수 있는 크기라는 뜻입니다. 연락하면 등록이 이뤄진다는 근거는 아닙니다.'] },
     superhost: { en: ['Superhost', 'It does not mean that becoming a Superhost raises revenue.'], ko: ['슈퍼호스트', '슈퍼호스트가 되면 매출이 오른다는 뜻은 아닙니다.'] },
-    thin: { en: [`p = ${BODY.p}`, `The post-COVID period has ${BODY.years} years, so this is thin evidence.`], ko: [`p = ${BODY.p}`, `코로나 후 구간은 ${BODY.years}개 연도라서 얇은 근거입니다.`] },
+    thin: { en: ['Growth evidence', `The post-COVID period has ${BODY.years} years, so p = ${BODY.p} is thin evidence.`], ko: ['성장률의 근거', `코로나 후 구간은 ${BODY.years}개 연도라서 p = ${BODY.p}은 얇은 근거입니다.`] },
     snapshot: { en: ['Snapshot', 'It is a snapshot from one point in June 2026.'], ko: ['스냅샷', '2026년 6월 한 시점의 스냅샷입니다.'] },
   },
 };
-const BIG: Record<Q, string> = { revenue: `${p1(TOP[3].cum)}%`, growth: `${p1(POST('Manhattan'))}%`, risk: `${p1(UNL[0].pct)}%`, hosts: `${p1(CUM[15])}%` };
 const times = (v: number, lang: Lang) => `${v.toFixed(1)}${lang === 'ko' ? '배' : 'x'}`; // 본문 표기: en "6.0x", ko "6.0배"
 const pct = (v: number) => (v >= 100 ? '100' : p1(v));
 
@@ -182,57 +235,62 @@ const tag = (k: Kit, x: number, y: number, s: string, em: number) => {
 const narrow = (w: number, em: number) => w < 26 * em;
 /** 누르는 칩(칸): 고른 것은 잉크 테두리 + 강조색 바탕 */
 const chipBox = (k: Kit, x: number, y: number, w: number, h: number, on: boolean) => k.rect(x, y, w, h, { ink: on ? 'ink' : 'line', w: on ? 1.5 : 1 }, on ? { ink: 'ink', c: MARK, a: 0.25 } : { ink: 'ink', a: 0.03 });
-const asQ = (v: unknown): Q => (QS.includes(v as Q) ? (v as Q) : 'revenue');
 
-/** 01장: 큰 숫자 하나 + 선택 칩 넷(누르면 큰 숫자와 그 아래 두 줄이 바뀐다). 아래에 노트북의 권고 한 줄. 다음 문단(추정치 문장)과 같은 쪽에(withNext) */
+/** 1쪽 맨 위: 이 분석의 큰 질문(글만, 왼쪽에 강조색 막대). 줄 수 어림(한글 ≈ 0.95em, 라틴 ≈ 0.52em, 여유 12%)으로 높이를 잡는다 */
+const ASK_H = (w: number, em: number, lang: Lang) => (Math.ceil((T.ask[lang].length * (lang === 'ko' ? 0.95 : 0.52) * 1.3 * em * 1.12) / (w - 0.95 * em)) * 1.3 * 1.32 + 0.5) * em;
+const ask: PaperFigure = {
+  id: 'ask',
+  chapter: 'intro',
+  at: 'top',
+  height: ASK_H,
+  draw({ k, x, y, w, em, lang }) {
+    k.rect(x, y + 0.2 * em, 0.32 * em, ASK_H(w, em, lang) - 0.5 * em, undefined, { ink: 'ink', c: MARK });
+    k.text(x + 0.95 * em, y + 1.4 * em, T.ask[lang], { size: 1.3 * em, lh: 1.3 * em * 1.32, font: 'body', w: 700, maxW: w - 0.95 * em, soft: true });
+    return [];
+  },
+  alt: (_s, lang) => T.ask[lang],
+};
+
+/** 1쪽 끝: 질문 줄 넷. 누르면 그 질문의 답이 아래 한 칸에 펼쳐진다(처음엔 아무것도 고르지 않음). 큰 숫자는 각 질문 쪽에만 둔다. 높이는 상태와 무관 */
+const CARD = (w: number, em: number) => { const n = narrow(w, em); return { h: (n ? 3.4 : 1.9) * em, ans: (n ? 4.4 : 2.4) * em, gap: 0.3 * em }; };
+const cards: PaperFigure = {
+  id: 'cards',
+  chapter: 'intro',
+  at: 'end',
+  init: { q: '' },
+  height: (w, em) => { const c = CARD(w, em); return QS.length * (c.h + c.gap) + c.ans; },
+  draw({ k, x, y, w, em, lang, state }) {
+    const c = CARD(w, em);
+    const sel = QS.findIndex((q) => state.q === q);
+    const regions: Region[] = QS.map((q, i) => {
+      const cy = y + i * (c.h + c.gap);
+      const on = i === sel;
+      chipBox(k, x, cy, w, c.h, on);
+      k.text(x + 0.6 * em, cy + 1.2 * em, `Q${i + 1}`, { size: 0.72 * em, font: 'mono', w: 700 });
+      k.text(x + 2.4 * em, cy + 1.2 * em, T.cards[q][lang][0], { size: 0.8 * em, lh: 0.8 * em * 1.25, font: 'body', w: 700, maxW: w - 3.0 * em, soft: true });
+      return { kind: 'press', key: 'q', value: q, on, label: `Q${i + 1} ${T.cards[q][lang][0]}`, x, y: cy, w, h: c.h };
+    });
+    const ay = y + QS.length * (c.h + c.gap);
+    k.rect(x, ay, 0.32 * em, c.ans, undefined, sel < 0 ? { ink: 'ink', a: 0.2 } : { ink: 'ink', c: MARK });
+    if (sel < 0) cap(k, x + 0.9 * em, ay + 1.4 * em, T.cardsEmpty[lang], em, { maxW: w - 0.9 * em });
+    else k.text(x + 0.9 * em, ay + 1.0 * em, [[`Q${sel + 1} ${T.answer[lang]}  `, 700], [T.cards[QS[sel]][lang][1], 400]], { size: 0.76 * em, lh: 0.76 * em * 1.3, font: 'body', maxW: w - 0.9 * em, soft: true });
+    return regions;
+  },
+  alt: (state, lang) => { const i = QS.findIndex((q) => state.q === q); return i < 0 ? QS.map((q, j) => `Q${j + 1} ${T.cards[q][lang][0]}`).join(' ') : `Q${i + 1} ${T.cards[QS[i]][lang][0]} ${T.answer[lang]}: ${T.cards[QS[i]][lang][1]}`; },
+};
+
 /** 종이의 주인공 글자 크기(em)와 그 글자가 차지하는 높이: 세 프로젝트가 같은 단계를 쓴다(CLAUDE.md 상세 페이지 디자인 규칙) */
 const HERO = 5.5;
 const HERO_UP = 5.0;
-const heroChips = (w: number, em: number) => (narrow(w, em) ? 2 * 3.5 : 2.9) * em + 0.3 * em;
-const hero: PaperFigure = {
-  id: 'hero',
-  chapter: '01',
-  at: 0,
-  withNext: true,
-  init: { q: 'revenue' },
-  height: (w, em) => heroChips(w, em) + HERO_UP * em + (narrow(w, em) ? 9.4 : 8.0) * em,
-  draw({ k, x, y, w, em, lang, state }) {
-    const n = narrow(w, em);
-    const cols = n ? 2 : 4;
-    const gap = 0.3 * em;
-    const tw = (w - gap * (cols - 1)) / cols;
-    const sel = asQ(state.q);
-    const regions: Region[] = QS.map((q, i) => {
-      const tx = x + (i % cols) * (tw + gap);
-      const ty = y + Math.floor(i / cols) * (n ? 3.5 : 2.9) * em;
-      const on = q === sel;
-      chipBox(k, tx, ty, tw, 2.6 * em, on);
-      cap(k, tx + 0.4 * em, ty + 1.05 * em, T.chip[q][lang][0], em, { ink: 'ink', w: 700 });
-      cap(k, tx + 0.4 * em, ty + 1.95 * em, T.chip[q][lang][1], em, { ink: on ? 'ink' : 'ink2' });
-      return { kind: 'press', key: 'q', value: q, on, label: T.chip[q][lang].join(', '), x: tx, y: ty, w: tw, h: 2.6 * em };
-    });
-    const by = y + heroChips(w, em) + HERO_UP * em;
-    const bw = k.text(x - 0.012 * w, by, BIG[sel], { size: HERO * em, font: 'mono', w: 700 }).w;
-    k.rect(x, by + 0.45 * em, bw - 0.02 * w, 0.32 * em, undefined, { ink: 'ink', c: MARK });
-    const l = k.text(x, by + 2.1 * em, T.heroLabel[sel][lang], { size: 0.8 * em, lh: 0.8 * em * 1.3, font: 'mono', w: 700, maxW: w, soft: true });
-    k.text(x, by + 2.1 * em + l.lines * 0.8 * em * 1.3 + 0.5 * em, T.heroLine[sel][lang], { size: 0.8 * em, lh: 0.8 * em * 1.35, font: 'body', ink: 'ink2', maxW: w, soft: true });
-    const fy = y + heroChips(w, em) + HERO_UP * em + (n ? 9.4 : 8.0) * em;
-    k.rect(x, fy - (n ? 2.6 : 1.8) * em, w, 1, undefined, { ink: 'line' });
-    cap(k, x, fy - (n ? 1.6 : 0.8) * em, T.advice[lang], em, { maxW: w });
-    return regions;
-  },
-  alt: (state, lang) => { const q = asQ(state.q); return `${T.chip[q][lang][0]}: ${BIG[q]} ${T.heroLabel[q][lang]}. ${T.heroLine[q][lang]} ${T.advice[lang]}.`; },
-};
-
-/** 07장 첫 쪽: 큰 "84.2%" + 상위 4개 구분의 매출 비중 막대(하나 선택) + 고른 구분의 슈퍼호스트·일반 매물 평균 매출과 배수 */
-const segRow = (w: number, em: number) => (narrow(w, em) ? 3.4 : 3.9) * em; // 좁은 종이는 누르는 줄을 44px로
-const segTop = (w: number, em: number) => (narrow(w, em) ? 6.0 : HERO_UP + 3.8) * em;
+/** 2쪽 맨 위(큰 답): 큰 "84.2%"와 분모 + 상위 4개 구분의 매출 비중 막대(하나 선택) + 고른 구분의 슈퍼호스트·일반 매물 평균 매출과 배수 */
+const segRow = (w: number, em: number) => (narrow(w, em) ? 3.4 : 2.6) * em; // 좁은 종이는 누르는 줄을 44px로
+const segTop = (w: number, em: number) => (narrow(w, em) ? 6.0 : HERO_UP + 3.5) * em;
 const segPanel = (w: number, em: number) => (narrow(w, em) ? 4.2 : 5.2) * em;
 const asSeg = (v: unknown) => Math.max(0, Math.min(TOP.length - 1, Math.round(Number(v ?? 0)) || 0));
 const segments: PaperFigure = {
   id: 'segments',
-  chapter: '07',
-  at: 0,
+  chapter: 'q1',
+  at: 'top',
   init: { seg: '0' },
   height: (w, em) => segTop(w, em) + TOP.length * segRow(w, em) + 0.6 * em + segPanel(w, em) + 0.2 * em,
   draw({ k, x, y, w, em, lang, state }) {
@@ -244,7 +302,7 @@ const segments: PaperFigure = {
     const bw = k.text(x - 0.01 * w, by, `${p1(TOP[3].cum)}%`, { size, font: 'mono', w: 700 }).w;
     k.rect(x, by + 0.4 * em, bw - 0.02 * w, 0.3 * em, undefined, { ink: 'ink', c: MARK });
     if (n) cap(k, x + bw + 0.5 * em, by - size * 0.62, `${T.segLabel[lang]} · ${T.segBase[lang]}`, em, { ink: 'ink', w: 700, maxW: w - bw - 0.5 * em });
-    else { cap(k, x, by + 1.7 * em, T.segLabel[lang], em, { ink: 'ink', w: 700 }); cap(k, x, by + 2.6 * em, T.segBase[lang], em, { maxW: w }); /* 두 줄 라벨: 옆에 두면 종이 오른쪽으로 넘친다 */ tag(k, x + w - 5.2 * em, y + 0.9 * em, T.choose[lang], em); }
+    else { cap(k, x, by + 1.7 * em, T.segLabel[lang], em, { ink: 'ink', w: 700, maxW: w }); cap(k, x, by + 2.6 * em, T.segBase[lang], em, { maxW: w }); /* 두 줄 라벨: 옆에 두면 종이 오른쪽으로 넘친다 */ tag(k, x + w - 5.2 * em, y + 0.9 * em, T.choose[lang], em); }
     const rh = segRow(w, em);
     const y0 = y + segTop(w, em);
     const max = Math.max(...TOP.map((s) => s.share));
@@ -253,7 +311,7 @@ const segments: PaperFigure = {
       const on = i === sel;
       cap(k, x, ry + 0.9 * em, s.name, em, { ink: 'ink', w: on ? 700 : 400 });
       cap(k, x + w, ry + 0.9 * em, `${p1(s.share)}%`, em, { ink: 'ink', w: 700, anchor: 'end' });
-      k.rect(x, ry + 1.25 * em, (s.share / max) * w, (n ? 0.8 : 1.8) * em, on ? { ink: 'ink', w: 1.5 } : undefined, on ? { ink: 'ink', c: MARK } : { ink: 'ink', a: 0.28 });
+      k.rect(x, ry + 1.25 * em, (s.share / max) * w, (n ? 0.8 : 1.0) * em, on ? { ink: 'ink', w: 1.5 } : undefined, on ? { ink: 'ink', c: MARK } : { ink: 'ink', a: 0.28 });
       return { kind: 'press', key: 'seg', value: String(i), on, label: s.name, x, y: ry, w, h: rh };
     });
     // 고른 구분: 슈퍼호스트 대 일반
@@ -284,23 +342,26 @@ const segments: PaperFigure = {
   alt: (state, lang) => { const i = asSeg(state.seg); const s = SUPER[i]; return `${p1(TOP[3].cum)}% ${T.segLabel[lang]}. ${T.segBase[lang]}. ${TOP[i].name}: ${p1(TOP[i].share)}%. ${T.superTitle[lang]}: ${T.superhost[lang]} ${usd(s.sh)}, ${T.regular[lang]} ${usd(s.reg)} (${times(s.lift, lang)}). ${T.pAll[lang]}.`; },
 };
 
-/** 07장 둘째 쪽: 자치구(하나 선택)의 코로나 후 성장률 + 큰 꺾은선(고른 자치구가 굵은 선). 2020(성장률에서 뺀 해)·2026(연중까지)은 세로 띠, 2024년부터 Manhattan이 앞서는 지점 표시 */
+/** 3쪽 맨 위: 큰 답 "Manhattan, 2024년부터" + 자치구(하나 선택)의 코로나 후 성장률 + 큰 꺾은선(고른 자치구가 굵은 선). 2020(성장률에서 뺀 해)·2026(연중까지)은 세로 띠, 2024년부터 Manhattan이 앞서는 지점 표시 */
 type B = 'Manhattan' | 'Brooklyn';
 const BS: B[] = ['Manhattan', 'Brooklyn'];
 const asB = (v: unknown): B => (v === 'Brooklyn' ? 'Brooklyn' : 'Manhattan');
 const revChip = (w: number, em: number) => (narrow(w, em) ? 3.4 : 2.8) * em;
-const revNum = (w: number, em: number) => (narrow(w, em) ? 3.2 : 4.2) * em;
-const revChart = (w: number, em: number) => (narrow(w, em) ? 0.45 : 0.74) * w;
+const revNum = (w: number, em: number) => (narrow(w, em) ? 3.2 : 3.5) * em;
+const revChart = (w: number, em: number) => (narrow(w, em) ? 0.45 : 0.31) * w;
+const REV_ANS = 2.5;
 const growthAlt = (b: B, lang: Lang) => { const g = G('Post', b); return `${b}: ${p1(g.pct)}% ${T.after[lang]}, p = ${g.p.toFixed(3)}, ${(g.sig ? T.sig : T.notSig)[lang]}. ${T.before[lang]} ${p1(G('Pre', b).pct)}% ${T.aYear[lang]}. 2023 → 2024 → 2025: ${[2023, 2024, 2025].map((v) => num(b === 'Manhattan' ? yr(v).mh : yr(v).bk)).join(' → ')}.`; };
 const reviews: PaperFigure = {
   id: 'reviews',
-  chapter: '07',
-  at: 1,
-  withPrev: true,
+  chapter: 'q2',
+  at: 'top',
   init: { borough: 'Manhattan' },
-  height: (w, em) => revChip(w, em) + revNum(w, em) + 2.2 * em + revChart(w, em) + (narrow(w, em) ? 4.4 : 3.5) * em,
-  draw({ k, x, y, w, em, lang, state }) {
+  height: (w, em) => REV_ANS * em + revChip(w, em) + revNum(w, em) + 2.2 * em + revChart(w, em) + (narrow(w, em) ? 4.4 : 3.5) * em,
+  draw({ k, x, y: yy, w, em, lang, state }) {
     const sel = asB(state.borough);
+    const aw = k.text(x, yy + 1.55 * em, T.revBig[lang], { size: 1.35 * em, font: 'body', w: 700 }).w;
+    k.rect(x, yy + 1.9 * em, aw, 0.26 * em, undefined, { ink: 'ink', c: MARK });
+    const y = yy + REV_ANS * em;
     const ch = revChip(w, em);
     const cw = 6.6 * em;
     const regions: Region[] = BS.map((b, i) => {
@@ -350,23 +411,90 @@ const reviews: PaperFigure = {
     cap(k, X(2024) + 0.4 * em, base - 0.6 * em, T.lead[lang], em, { anchor: 'end', ink: 'ink', w: 700 });
     return regions;
   },
-  alt: (state, lang) => `${growthAlt(asB(state.borough), lang)} ${T.lead[lang]}. ${T.y2020[lang]}. ${T.y2026[lang]}.`,
+  alt: (state, lang) => `${T.revBig[lang]}. ${growthAlt(asB(state.borough), lang)} ${T.lead[lang]}. ${T.y2020[lang]}. ${T.y2026[lang]}.`,
 };
 
-/** 07장 셋째 쪽(장의 주인공): 매출 순 호스트의 누적 비중 곡선 + 끌 수 있는 세로선(1~77명, 15·35·77에 달라붙음)과 큰 읽기 값. 아래에 작은 미등록 막대 */
+/** 4쪽 맨 위: 큰 답 "$7.0M" + 등록 대상 깔때기(전체 매물 → 30박 미만 → 면제·등록·미등록 → 미등록 매출). 단계를 누르면 그 단계의 설명 한 줄. 아래에 자치구별 미등록 매물 수(매물 수 기준) */
+type Step = 'all' | 'eligible' | 'status' | 'revenue';
+const STEPS: Step[] = ['all', 'eligible', 'status', 'revenue'];
+const asStep = (v: unknown): Step => (STEPS.includes(v as Step) ? (v as Step) : 'eligible');
+const FUN = (w: number, em: number) => { const n = narrow(w, em); return { top: (n ? 6.6 : 5.0) * em, row: (n ? 3.5 : 2.5) * em, line: (n ? 5.4 : 3.1) * em, foot: (n ? 6.4 : 4.2) * em }; };
+const funnel: PaperFigure = {
+  id: 'funnel',
+  chapter: 'q3',
+  at: 'top',
+  init: { step: 'eligible' },
+  height: (w, em) => { const f = FUN(w, em); return f.top + STEPS.length * f.row + 0.4 * em + f.line + f.foot; },
+  draw({ k, x, y, w, em, lang, state }) {
+    const n = narrow(w, em);
+    const f = FUN(w, em);
+    const sel = asStep(state.step);
+    // 큰 답
+    const size = (n ? 3.0 : 3.6) * em;
+    const bw = k.text(x - 0.01 * w, y + size * 0.9, usdM(UNL_REV.all), { size, font: 'mono', w: 700 }).w;
+    k.rect(x, y + size * 0.9 + 0.35 * em, bw - 0.02 * w, 0.28 * em, undefined, { ink: 'ink', c: MARK });
+    k.text(n ? x : x + bw + 0.8 * em, n ? y + size * 0.9 + 1.7 * em : y + size * 0.9, T.funLine[lang], { size: 0.85 * em, lh: 0.85 * em * 1.3, font: 'body', w: 700, maxW: n ? w : w - bw - 0.8 * em, soft: true });
+    if (!n) tag(k, x + w - 5.2 * em, y + f.top - 0.6 * em, T.choose[lang], em);
+    // 단계 줄: 이름과 수는 위, 막대는 아래(전체 폭 = 전체 매물 30,259개. 마지막 줄만 전체 폭 = 추정 매출 $389M)
+    const y0 = y + f.top;
+    const counts = { exempt: LICENSE('Exempt'), licensed: LICENSE('Licensed'), unl: UNL_TOTAL };
+    const regions: Region[] = STEPS.map((s, i) => {
+      const ry = y0 + i * f.row;
+      const on = s === sel;
+      chipBox(k, x, ry, w, f.row - 0.3 * em, on);
+      cap(k, x + 0.5 * em, ry + 0.95 * em, T.fun[s][lang][0], em, { ink: 'ink', w: on ? 700 : 400 });
+      const val = s === 'all' ? num(BODY.listings) : s === 'eligible' ? `${num(BODY.eligible)} (${BODY.scopePct}%)` : s === 'status' ? T.license[lang] : usdM(UNL_REV.all);
+      if (n) cap(k, x + 0.5 * em, ry + 1.8 * em, val, em, { ink: 'ink', w: 700 }); else cap(k, x + w - 0.5 * em, ry + 0.95 * em, val, em, { ink: 'ink', w: 700, anchor: 'end' });
+      const bx = x + 0.5 * em;
+      const full = w - em;
+      const by0 = ry + (n ? 2.25 : 1.35) * em;
+      const bh = 0.6 * em;
+      k.rect(bx, by0, full, bh, undefined, { ink: 'ink', a: 0.08 });
+      if (s === 'all') k.rect(bx, by0, full, bh, undefined, { ink: 'ink', a: 0.3 });
+      else if (s === 'eligible') k.rect(bx, by0, (BODY.eligible / BODY.listings) * full, bh, undefined, { ink: 'ink', a: 0.6 });
+      else if (s === 'status') {
+        // 등록 대상 5,540개를 전체 폭으로 펼쳐 세 상태로 나눈다
+        const a = (counts.exempt / BODY.eligible) * full;
+        const b = (counts.licensed / BODY.eligible) * full;
+        k.rect(bx, by0, a - 1.5, bh, undefined, { ink: 'ink', a: 0.22 });
+        k.rect(bx + a, by0, b - 1.5, bh, undefined, { ink: 'ink', a: 0.45 });
+        k.rect(bx + a + b, by0, full - a - b, bh, { ink: 'ink', w: 1 }, { ink: 'ink', c: MARK });
+      } else k.rect(bx, by0, Math.max(3, (UNL_REV.all / 389e6) * full), bh, { ink: 'ink', w: 1 }, { ink: 'ink', c: MARK });
+      return { kind: 'press', key: 'step', value: s, on, label: T.fun[s][lang][0], x, y: ry, w, h: f.row - 0.3 * em };
+    });
+    const ly = y0 + STEPS.length * f.row + 0.4 * em;
+    k.rect(x, ly, 0.32 * em, f.line - 0.7 * em, undefined, { ink: 'ink', c: MARK });
+    k.text(x + 0.9 * em, ly + 0.9 * em, T.fun[sel][lang][1], { size: 0.76 * em, lh: 0.76 * em * 1.35, font: 'body', maxW: w - 0.9 * em, soft: true });
+    // 자치구별 미등록 매물 수(한 줄 막대)
+    const uy = ly + f.line + 0.6 * em;
+    cap(k, x, uy, T.unlTitle[lang], em, { maxW: w });
+    let ux = x;
+    UNL.forEach((r, i) => {
+      const w1 = (r.n / UNL_TOTAL) * w;
+      k.rect(ux, uy + 0.45 * em, Math.max(1.5, w1 - 1.5), 0.8 * em, i ? undefined : { ink: 'ink', w: 1 }, i ? { ink: 'ink', a: 0.6 - i * 0.14 } : { ink: 'ink', c: MARK });
+      ux += w1;
+    });
+    cap(k, x, uy + 2.2 * em, `${UNL[0].borough} ${UNL[0].n} (${p1(UNL[0].pct)}%)`, em, { ink: 'ink', w: 700 });
+    const rest = UNL.slice(1).map((r) => `${r.borough} ${r.n} (${p1(r.pct)}%)`).join(' · ');
+    if (n) cap(k, x, uy + 3.1 * em, rest, em, { ink: 'ink', maxW: w }); else cap(k, x + w, uy + 2.2 * em, rest, em, { anchor: 'end', ink: 'ink' });
+    return regions;
+  },
+  alt: (state, lang) => { const s = asStep(state.step); return `${usdM(UNL_REV.all)}: ${T.funLine[lang]} ${T.fun[s][lang][0]}: ${T.fun[s][lang][1]} ${T.license[lang]}. ${T.unlTitle[lang]}: ${UNL.map((r) => `${r.borough} ${r.n} (${p1(r.pct)}%)`).join(', ')}.`; },
+};
+
+/** 5쪽 맨 위(큰 답): 미등록 매출이 많은 순서로 줄 세운 호스트의 누적 비중 곡선 + 끌 수 있는 세로선(1~77명, 15·35·77에 달라붙음)과 큰 읽기 값(처음 값 35명 = 80.2%) */
 const HOST = { min: 1, max: 77, step: 1, snaps: [15, 35, 77], marks: [15, 35, 77] };
 const asN = (v: unknown) => Math.max(HOST.min, Math.min(HOST.max, Math.round(Number(v ?? 35)) || 35));
-const hostRead = (w: number, em: number) => (narrow(w, em) ? 6.6 : 7.4) * em;
-const hostChart = (w: number, em: number) => (narrow(w, em) ? 0.3 : 0.6) * w;
-const hostFoot = (w: number, em: number) => (narrow(w, em) ? 10.0 : 7.3) * em; // 그래프 아래: 눈금, 미등록 막대, 작은 줄들
+const hostRead = (w: number, em: number) => (narrow(w, em) ? 6.6 : 6.3) * em;
+const hostChart = (w: number, em: number) => (narrow(w, em) ? 0.3 : 0.32) * w;
+const hostFoot = (_w: number, em: number) => 1.9 * em; // 그래프 아래: 눈금
 const hostCaption = (n: number, lang: Lang) => (lang === 'ko'
-  ? `상위 ${n}명: 위험 매출 ${BODY.risk}의 ${pct(CUM[n])}%`
-  : `Top ${n} ${n === 1 ? 'host' : 'hosts'}: ${pct(CUM[n])}% of the ${BODY.risk} in at-risk revenue`);
+  ? `상위 ${n}명: 미등록 매출 ${BODY.risk}의 ${pct(CUM[n])}%`
+  : `Top ${n} ${n === 1 ? 'host' : 'hosts'}: ${pct(CUM[n])}% of the ${BODY.risk} in unlicensed revenue`);
 const hosts: PaperFigure = {
   id: 'hosts',
-  chapter: '07',
-  at: 2,
-  withPrev: true,
+  chapter: 'q4',
+  at: 'top',
   init: { n: 35 },
   height: (w, em) => hostRead(w, em) + 1.7 * em + hostChart(w, em) + hostFoot(w, em),
   draw({ k, x, y, w, em, lang, state, hint }) {
@@ -402,34 +530,19 @@ const hosts: PaperFigure = {
     const lx = X(n);
     k.rect(lx - 1.25, top, 2.5, base - top, undefined, { ink: 'ink', c: MARK });
     k.rect(lx - 0.7 * em, top - 0.45 * em, 1.4 * em, 0.9 * em, { ink: 'ink', w: 1 }, { ink: 'ink', c: MARK });
-    // 아래 작은 조각: 자치구별 미등록 매물(한 줄 막대)
-    const uy = base + 2.6 * em;
-    cap(k, x, uy, T.unlTitle[lang], em);
-    let ux = x;
-    UNL.forEach((r, i) => {
-      const bw = (r.n / UNL_TOTAL) * w;
-      k.rect(ux, uy + 0.45 * em, Math.max(1.5, bw - 1.5), 0.8 * em, i ? undefined : { ink: 'ink', w: 1 }, i ? { ink: 'ink', a: 0.6 - i * 0.14 } : { ink: 'ink', c: MARK });
-      ux += bw;
-    });
-    const nw = narrow(w, em);
-    cap(k, x, uy + 2.2 * em, `${UNL[0].borough} ${UNL[0].n}`, em, { ink: 'ink', w: 700 });
-    const rest = UNL.slice(1).map((r) => `${r.borough} ${r.n} (${p1(r.pct)}%)`).join(' · ');
-    if (nw) cap(k, x, uy + 3.1 * em, rest, em, { ink: 'ink' }); else cap(k, x + w, uy + 2.2 * em, rest, em, { anchor: 'end', ink: 'ink' });
-    const l1 = cap(k, x, uy + (nw ? 4.2 : 3.3) * em, T.license[lang], em, { maxW: w });
-    cap(k, x, uy + (nw ? 4.2 : 3.3) * em + l1.lines * 0.62 * em * 1.3 + 0.1 * em, T.unlRev[lang], em, { maxW: w });
     return [{ kind: 'drag', key: 'n', axis: 'x', min: HOST.min, max: HOST.max, step: HOST.step, snaps: HOST.snaps, value: n, valueText: hostCaption(n, lang), label: T.hostHandle[lang], x: X(HOST.min), y: top - 0.45 * em, w: X(HOST.max) - X(HOST.min), h: base - top + 0.45 * em }];
   },
-  alt: (state, lang) => `${hostCaption(asN(state.n), lang)}. ${T.noRev[lang]}. ${T.unlTitle[lang]}: ${UNL.map((r) => `${r.borough} ${r.n} (${p1(r.pct)}%)`).join(', ')}. ${T.license[lang]}. ${T.unlRev[lang]}.`,
+  alt: (state, lang) => `${hostCaption(asN(state.n), lang)}. ${T.noRev[lang]}.`,
 };
 
-/** 08장: 큰 문장 "증명이 아님" + 작은 칸 여덟(하나 선택). 누르면 그 한계의 한 줄(본문 08장 문장)이 아래에 나온다. 08장의 사실 전체는 청사진 LIMITS 탭에 있다 */
+/** 6쪽: 큰 문장 "증명이 아님" + 작은 칸 여덟(하나 선택). 누르면 그 한계의 한 줄(본문 08장 문장)이 아래에 나온다. 08장의 사실 전체는 청사진 LIMITS 탭에 있다 */
 const asLim = (v: unknown): Lim => (LIMS.includes(v as Lim) ? (v as Lim) : 'unlicensed');
 const proofSize = (w: number, em: number) => (narrow(w, em) ? 5.0 : HERO) * em;
 const proofRow = (w: number, em: number) => (narrow(w, em) ? 3.4 : 4.4) * em;
 const proofLine = (w: number, em: number) => (narrow(w, em) ? 4.6 : 5.4) * em;
 const notProof: PaperFigure = {
   id: 'notProof',
-  chapter: '08',
+  chapter: 'limits',
   at: 0,
   withPrev: true,
   init: { lim: 'unlicensed' },
@@ -462,4 +575,4 @@ const notProof: PaperFigure = {
   alt: (state, lang) => { const l = asLim(state.lim); return `${T.notProof[lang].join(' ')}. ${T.lim[l][lang][0]}: ${T.lim[l][lang][1]}`; },
 };
 
-export const airbnb: PaperFigure[] = [hero, segments, reviews, hosts, notProof];
+export const airbnb: PaperFigure[] = [ask, cards, segments, reviews, funnel, hosts, notProof];
