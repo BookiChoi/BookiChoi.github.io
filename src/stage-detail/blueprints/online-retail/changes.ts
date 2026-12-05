@@ -4,7 +4,7 @@ import type { Kit } from '../../blueprintKit';
 import { chip, pair } from './kit';
 
 export const changes: BpTab = {
-  label: { en: 'CHANGES', ko: '변경' },
+  label: { en: 'CHANGES', ko: '바뀐 것' },
   draw(k: Kit) {
     const L = <T>(en: T, ko: T) => k.L({ en, ko });
     k.label(52, 118, L('DECEMBER 1 · CHANGED LATER', '12월 1일 · 나중에 바꾼 것'));
