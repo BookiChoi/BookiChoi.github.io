@@ -30,8 +30,8 @@ export const agents: BpTab = {
     // ---- 내가 한 것 ----
     k.label(52, 378, L('WHAT I DID', '제가 한 것'));
     const cy = chips(k, 52, 406, L(
-      ['picked the topic, set the decision-makers and the four decisions', 'checked the structure of sample files', 'chose the airport IDs and the zone list', 'Claude drafted the insights (07) and recommendations (09) in chat; I reviewed and committed them'],
-      ['주제를 고르고 의사결정자와 질문 넷의 결정을 정함', '표본 파일의 구조를 확인', '공항 ID와 구역 목록을 고름', '인사이트(07)와 권고(09)는 Claude가 채팅에서 초안을 쓰고 제가 검토해서 커밋'],
+      ['picked the topic, set the decision-makers and the four decisions', 'checked the structure of sample files', 'chose the airport IDs and the zone list', 'I used GPT, Gemini and Claude chat to ask and check.', 'Claude drafted the insights document and the recommendations document in chat; I reviewed and committed them'],
+      ['주제를 고르고 의사결정자와 질문 넷의 결정을 정함', '표본 파일의 구조를 확인', '공항 ID와 구역 목록을 고름', 'GPT, Gemini, Claude 채팅으로 묻고 확인했습니다.', '인사이트 문서와 권고 문서는 Claude가 채팅에서 초안을 쓰고 제가 검토해서 커밋'],
     ), 948);
     // ---- 에이전트 표: 이름 · 역할 · 남긴 것 ----
     const ty = cy + 40;

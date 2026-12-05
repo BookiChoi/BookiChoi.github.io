@@ -1,4 +1,4 @@
-// 탭 02 DECISION: 주인공 = "의뢰인은 없습니다". 맨 위 띠에 왜 뉴욕 데이터인지(02장), 가정한 두 사람, 질문 넷 → 결정 넷.
+// 탭 02 DECISION: 주인공 = "가정한 의사결정자는 둘입니다". 맨 위 띠에 TLC 운행 기록(02장), 가정한 두 사람, 질문 넷 → 결정 넷.
 // question-coach의 지적 셋과 고쳐진 곳(대기 시간 질문 → 구역 질문)은 표식으로 단다. 문장은 본문 02·04장
 import type { BpTab } from '../index';
 import type { Kit } from '../../blueprintKit';
@@ -11,13 +11,12 @@ export const decision: BpTab = {
     // ---- 맨 위 띠: 왜 이 데이터인가(02장) ----
     k.rect(52, 96, 896, 52, undefined, { ink: 'ink', a: 0.06 });
     k.rect(52, 96, 6, 52, undefined, { ink: 'ink2' });
-    k.text(72, 117, [[L('I want to work in New York, so I looked for New York data. The Taxi and Limousine Commission (TLC) publishes trip records: ', '뉴욕에서 일하고 싶어서 뉴욕 데이터를 찾았습니다. 뉴욕시 택시·리무진 위원회(TLC)는 운행 기록을 공개합니다. '), 400], [L('real trips by real people, up to September 2026.', '사람들이 실제로 이동한 기록이고, 2026년 9월까지 있습니다.'), 700]], { size: 16.2, ink: 'ink2', maxW: 860, lh: 21 });
+    k.text(72, 117, [[L('The Taxi and Limousine Commission (TLC) publishes trip records: ', '뉴욕시 택시·리무진 위원회(TLC)는 운행 기록을 공개합니다. '), 400], [L('real trips by real people, up to September 2026.', '사람들이 실제로 이동한 기록이고, 2026년 9월까지 있습니다.'), 700]], { size: 16.2, ink: 'ink2', maxW: 860, lh: 21 });
     // ---- 주인공 ----
     k.label(52, 180, L('THE QUESTION BEHIND THE DECISION', '결정 뒤의 질문'));
     k.bracket(52, 196, 300, 1, { ink: 'ink', w: 3 }, 16);
-    k.text(84, 244, L('There is no client.', '의뢰인은 없습니다.'), { size: 64, w: 700 });
-    k.text(84, 270, L('I assumed two people who could use the answers: a yellow-taxi fleet operations manager and an operations manager at a ride-hail platform such as Uber or Lyft.', '답을 쓸 사람 둘을 가정하고 질문을 만들었습니다. 옐로캡 차량 운영 관리자와 Uber·Lyft 같은 호출 플랫폼의 운영 관리자입니다.'), { size: 16.2, ink: 'ink2', maxW: 560, lh: 21 });
-    chip(k, 668, 281, L('Neither assigns drivers to zones.', '둘 다 기사를 구역에 배치하지는 않습니다.'));
+    k.text(84, 244, L('Two assumed decision makers', '가정한 의사결정자는 둘입니다'), { size: L(56, 64), w: 700 }); // en은 64에서 시트 오른쪽을 넘어 맞는 크기로
+    k.text(84, 270, L('A yellow-taxi fleet operations manager and an Uber/Lyft platform operations manager. Neither assigns drivers to zones; each decides what zone and time-of-day guidance to give drivers.', '옐로캡 차량 운영 관리자와 Uber·Lyft 플랫폼 운영 관리자입니다. 둘 다 기사를 배차하지 않고, 기사에게 어느 구역이 어느 시간대에 바쁜지 안내합니다.'), { size: 16.2, ink: 'ink2', maxW: 860, lh: 21 });
     // ---- 질문 넷 → 결정 넷 ----
     k.label(52, 348, L('FOUR QUESTIONS', '질문 넷'));
     k.label(604, 348, L('FOUR DECISIONS', '결정 넷'));

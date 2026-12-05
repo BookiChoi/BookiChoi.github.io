@@ -1,5 +1,5 @@
 // 탭 05 CHECKS: 주인공 = validator의 확인 775건(칸 하나가 확인 하나, 허용 오차를 넘은 것 0).
-// 실행(멈춤 조건 0, 계획과 달랐던 하나), 통계(재표집, Holm 비교 수, 회귀), 내가 직접 다시 계산한 하나, 점추정값 옆에 보고한 구간과 p값. 문장은 본문 06·07장
+// 실행(멈춤 조건 0, 계획과 달랐던 하나), 통계(재표집, Holm 비교 수, 회귀), 내가 직접 다시 계산한 숫자 셋, 점추정값 옆에 보고한 구간과 p값. 문장은 본문 06·07장
 import type { BpTab } from '../index';
 import type { Kit } from '../../blueprintKit';
 import { ci, POOLED, pp, VALID_YELLOW, ZONE } from './data';
@@ -43,11 +43,11 @@ export const checks: BpTab = {
     const bEnd = y + 68;
     k.label(640, my, L('WHAT I RECOMPUTED MYSELF', '제가 직접 다시 계산한 것'));
     k.text(640, my + 36, VALID_YELLOW.toLocaleString('en-US'), { size: 34, font: 'mono', w: 700, count: 2 });
-    y = k.text(640, my + 58, L('valid trips: the yellow-taxi pickup concentration, with DuckDB.', '유효 운행: DuckDB로 옐로캡 픽업 집중도 하나.'), { size: 16.2, ink: 'ink2', maxW: 300, lh: 20 }).y;
+    y = k.text(640, my + 58, L('valid yellow-taxi trips. With n50 = 17 and n80 = 36, the three numbers I recomputed and matched myself.', '옐로캡 유효 운행 수. n50 = 17, n80 = 36과 함께 제가 직접 다시 계산해 맞춘 숫자 셋입니다.'), { size: 16.2, ink: 'ink2', maxW: 300, lh: 20 }).y;
     y = item(k, 640, y + 4, L('169 trips too many', '169건 많게'), L('after merging the files and then applying the date range; counting only each file’s own month matched.', '나왔습니다(파일을 합친 뒤 날짜 범위를 걸었을 때). 파일마다 자기 달만 세도록 고치자 맞았습니다.'), 300);
     // 다섯 가지 결과 중 내가 본 것 하나, 나머지는 validator
     for (let i = 0; i < 5; i++) { k.rect(640 + i * 20, y - 4, 15, 15, { ink: 'ink', w: 1.4 }, i === 0 ? { ink: 'ink' } : undefined); if (i) k.hatch(640 + i * 20, y - 4, 15, 15, 5, { ink: 'line', w: 1 }); }
-    k.text(640, y + 32, L('For the HVFHV, airport, night and zone numbers I relied on the validator.', 'HVFHV와 공항, 야간, 혼잡 구역 숫자는 validator의 계산을 믿었습니다.'), { size: 16.2, ink: 'ink2', maxW: 300, lh: 20 });
+    k.text(640, y + 32, L('The validator recomputed the other numbers by a separate path (DuckDB): 775 checks, none outside tolerance.', '나머지 숫자는 validator가 다른 경로(DuckDB)로 775건을 다시 계산했고, 허용 범위를 넘는 차이는 0건입니다.'), { size: 16.2, ink: 'ink2', maxW: 300, lh: 20 });
     // ---- 아래: 점추정값 옆에 보고한 것 ----
     // 아래 띠는 왼쪽·가운데 칸이 끝난 자리 아래에서 시작한다(글 줄 수가 언어마다 달라 고정 위치로 두면 선이 라벨과 겹친다)
     const by0 = Math.max(aEnd, bEnd) + 30;

@@ -1,5 +1,5 @@
 // 탭 08 LIMITS: 주인공 = "같은 달을 2024년과 2026년으로 비교했을 뿐이라, 요금의 효과를 따로 떼어낼 수 없다".
-// 아래는 한계 장부 두 칸: 왼쪽 전후 비교(간격이 다른 두 묶음선, 통제하지 않은 것 칩, 2025 없음 등), 오른쪽 데이터(중복 행과 여유, 빠진 운행, 공항, 기준값, 하지 않은 것). 문장은 본문 08장
+// 아래는 한계 장부 두 칸: 왼쪽 전후 비교(간격이 다른 두 묶음선, 통제하지 않은 것 칩, 2025 없음 등), 오른쪽 데이터(중복 행과 여유, 빠진 운행, 공항, 기준값, 후속 분석으로 남긴 것). 문장은 본문 08장
 import type { BpTab } from '../index';
 import type { Kit } from '../../blueprintKit';
 import { pp, ZONE } from './data';
@@ -45,9 +45,9 @@ export const limits: BpTab = {
     y = item(k, rx, y, '', L('The files hold completed trips only, and trip counts are not earnings.', '파일에는 끝난 운행만 있고, 운행 건수는 수입이 아닙니다.'), rw) + 4;
     y = item(k, rx, y, L('Airports:', '공항:'), L('13–20% of HVFHV airport trips have no known destination and were left out. Trips that end at the same airport stay in.', 'HVFHV 공항 운행의 13~20%는 목적지를 몰라 뺐습니다. 같은 공항에서 끝나는 운행은 그대로 들어 있습니다.'), rw) + 4;
     y = item(k, rx, y, L('Cutoffs:', '기준값:'), L('the list lengths (50%, 30 zones, 40%) are justified only as “short enough to read”.', '목록 길이(50%, 30개, 40%)는 “기사가 읽을 만큼 짧게”가 전부입니다.'), rw) + 4;
-    // 하지 않은 것 → R3
-    y = item(k, rx, y, L('Not done:', '하지 않은 것:'), L('2025 data, trip counts, a comparison group, placebo year pairs, a check of request_source.', '2025년 데이터, 운행 건수, 비교 집단, 가짜 연도 쌍으로 해 보는 확인, request_source 확인.'), rw, { open: true });
+    // 후속 분석으로 남긴 것 → R3
+    y = item(k, rx, y, L('Left for follow-up analysis:', '후속 분석으로 남긴 것:'), L('2025 data, trip counts, a comparison group, placebo year pairs, a check of request_source.', '2025년 데이터, 운행 건수, 비교 집단, 가짜 연도 쌍으로 해 보는 확인, request_source 확인.'), rw, { open: true });
     k.arrow([rx + 18, y - 4], [rx + 42, y - 4], { ink: 'ink', w: 1.5 }, 7);
-    k.text(rx + 50, y + 1, L('Recommendation R3 proposes these as follow-up.', '권고 R3이 이 후속 분석을 제안합니다.'), { size: 16.2, w: 700, maxW: rw - 50, lh: 20 });
+    k.text(rx + 50, y + 1, L('Recommendation R3 proposes these.', '권고 R3이 이 후속 분석을 제안합니다.'), { size: 16.2, w: 700, maxW: rw - 50, lh: 20 });
   },
 };

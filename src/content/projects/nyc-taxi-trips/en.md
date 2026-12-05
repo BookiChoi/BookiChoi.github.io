@@ -21,7 +21,7 @@ I asked four questions about taxi and for-hire trips in New York. The last one i
 
 ## 02 Why this company
 
-I want to work in New York, so I looked for New York data. The Taxi and Limousine Commission (TLC) publishes trip records: real trips by real people, up to September 2026.
+The Taxi and Limousine Commission (TLC) publishes trip records: real trips by real people, up to September 2026.
 
 ## 03 The data, and why
 
@@ -34,9 +34,9 @@ Two things: trip records and a zone list.
 
 ## 04 The question behind the decision
 
-There is no client. I assumed two people who could use the answers.
+Two assumed decision makers: a yellow-taxi fleet operations manager and an Uber/Lyft platform operations manager. Neither assigns drivers to zones; each decides what zone and time-of-day guidance to give drivers.
 
-- **The decision-makers:** a yellow-taxi fleet operations manager and an operations manager at a ride-hail platform such as Uber or Lyft. Neither assigns drivers to zones. They decide which zones and hours go into driver guidance, and where incentives and messages are spent.
+- **What they decide:** which zones and hours go into driver guidance, and where incentives and messages are spent.
 - **Four questions, four decisions:**
   - Which pickup zones have the most trips in each part of the day, and how concentrated are they? → which zones the guidance lists.
   - Where do trips that start at an airport end? → whether airport guidance names destination zones.
@@ -85,20 +85,21 @@ This compares the same months of 2024 and 2026, so the effect of the fee cannot 
 - **The data:** I did not check the time zone of the timestamps or whether zone IDs mean the same thing across years. Duplicate rows (1.14% of yellow trips) were not removed; removing them moves the margin from +1.81 to +1.89 pp. HVFHV trips dropped for invalid zone IDs are 4–4.5% and rising. The files hold completed trips only, and trip counts are not earnings.
 - **Airports:** the comparison is lopsided, and 13–20% of HVFHV airport trips have no known destination and were left out. Trips that end at the same airport stay in.
 - **One reason for the cutoffs:** the list lengths (50%, 30 zones, 40%) are justified only as "short enough to read".
-- **One thing checked by hand:** I recomputed only the yellow-taxi pickup numbers myself. For the rest I relied on the validator. The chart images were not checked.
-- **Not done:** 2025 data, trip counts, a comparison group, placebo year pairs, a check of request_source. Recommendation R3 proposes these as follow-up.
+- **Three numbers recomputed by hand:** the yellow-taxi valid trip count 46,415,189, n50 = 17 and n80 = 36. The validator recomputed the other numbers by a separate path (DuckDB): 775 checks, none outside tolerance. The chart images were not checked.
+- **Left for follow-up analysis:** 2025 data, trip counts, a comparison group, placebo year pairs, a check of request_source. Recommendation R3 proposes these as follow-up.
 
 ## 09 Me and my AI agents
 
 AI agents did the research, planning, running, checking and critique. I set the questions and rules, read the results and chose.
 
-- **What I did:** picked the topic and set the decision-makers and the four decisions. Downloaded the 60 files, checked the structure of sample files, and chose the airport IDs and the zone list. Approved the data plan and the analysis plan, and chose the S3 reading. Claude drafted the insights (07) and recommendations (09) in chat, and I reviewed and committed them. I chose R1 to R3 as the recommendations.
+- **What I did:** picked the topic and set the decision-makers and the four decisions. Downloaded the 60 files, checked the structure of sample files, and chose the airport IDs and the zone list. Approved the data plan and the analysis plan, and chose the S3 reading. Claude drafted the insights document and the recommendations document in chat, and I reviewed and committed them. I chose R1 to R3 as the recommendations.
 - **The AI agents:** researcher (research and data checks), question-coach (critique of the questions), analyst (analysis plan, then the run), validator (recomputation), critic (argued against the conclusions), impact-modeler (forecast of what the recommendations could achieve). The main Claude session ran them and made the commits.
+- **Chat:** I used GPT, Gemini and Claude chat to ask and check.
 - **The gates:** the pipeline stopped until I approved. At the data plan I settled the 60 files, the zone list and the periods. At the analysis plan I confirmed eight assumptions the AI listed, left 05:00 out of the night hours, kept S3, and set the neighbouring-zone rule.
 - **What the process caught:** the researcher noted that it had read news only through search summaries and could not read the data dictionary PDF, and that the terms-of-use link returned 404. During the run the analyst reported where it differed from the plan (the night bootstrap's resampling unit, HVFHV Newark with no p-value) and found the contradiction in the S3 sentence. The validator's 775 checks found no mismatch and left seven flags.
-- **What the critic changed:** I accepted 7 of its 8 points and part of the other. 07 keeps its text and carries the corrections at the end: a number once called month-to-month stability was renamed, and the passage that made the 12-month result look dependent on the S3 reading was straightened out.
+- **What the critic changed:** I accepted 7 of its 8 points and part of the other. Both the insights and the recommendations documents keep their original text and add an amendment at the end. A number once called month-to-month stability was renamed, and the passage that made the 12-month result look dependent on the S3 reading was straightened out.
 - **What the impact-modeler changed:** it showed that R1's 50-driver pilot could not test the rule under the base assumptions, so it became a feasibility study. R2's "+2 pp" could mean users only or everyone, so it modelled both, and I said users only.
-- **What I did not do:** open the data dictionary PDF, or check the structure of more than four files. I recomputed one number myself, the yellow-taxi pickup concentration. None of the recommended pilots has been run.
+- **What I did not do:** open the data dictionary PDF, or check the structure of more than four files. I recomputed three numbers myself: the yellow-taxi valid trip count, n50 and n80. None of the recommended pilots has been run.
 
 ## 10 Sources and licenses
 
