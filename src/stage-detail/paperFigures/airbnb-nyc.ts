@@ -83,75 +83,85 @@ if (import.meta.env.DEV) {
 export const airbnbSections: Record<Lang, PaperSection[]> = {
   en: [
     { id: 'intro', src: '01', title: 'What this analysis answers', blocks: [
-      'Four questions were answered with Inside Airbnb’s New York data, collected in June 2026. Revenue is the estimate included in the data for the last 365 days.',
+      '>- Four questions were answered with Inside Airbnb’s New York data, collected in June 2026.',
+      'Revenue is ^^the estimate^^ included in the data for the last 365 days.',
       'The questions serve three decisions: where to spend budget first, how much revenue could be shaken by regulation, and whom the compliance team should contact first.',
-      'Revenue was concentrated in a few for two of the four questions (Q1 and Q4).',
+      'Revenue was concentrated in a few for ^^two of the four questions^^ (Q1 and Q4).',
     ] },
     { id: 'q1', src: '07', title: 'Q1 Where is the revenue concentrated?', blocks: [
-      'A segment is a borough combined with a room type (entire home, private room and so on). The data has 18 such combinations.',
-      'In all of the top 4 segments, Superhost listings earned more on average than regular listings (2.8 to 6.0 times, p < 0.001 in all four).',
-      'A Superhost is a host marked as a Superhost in the data.',
-      '**Limit:** of the 30,259 listings, 8,744 (28.9%) have no estimated revenue and were left out of this question.',
+      '>- A segment is a borough combined with a room type (entire home, private room and so on).',
+      'The data has ^^18^^ such combinations.',
+      'In all of the top 4 segments, Superhost listings earned more on average than regular listings (^^2.8 to 6.0 times^^, p < 0.001 in all four).',
+      'A ^^Superhost^^ is a host marked as a Superhost in the data.',
+      '!! of the 30,259 listings, 8,744 (28.9%) have no estimated revenue and were left out of this question.',
     ] },
     { id: 'q2', src: '07', title: 'Q2 Is the growth real, and who leads it now?', blocks: [
-      'This question checks whether the earlier picture still holds, or whether the growth story has already changed.',
-      'Growth was measured with review counts, used as a proxy for demand.',
-      'The 17.1% is the average yearly growth rate from a straight line fitted to the reviews per year. 2020 was left out of the calculation.',
-      'Its p-value of 0.041 is below the 0.05 significance level, so it counts as statistically significant. But the period has only 5 years, so it is thin evidence.',
-      '**Limit:** review counts are a proxy for demand, not for stays or revenue.',
+      '>- This question checks whether the earlier picture still holds, or whether the growth story has already changed.',
+      'Growth was measured with review counts, used as a ^^proxy for demand^^.',
+      'The 17.1% is the average yearly growth rate from a straight line fitted to the reviews per year. ^^2020^^ was left out of the calculation.',
+      'Its ^^p-value of 0.041^^ is below the 0.05 significance level, so it counts as statistically significant. But the period has only 5 years, so it is thin evidence.',
+      '!! review counts are a proxy for demand, not for stays or revenue.',
     ] },
     { id: 'q3', src: '07', title: 'Q3 How much revenue sits with unlicensed hosts?', blocks: [
-      'New York City’s rule (Local Law 18) treats only stays under 30 nights as needing registration. Listings offered for 30 nights or more are exempt.',
+      '>- New York City’s rule (Local Law 18) treats only stays ^^under 30 nights^^ as needing registration.',
+      'Listings offered for 30 nights or more are exempt.',
       'An empty license number field was counted as unlicensed, and “Exempt” as exempt.',
-      'Unlicensed revenue is the sum of the estimated revenue of unlicensed listings. Listings with empty revenue were counted as 0.',
-      'Of the unlicensed listings, 85.8% (315 of 367) are in Manhattan. That is by number of listings, not by revenue. In money it is $5.7M of the $7.0M.',
-      '**Limit:** unlicensed means the license number field is empty. It does not prove that the listing is actually unregistered.',
+      '^^Unlicensed revenue^^ is the sum of the estimated revenue of unlicensed listings. Listings with empty revenue were counted as 0.',
+      'Of the unlicensed listings, 85.8% (315 of 367) are in Manhattan. That is ^^by number of listings^^, not by revenue. In money it is $5.7M of the $7.0M.',
+      '!! unlicensed means the license number field is empty. It does not prove that the listing is actually unregistered.',
     ] },
     { id: 'q4', src: '07', title: 'Q4 Which hosts should be contacted first?', blocks: [
-      '104 hosts have unlicensed listings. 27 of them have revenue of 0 (empty revenue counted as 0), so 77 hosts have revenue.',
-      'Ranked by unlicensed revenue, the top 15 hosts hold half (51.3%) and the top 35 hold 80.2%.',
+      '>- ^^104^^ hosts have unlicensed listings.',
+      '27 of them have revenue of 0 (empty revenue counted as 0), so ^^77^^ hosts have revenue.',
+      'Ranked by unlicensed revenue, the top 15 hosts hold ^^half (51.3%)^^ and the top 35 hold 80.2%.',
       'So the recommendation was to start a registration support program with roughly the top 35 hosts: a contact list small enough to act on right away covers 80% of the unlicensed revenue.',
-      '**Limit:** the recommendation of roughly the top 35 hosts means the contact list is a size that can be acted on. It is not evidence that contacting them leads to registration.',
+      '!! the recommendation of roughly the top 35 hosts means the contact list is a size that can be acted on. It is not evidence that contacting them leads to registration.',
     ] },
     { id: 'limits', src: '08', title: 'What this does not tell you', blocks: [
-      'Revenue is an estimate, not actual payouts. It is a snapshot from one point in June 2026. Press a box below for each limit.',
+      '>> Revenue is an estimate, ^^not actual payouts^^.',
+      'It is a ^^snapshot^^ from one point in June 2026. Press a box below for each limit.',
     ] },
     { id: 'sources', src: '10' },
   ],
   ko: [
     { id: 'intro', src: '01', title: '이 분석이 답하려는 것', blocks: [
-      'Inside Airbnb의 뉴욕 데이터(2026년 6월 수집)로 네 질문에 답했습니다. 매출은 데이터에 들어 있는 지난 365일 추정치입니다.',
+      '>- Inside Airbnb의 뉴욕 데이터(2026년 6월 수집)로 네 질문에 답했습니다.',
+      '매출은 데이터에 들어 있는 ^^지난 365일 추정치^^입니다.',
       '질문은 예산을 어디에 먼저 쓸지, 규제로 흔들릴 수 있는 매출이 얼마인지, 준법 팀이 누구부터 연락할지를 정하는 데 쓰입니다.',
-      '매출이 소수에 몰린 것은 네 질문 중 둘(Q1, Q4)에서였습니다.',
+      '매출이 소수에 몰린 것은 네 질문 중 ^^둘(Q1, Q4)^^에서였습니다.',
     ] },
     { id: 'q1', src: '07', title: 'Q1 매출은 어디에 몰려 있나?', blocks: [
-      '구분은 자치구와 숙소 유형(집 전체, 개인실 등)의 조합입니다. 데이터에 있는 조합은 18개입니다.',
-      '상위 4개 구분 모두에서 슈퍼호스트 매물의 평균 매출이 일반 매물보다 높았습니다(2.8배~6.0배, 네 구분 모두 p < 0.001).',
-      '슈퍼호스트는 데이터에 슈퍼호스트로 표시된 호스트입니다.',
-      '**한계:** 매물 30,259개 중 8,744개(28.9%)는 추정 매출이 없어 이 질문에서 뺐습니다.',
+      '>- 구분은 자치구와 숙소 유형(집 전체, 개인실 등)의 조합입니다.',
+      '데이터에 있는 조합은 ^^18개^^입니다.',
+      '상위 4개 구분 모두에서 슈퍼호스트 매물의 평균 매출이 일반 매물보다 높았습니다(^^2.8배~6.0배^^, 네 구분 모두 p < 0.001).',
+      '^^슈퍼호스트^^는 데이터에 슈퍼호스트로 표시된 호스트입니다.',
+      '!! 매물 30,259개 중 8,744개(28.9%)는 추정 매출이 없어 이 질문에서 뺐습니다.',
     ] },
     { id: 'q2', src: '07', title: 'Q2 성장은 진짜이고, 지금은 누가 이끄나?', blocks: [
-      '이 질문은 앞의 그림이 지금도 맞는지, 성장 이야기가 이미 바뀌었는지를 보려는 것입니다.',
-      '성장은 리뷰 수로 봤습니다. 리뷰 수를 수요의 대리 지표로 쓴 것입니다.',
-      '17.1%는 연도별 리뷰 수에 직선을 맞춰 구한 연평균 성장률입니다. 2020년은 계산에서 뺐습니다.',
-      'p값 0.041은 유의수준 0.05보다 작아 통계적으로 유의합니다. 다만 5개 연도뿐이라 얇은 근거입니다.',
-      '**한계:** 리뷰 수는 수요의 대리 지표이고 숙박 수나 매출이 아닙니다.',
+      '>- 이 질문은 앞의 그림이 지금도 맞는지, 성장 이야기가 이미 바뀌었는지를 보려는 것입니다.',
+      '성장은 리뷰 수로 봤습니다. 리뷰 수를 ^^수요의 대리 지표^^로 쓴 것입니다.',
+      '17.1%는 연도별 리뷰 수에 직선을 맞춰 구한 연평균 성장률입니다. ^^2020년^^은 계산에서 뺐습니다.',
+      '^^p값 0.041^^은 유의수준 0.05보다 작아 통계적으로 유의합니다. 다만 5개 연도뿐이라 얇은 근거입니다.',
+      '!! 리뷰 수는 수요의 대리 지표이고 숙박 수나 매출이 아닙니다.',
     ] },
     { id: 'q3', src: '07', title: 'Q3 미등록 호스트에게 매출이 얼마나 있나?', blocks: [
-      '뉴욕시 규정(Local Law 18)은 30박 미만 숙박만 등록 대상으로 봅니다. 30박 이상으로 올린 매물은 등록이 면제됩니다.',
+      '>- 뉴욕시 규정(Local Law 18)은 ^^30박 미만^^ 숙박만 등록 대상으로 봅니다.',
+      '30박 이상으로 올린 매물은 등록이 면제됩니다.',
       '등록 번호 칸이 비어 있으면 미등록, ‘Exempt’면 면제로 셌습니다.',
-      '미등록 매출은 미등록 매물의 추정 매출을 더한 값이고, 매출이 비어 있는 매물은 0으로 셌습니다.',
-      '미등록 매물의 85.8%(367개 중 315개)가 Manhattan에 있습니다. 매출이 아니라 매물 수 기준입니다. 금액으로는 $7.0M 중 $5.7M입니다.',
-      '**한계:** 미등록은 등록 번호 칸이 비어 있다는 뜻이고, 실제로 등록하지 않았다는 증명은 아닙니다.',
+      '^^미등록 매출^^은 미등록 매물의 추정 매출을 더한 값이고, 매출이 비어 있는 매물은 0으로 셌습니다.',
+      '미등록 매물의 85.8%(367개 중 315개)가 Manhattan에 있습니다. 매출이 아니라 ^^매물 수 기준^^입니다. 금액으로는 $7.0M 중 $5.7M입니다.',
+      '!! 미등록은 등록 번호 칸이 비어 있다는 뜻이고, 실제로 등록하지 않았다는 증명은 아닙니다.',
     ] },
     { id: 'q4', src: '07', title: 'Q4 어떤 호스트부터 연락해야 하나?', blocks: [
-      '미등록 매물을 가진 호스트는 104명입니다. 이 중 27명은 매출이 0(빈 매출을 0으로 셈)이라, 매출이 있는 호스트는 77명입니다.',
-      '미등록 매출이 많은 순서로 줄 세우면, 상위 15명이 절반(51.3%), 상위 35명이 80.2%를 차지합니다.',
+      '>- 미등록 매물을 가진 호스트는 ^^104명^^입니다.',
+      '이 중 27명은 매출이 0(빈 매출을 0으로 셈)이라, 매출이 있는 호스트는 ^^77명^^입니다.',
+      '미등록 매출이 많은 순서로 줄 세우면, 상위 15명이 ^^절반(51.3%)^^, 상위 35명이 80.2%를 차지합니다.',
       '그래서 상위 약 35명부터 등록 지원 프로그램을 시작하자고 권했습니다. 바로 실행할 수 있는 크기의 연락 목록으로 미등록 매출의 80%를 다룰 수 있기 때문입니다.',
-      '**한계:** 상위 약 35명이라는 권고는 연락 목록이 실행할 수 있는 크기라는 뜻입니다. 연락하면 등록이 이뤄진다는 근거는 아닙니다.',
+      '!! 상위 약 35명이라는 권고는 연락 목록이 실행할 수 있는 크기라는 뜻입니다. 연락하면 등록이 이뤄진다는 근거는 아닙니다.',
     ] },
     { id: 'limits', src: '08', title: '말해주지 못하는 것', blocks: [
-      '매출은 추정치이고 실제 정산액이 아닙니다. 2026년 6월 한 시점의 스냅샷입니다. 아래 칸을 누르면 한계가 하나씩 나옵니다.',
+      '>> 매출은 추정치이고 ^^실제 정산액이 아닙니다^^.',
+      '2026년 6월 한 시점의 ^^스냅샷^^입니다. 아래 칸을 누르면 한계가 하나씩 나옵니다.',
     ] },
     { id: 'sources', src: '10' },
   ],
@@ -237,7 +247,9 @@ const narrow = (w: number, em: number) => w < 26 * em;
 const chipBox = (k: Kit, x: number, y: number, w: number, h: number, on: boolean) => k.rect(x, y, w, h, { ink: on ? 'ink' : 'line', w: on ? 1.5 : 1 }, on ? { ink: 'ink', c: MARK, a: 0.25 } : { ink: 'ink', a: 0.03 });
 
 /** 1쪽 맨 위: 이 분석의 큰 질문(글만, 왼쪽에 강조색 막대). 줄 수 어림(한글 ≈ 0.95em, 라틴 ≈ 0.52em, 여유 12%)으로 높이를 잡는다 */
-const ASK_H = (w: number, em: number, lang: Lang) => (Math.ceil((T.ask[lang].length * (lang === 'ko' ? 0.95 : 0.52) * 1.3 * em * 1.12) / (w - 0.95 * em)) * 1.3 * 1.32 + 0.5) * em;
+/** 큰 질문의 글자(질문 단계): 1.7em, en은 제목 서체(이탤릭), ko는 본문 서체 600 */
+const ASK = 1.6;
+const ASK_H = (w: number, em: number, lang: Lang) => (Math.ceil((T.ask[lang].length * (lang === 'ko' ? 0.95 : 0.42) * ASK * em * 1.12) / (w - 0.95 * em)) * ASK * 1.25 + 0.5) * em;
 const ask: PaperFigure = {
   id: 'ask',
   chapter: 'intro',
@@ -245,14 +257,14 @@ const ask: PaperFigure = {
   height: ASK_H,
   draw({ k, x, y, w, em, lang }) {
     k.rect(x, y + 0.2 * em, 0.32 * em, ASK_H(w, em, lang) - 0.5 * em, undefined, { ink: 'ink', c: MARK });
-    k.text(x + 0.95 * em, y + 1.4 * em, T.ask[lang], { size: 1.3 * em, lh: 1.3 * em * 1.32, font: 'body', w: 700, maxW: w - 0.95 * em, soft: true });
+    k.text(x + 0.95 * em, y + 1.65 * em, T.ask[lang], { size: ASK * em, lh: ASK * em * 1.25, font: lang === 'en' ? 'display' : 'body', w: lang === 'en' ? 400 : 600, maxW: w - 0.95 * em, soft: true });
     return [];
   },
   alt: (_s, lang) => T.ask[lang],
 };
 
 /** 1쪽 끝: 질문 줄 넷. 누르면 그 질문의 답이 아래 한 칸에 펼쳐진다(처음엔 아무것도 고르지 않음). 큰 숫자는 각 질문 쪽에만 둔다. 높이는 상태와 무관 */
-const CARD = (w: number, em: number) => { const n = narrow(w, em); return { h: (n ? 3.4 : 1.9) * em, ans: (n ? 4.4 : 2.4) * em, gap: 0.3 * em }; };
+const CARD = (w: number, em: number) => { const n = narrow(w, em); return { h: (n ? 3.4 : 1.6) * em, ans: (n ? 4.4 : 2.1) * em, gap: (n ? 0.3 : 0.15) * em }; };
 const cards: PaperFigure = {
   id: 'cards',
   chapter: 'intro',
@@ -266,14 +278,14 @@ const cards: PaperFigure = {
       const cy = y + i * (c.h + c.gap);
       const on = i === sel;
       chipBox(k, x, cy, w, c.h, on);
-      k.text(x + 0.6 * em, cy + 1.2 * em, `Q${i + 1}`, { size: 0.72 * em, font: 'mono', w: 700 });
-      k.text(x + 2.4 * em, cy + 1.2 * em, T.cards[q][lang][0], { size: 0.8 * em, lh: 0.8 * em * 1.25, font: 'body', w: 700, maxW: w - 3.0 * em, soft: true });
+      k.text(x + 0.6 * em, cy + 1.08 * em, `Q${i + 1}`, { size: 0.72 * em, font: 'mono', w: 700 });
+      k.text(x + 2.4 * em, cy + 1.08 * em, T.cards[q][lang][0], { size: 0.8 * em, lh: 0.8 * em * 1.25, font: 'body', w: 700, maxW: w - 3.0 * em, soft: true });
       return { kind: 'press', key: 'q', value: q, on, label: `Q${i + 1} ${T.cards[q][lang][0]}`, x, y: cy, w, h: c.h };
     });
     const ay = y + QS.length * (c.h + c.gap);
     k.rect(x, ay, 0.32 * em, c.ans, undefined, sel < 0 ? { ink: 'ink', a: 0.2 } : { ink: 'ink', c: MARK });
     if (sel < 0) cap(k, x + 0.9 * em, ay + 1.4 * em, T.cardsEmpty[lang], em, { maxW: w - 0.9 * em });
-    else k.text(x + 0.9 * em, ay + 1.0 * em, [[`Q${sel + 1} ${T.answer[lang]}  `, 700], [T.cards[QS[sel]][lang][1], 400]], { size: 0.76 * em, lh: 0.76 * em * 1.3, font: 'body', maxW: w - 0.9 * em, soft: true });
+    else k.text(x + 0.9 * em, ay + 0.9 * em, [[`Q${sel + 1} ${T.answer[lang]}  `, 700], [T.cards[QS[sel]][lang][1], 400]], { size: 0.76 * em, lh: 0.76 * em * 1.3, font: 'body', maxW: w - 0.9 * em, soft: true });
     return regions;
   },
   alt: (state, lang) => { const i = QS.findIndex((q) => state.q === q); return i < 0 ? QS.map((q, j) => `Q${j + 1} ${T.cards[q][lang][0]}`).join(' ') : `Q${i + 1} ${T.cards[QS[i]][lang][0]} ${T.answer[lang]}: ${T.cards[QS[i]][lang][1]}`; },
@@ -283,9 +295,9 @@ const cards: PaperFigure = {
 const HERO = 5.5;
 const HERO_UP = 5.0;
 /** 2쪽 맨 위(큰 답): 큰 "84.2%"와 분모 + 상위 4개 구분의 매출 비중 막대(하나 선택) + 고른 구분의 슈퍼호스트·일반 매물 평균 매출과 배수 */
-const segRow = (w: number, em: number) => (narrow(w, em) ? 3.4 : 2.6) * em; // 좁은 종이는 누르는 줄을 44px로
+const segRow = (w: number, em: number) => (narrow(w, em) ? 3.4 : 2.4) * em; // 좁은 종이는 누르는 줄을 44px로
 const segTop = (w: number, em: number) => (narrow(w, em) ? 6.0 : HERO_UP + 3.5) * em;
-const segPanel = (w: number, em: number) => (narrow(w, em) ? 4.2 : 5.2) * em;
+const segPanel = (w: number, em: number) => (narrow(w, em) ? 4.2 : 4.9) * em;
 const asSeg = (v: unknown) => Math.max(0, Math.min(TOP.length - 1, Math.round(Number(v ?? 0)) || 0));
 const segments: PaperFigure = {
   id: 'segments',
@@ -347,9 +359,9 @@ type B = 'Manhattan' | 'Brooklyn';
 const BS: B[] = ['Manhattan', 'Brooklyn'];
 const asB = (v: unknown): B => (v === 'Brooklyn' ? 'Brooklyn' : 'Manhattan');
 const revChip = (w: number, em: number) => (narrow(w, em) ? 3.4 : 2.8) * em;
-const revNum = (w: number, em: number) => (narrow(w, em) ? 3.2 : 3.5) * em;
-const revChart = (w: number, em: number) => (narrow(w, em) ? 0.45 : 0.31) * w;
-const REV_ANS = 2.5;
+const revNum = (w: number, em: number) => (narrow(w, em) ? 3.2 : 3.2) * em;
+const revChart = (w: number, em: number) => (narrow(w, em) ? 0.45 : 0.24) * w;
+const REV_ANS = 2.3;
 const growthAlt = (b: B, lang: Lang) => { const g = G('Post', b); return `${b}: ${p1(g.pct)}% ${T.after[lang]}, p = ${g.p.toFixed(3)}, ${(g.sig ? T.sig : T.notSig)[lang]}. ${T.before[lang]} ${p1(G('Pre', b).pct)}% ${T.aYear[lang]}. 2023 → 2024 → 2025: ${[2023, 2024, 2025].map((v) => num(b === 'Manhattan' ? yr(v).mh : yr(v).bk)).join(' → ')}.`; };
 const reviews: PaperFigure = {
   id: 'reviews',
@@ -418,7 +430,7 @@ const reviews: PaperFigure = {
 type Step = 'all' | 'eligible' | 'status' | 'revenue';
 const STEPS: Step[] = ['all', 'eligible', 'status', 'revenue'];
 const asStep = (v: unknown): Step => (STEPS.includes(v as Step) ? (v as Step) : 'eligible');
-const FUN = (w: number, em: number) => { const n = narrow(w, em); return { top: (n ? 6.6 : 5.0) * em, row: (n ? 3.5 : 2.5) * em, line: (n ? 5.4 : 3.1) * em, foot: (n ? 6.4 : 4.2) * em }; };
+const FUN = (w: number, em: number) => { const n = narrow(w, em); return { top: (n ? 6.6 : 4.3) * em, row: (n ? 3.5 : 2.1) * em, line: (n ? 5.4 : 2.7) * em, foot: (n ? 6.4 : 3.6) * em }; };
 const funnel: PaperFigure = {
   id: 'funnel',
   chapter: 'q3',
@@ -434,7 +446,7 @@ const funnel: PaperFigure = {
     const bw = k.text(x - 0.01 * w, y + size * 0.9, usdM(UNL_REV.all), { size, font: 'mono', w: 700 }).w;
     k.rect(x, y + size * 0.9 + 0.35 * em, bw - 0.02 * w, 0.28 * em, undefined, { ink: 'ink', c: MARK });
     k.text(n ? x : x + bw + 0.8 * em, n ? y + size * 0.9 + 1.7 * em : y + size * 0.9, T.funLine[lang], { size: 0.85 * em, lh: 0.85 * em * 1.3, font: 'body', w: 700, maxW: n ? w : w - bw - 0.8 * em, soft: true });
-    if (!n) tag(k, x + w - 5.2 * em, y + f.top - 0.6 * em, T.choose[lang], em);
+    if (!n) tag(k, x + w - 5.2 * em, y + 0.9 * em, T.choose[lang], em);
     // 단계 줄: 이름과 수는 위, 막대는 아래(전체 폭 = 전체 매물 30,259개. 마지막 줄만 전체 폭 = 추정 매출 $389M)
     const y0 = y + f.top;
     const counts = { exempt: LICENSE('Exempt'), licensed: LICENSE('Licensed'), unl: UNL_TOTAL };
@@ -442,13 +454,13 @@ const funnel: PaperFigure = {
       const ry = y0 + i * f.row;
       const on = s === sel;
       chipBox(k, x, ry, w, f.row - 0.3 * em, on);
-      cap(k, x + 0.5 * em, ry + 0.95 * em, T.fun[s][lang][0], em, { ink: 'ink', w: on ? 700 : 400 });
+      cap(k, x + 0.5 * em, ry + (n ? 0.95 : 0.85) * em, T.fun[s][lang][0], em, { ink: 'ink', w: on ? 700 : 400 });
       const val = s === 'all' ? num(BODY.listings) : s === 'eligible' ? `${num(BODY.eligible)} (${BODY.scopePct}%)` : s === 'status' ? T.license[lang] : usdM(UNL_REV.all);
-      if (n) cap(k, x + 0.5 * em, ry + 1.8 * em, val, em, { ink: 'ink', w: 700 }); else cap(k, x + w - 0.5 * em, ry + 0.95 * em, val, em, { ink: 'ink', w: 700, anchor: 'end' });
+      if (n) cap(k, x + 0.5 * em, ry + 1.8 * em, val, em, { ink: 'ink', w: 700 }); else cap(k, x + w - 0.5 * em, ry + 0.85 * em, val, em, { ink: 'ink', w: 700, anchor: 'end' });
       const bx = x + 0.5 * em;
       const full = w - em;
-      const by0 = ry + (n ? 2.25 : 1.35) * em;
-      const bh = 0.6 * em;
+      const by0 = ry + (n ? 2.25 : 1.2) * em;
+      const bh = (n ? 0.6 : 0.45) * em;
       k.rect(bx, by0, full, bh, undefined, { ink: 'ink', a: 0.08 });
       if (s === 'all') k.rect(bx, by0, full, bh, undefined, { ink: 'ink', a: 0.3 });
       else if (s === 'eligible') k.rect(bx, by0, (BODY.eligible / BODY.listings) * full, bh, undefined, { ink: 'ink', a: 0.6 });
@@ -543,7 +555,7 @@ const proofLine = (w: number, em: number) => (narrow(w, em) ? 4.6 : 5.4) * em;
 const notProof: PaperFigure = {
   id: 'notProof',
   chapter: 'limits',
-  at: 0,
+  at: 1,
   withPrev: true,
   init: { lim: 'unlicensed' },
   height: (w, em) => 1.84 * proofSize(w, em) + 1.4 * em + 2 * proofRow(w, em) + 0.4 * em + proofLine(w, em),

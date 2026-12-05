@@ -27,7 +27,7 @@ export const tools: BpTab = {
       const t = k.text(320, ly - 14, s, { size: 18, ink: 'ink2', maxW: 628, lh: 23 });
       ly += Math.max(52, t.lines * 23 + 8);
     }
-    item(k, 52, 314, '', L('Checking code and git and writing documents also happened inside Cursor. Cursor built the SQLite file from the downloaded CSVs. A school assignment required SQL.', '코드와 git 확인, 문서 쓰기도 Cursor 안에서 했습니다. SQLite 파일은 내려받은 CSV로 Cursor가 만들었습니다. 학교 과제에서 SQL을 꼭 써야 했습니다.'), 880);
+    item(k, 52, 314, '', L('Checking code and git and writing documents also happened inside Cursor. Cursor built the SQLite file from the downloaded CSVs. A school assignment ^^required SQL^^.', '코드와 git 확인, 문서 쓰기도 Cursor 안에서 했습니다. SQLite 파일은 내려받은 CSV로 Cursor가 만들었습니다. 학교 과제에서 ^^SQL을 꼭 써야^^ 했습니다.'), 880);
     // ---- 레포 정리: 11월 → 12월. 아래 글의 자리는 목록이 끝난 곳에서 정한다(줄이 늘어도 겹치지 않게) ----
     const ty = 412;
     k.line([[52, ty], [948, ty]], { ink: 'ink', w: 3 }, true);
