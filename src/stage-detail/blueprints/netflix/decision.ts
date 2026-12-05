@@ -15,7 +15,7 @@ export const decision: BpTab = {
     // ---- 분기도 ----
     y += 12;
     k.label(52, y, L('WHAT EACH ANSWER CHANGES', '답에 따라 달라지는 것'));
-    y = k.text(52, y + 22, L('written in the questions document before any analysis', '분석 전에 질문 문서에 적었습니다'), { size: 16.2, ink: 'ink2', maxW: 540 }).y;
+    y = k.text(52, y + 22, L('written in the questions document ^^before any analysis^^', '^^분석 전^^에 질문 문서에 적었습니다'), { size: 16.2, ink: 'ink2', maxW: 540 }).y;
     const bx = 100;
     const bw = 490;
     const box = (top: number, head: string, body: string, thick: boolean, name: string) => {
@@ -45,7 +45,7 @@ export const decision: BpTab = {
     const rx = 628;
     const rw = 320;
     k.label(rx, 118, L('WHAT IT MEANS', '의미'));
-    let ry = k.text(rx, 150, L("The baseline is the latest half-year's mix, and it is provisional.", '기준선은 가장 최근 반기의 구성이고, 잠정입니다.'), { size: 20, w: 700, maxW: rw, lh: 25 }).y;
+    let ry = k.text(rx, 150, L("The baseline is the latest half-year's mix, and it is ^^provisional^^.", '기준선은 가장 최근 반기의 구성이고, ^^잠정^^입니다.'), { size: 20, w: 700, maxW: rw, lh: 25 }).y;
     const prov = L('PROVISIONAL', '잠정');
     const pw = k.text(0, -1000, prov, { size: 16.2, font: L('mono', 'body'), w: 700 }).w;
     k.ops.pop();
@@ -63,7 +63,7 @@ export const decision: BpTab = {
     k.text(rx, py - 16, L('12 November 2026', '2026년 11월 12일'), { size: 16.2, font: L('mono', 'body'), w: 600 });
     k.text(rx + rw, py + 28, L('Q1 2027 (expected)', '2027년 1분기(예상)'), { size: 16.2, font: L('mono', 'body'), w: 600, anchor: 'end' });
     k.text(rx + rw, py + 48, L("Netflix's first annual report", 'Netflix의 첫 연간 보고서'), { size: 16.2, ink: 'ink2', anchor: 'end' });
-    py = k.text(rx, py + 84, L("Each tested genre's second-half 2026 share will be within 2 pp of its first-half 2026 share.", '검정한 각 장르의 2026년 하반기 점유율은 상반기와 2pp 안에서 같을 것입니다.'), { size: 17, w: 600, maxW: rw, lh: 22 }).y;
+    py = k.text(rx, py + 84, L("Each tested genre's second-half 2026 share will be within ^^2 pp^^ of its first-half 2026 share.", '검정한 각 장르의 2026년 하반기 점유율은 상반기와 ^^2pp^^ 안에서 같을 것입니다.'), { size: 17, w: 600, maxW: rw, lh: 22 }).y;
     k.text(rx, py + 4, L('It can fail simply because the 2026 slate differs.', '2026년 라인업이 달라서 틀릴 수도 있습니다.'), { size: 16.2, ink: 'ink2', maxW: rw, lh: 20 });
 
     // ---- 아래: 작은 카드 둘 ----

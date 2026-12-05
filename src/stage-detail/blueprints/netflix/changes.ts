@@ -21,11 +21,11 @@ export const changes: BpTab = {
     // ---- 받아들인 정도 ----
     k.line([[52, y - 22], [948, y - 22]], { ink: 'line', w: 1 });
     k.text(52, y + 6, L('None was rejected outright.', '통째로 거부한 지적은 없습니다.'), { size: 22, w: 700 });
-    k.text(52, y + 32, L('Most points were accepted, some as limits.', '지적 대부분은 받아들이거나 한계로 적었습니다.'), { size: 16.2, ink: 'ink2' });
+    k.text(52, y + 32, L('^^Most points^^ were accepted, some as limits.', '^^지적 대부분^^은 받아들이거나 한계로 적었습니다.'), { size: 16.2, ink: 'ink2' });
     // 일부만 받아들인 하나: 반만 칠한 칸
     k.rect(500, y - 10, 30, 30, { ink: 'ink', w: 1.8 });
     k.rect(500, y - 10, 15, 30, undefined, { ink: 'ink', a: 0.6 });
-    k.text(544, y + 2, L('Only partly accepted: the point about the small “new titles” group, because the first check fails on its own.', '일부만 받아들임: 작은 “신작” 그룹 지적. 첫 번째 검정만으로 이미 실패하기 때문입니다.'), { size: 16.2, ink: 'ink2', maxW: 400, lh: 20 });
+    k.text(544, y + 2, L('^^Only partly accepted^^: the point about the small “new titles” group, because the first check fails on its own.', '^^일부만 받아들임^^: 작은 “신작” 그룹 지적. 첫 번째 검정만으로 이미 실패하기 때문입니다.'), { size: 16.2, ink: 'ink2', maxW: 400, lh: 20 });
     // ---- 하지 않은 것 ----
     const ny = y + 92;
     k.label(52, ny, L('WHAT I DID NOT DO', '하지 않은 것'));

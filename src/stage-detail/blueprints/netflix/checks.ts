@@ -13,7 +13,7 @@ export const checks: BpTab = {
     for (let i = 0; i < 30; i++) k.rect(52 + (i % 10) * 26, 138 + Math.floor(i / 10) * 26, 21, 21, undefined, { ink: 'ink', a: 0.6 });
     k.text(340, 178, L('30 rows match', '30행 일치'), { size: 84, w: 700, count: true });
     k.text(340, 210, L('validator recomputation · 0 mismatches', 'validator 재계산 · 불일치 0'), { size: 22, w: 600 });
-    let y = k.text(340, 240, L('An AI validator recomputed the numbers with its own code.', 'AI validator가 자기 코드로 숫자를 다시 계산했습니다.'), { size: 16.2, ink: 'ink2', maxW: 600, lh: 21 }).y;
+    let y = k.text(340, 240, L('An AI validator recomputed the numbers with ^^its own code^^.', 'AI validator가 ^^자기 코드^^로 숫자를 다시 계산했습니다.'), { size: 16.2, ink: 'ink2', maxW: 600, lh: 21 }).y;
     y = item(k, 340, y + 4, '', L('It reused the analyst’s cleaning, title-key and matching code, so only the steps after the hours table are independent.', 'analyst의 정제·key·매칭 코드를 재사용해서, 시청시간 표 이후 단계만 독립적입니다.'), 600) + 4;
     item(k, 340, y, L('Not recomputed:', '다시 계산하지 않음:'), L('the bootstrap interval of check 3, or the 725 ambiguous keys and their tie-breaks.', '검정 3 margin의 bootstrap 구간, 모호한 key 725개와 동점 처리.'), 600, { open: true });
     // ---- 아래 세 칸 ----
@@ -39,11 +39,11 @@ export const checks: BpTab = {
     k.rect(52 + a, by0, bw - a, 14, { ink: 'ink', w: 1.4 });
     y = item(k, 52, by0 + 40, L('668 of 725 ambiguous keys:', '모호한 key 725개 중 668개:'), L('the most votes won.', '투표 수가 가장 많은 작품.'), 420) + 2;
     y = item(k, 52, y, L('The other 57:', '나머지 57개:'), L('a candidate matching several parts of the title was preferred.', '제목의 여러 부분에 동시에 맞는 후보를 우선했습니다.'), 420, { open: true }) + 2;
-    k.text(52, y + 2, L('These 725 were not checked by hand.', '이 725개는 손으로 확인하지 않았습니다.'), { size: 16.2, w: 700 });
+    k.text(52, y + 2, L('These ^^725^^ were not checked by hand.', '이 ^^725개^^는 손으로 확인하지 않았습니다.'), { size: 16.2, w: 700 });
     // 파일럿
     const px = 500;
     k.label(px, my, L('PILOT', '파일럿'), { ink: 'ink' });
-    y = k.text(px, my + 28, L('Pilot of 30 matches: all 30 correct on an AI check (the bar was 27).', '파일럿 30건: AI 확인으로 30건 모두 맞음(기준 27건).'), { size: 16.2, ink: 'ink2', maxW: 196, lh: 20 }).y;
+    y = k.text(px, my + 28, L('Pilot of 30 matches: ^^all 30^^ correct on an AI check (the bar was 27).', '파일럿 30건: AI 확인으로 ^^30건 모두^^ 맞음(기준 27건).'), { size: 16.2, ink: 'ink2', maxW: 196, lh: 20 }).y;
     item(k, px, y + 6, '', L('That is weaker evidence than a hand check, so it is also listed as a limit.', '직접 확인보다 약한 근거라서 한계에도 적어 두었습니다.'), 196, { open: true });
     // 통계 + 재매칭
     const sx = 724;

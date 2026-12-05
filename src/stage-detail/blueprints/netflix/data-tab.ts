@@ -13,7 +13,7 @@ export const data: BpTab = {
     k.label(52, 118, L('THE FINAL SCOPE', '최종 범위'));
     k.text(48, 222, '4,398', { size: 104, font: 'mono', w: 700, count: true });
     k.text(52, 264, L('keys', 'key'), { size: 22, font: L('mono', 'body'), w: 600 });
-    k.text(52, 292, L('A movie and a show with the same title count separately.', '제목이 같은 영화와 시리즈는 따로 셉니다.'), { size: 16.2, ink: 'ink2', maxW: 340, lh: 20 });
+    k.text(52, 292, L('A movie and a show with the same title count ^^separately^^.', '제목이 같은 영화와 시리즈는 ^^따로^^ 셉니다.'), { size: 16.2, ink: 'ink2', maxW: 340, lh: 20 });
     // 커버리지 띠: 0~100% 막대 위 80.4~85.6% 구간
     const cy = 356;
     k.label(52, cy, L('COVERAGE', '커버리지'));
@@ -27,7 +27,7 @@ export const data: BpTab = {
     k.line([[x0 + (w * hi) / 100, cy + 10], [x0 + (w * hi) / 100, cy + 42]], { ink: 'ink', w: 1 });
     k.text(x0 + (w * lo) / 100 - 6, cy + 60, `${lo}%`, { size: 16.2, font: 'mono', w: 600, anchor: 'end' });
     k.text(x0 + (w * hi) / 100 + 6, cy + 60, `${hi}%`, { size: 16.2, font: 'mono', w: 600 });
-    k.text(52, cy + 88, L('Labelled hours are 80.4% to 85.6% of all listed viewing hours in every half-year.', '라벨이 붙은 시간은 반기마다 목록 전체 시청시간의 80.4~85.6%입니다.'), { size: 16.2, ink: 'ink2', maxW: 340, lh: 20 });
+    k.text(52, cy + 88, L('Labelled hours are ^^80.4% to 85.6%^^ of all listed viewing hours in every half-year.', '라벨이 붙은 시간은 반기마다 목록 전체 시청시간의 ^^80.4~85.6%^^입니다.'), { size: 16.2, ink: 'ink2', maxW: 340, lh: 20 });
 
     // ---- 오른쪽 위: 두 출처, 두 일 ----
     const rx = 440;

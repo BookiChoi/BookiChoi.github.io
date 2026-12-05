@@ -13,7 +13,7 @@ export const result: BpTab = {
     k.text(48, 282, L('NO', '없음'), { size: L(200, 128), font: L('mono', 'body'), w: 700 });
     k.dim([52, 304], [300, 304], { ink: 'ink2', w: 1 });
     k.text(52, 346, L('0 of 7 genres pass', '7개 장르 중 통과 0'), { size: 25, font: 'mono', w: 600 });
-    k.text(52, 384, L('Not at 2 pp, not at 1.5 pp or 3 pp. An absence of evidence under a strict rule, not proof that no seasonality exists.', '2pp도, 1.5pp와 3pp도 마찬가지입니다. 엄격한 규칙 아래서 증거를 찾지 못했다는 뜻이고, 계절성이 없다는 증명은 아닙니다.'),
+    k.text(52, 384, L('Not at 2 pp, not at 1.5 pp or 3 pp. An ^^absence of evidence^^ under a strict rule, not proof that no seasonality exists.', '2pp도, 1.5pp와 3pp도 마찬가지입니다. 엄격한 규칙 아래서 ^^증거를 찾지 못했다^^는 뜻이고, 계절성이 없다는 증명은 아닙니다.'),
       { size: 17, maxW: 268, ink: 'ink2', lh: 23 });
 
     // ---- 오른쪽: 반기별 점유율 ----

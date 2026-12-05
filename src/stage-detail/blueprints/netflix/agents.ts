@@ -66,11 +66,11 @@ export const agents: BpTab = {
     k.text(cx, gy + 52, '2', { size: 44, font: 'mono', w: 700 });
     k.text(cx + 42, gy + 26, L('claims the cited pages did not support (one link returned 404)', '인용된 페이지가 뒷받침하지 않는 주장 2건(링크 하나는 404)'), { size: 16.2, maxW: 230, lh: 20 });
     chip(k, cx, gy + 96, L('both were marked “do not use”', '둘 다 “사용 금지”로 표시'));
-    k.text(cx, gy + 132, L('The analyst stopped twice, as the plan required.', 'analyst는 계획대로 두 번 멈췄습니다.'), { size: 16.2, ink: 'ink2', maxW: 270, lh: 20 });
+    k.text(cx, gy + 132, L('The analyst stopped ^^twice^^, as the plan required.', 'analyst는 계획대로 ^^두 번^^ 멈췄습니다.'), { size: 16.2, ink: 'ink2', maxW: 270, lh: 20 });
     const kx = 652;
     k.label(kx, gy, L('WHO DID WHAT', '누가 무엇을'));
-    const ky = k.text(kx, gy + 28, L('AI agents did most of the research, planning, running and checking.', 'AI 에이전트가 조사, 계획, 실행, 검증의 대부분을 했습니다.'), { size: 16.2, w: 700, maxW: 296, lh: 20 }).y;
-    const wy = k.text(kx, ky + 6, L('I decided from the options they laid out, and passed the results on to the next step.', '저는 에이전트가 낸 선택지 중에서 결정했고, 결과를 받아 다음 단계로 넘겼습니다.'), { size: 16.2, ink: 'ink2', maxW: 296, lh: 20 }).y;
+    const ky = k.text(kx, gy + 28, L('^^AI agents^^ did most of the research, planning, running and checking.', '^^AI 에이전트^^가 조사, 계획, 실행, 검증의 대부분을 했습니다.'), { size: 16.2, w: 700, maxW: 296, lh: 20 }).y;
+    const wy = k.text(kx, ky + 6, L('I ^^decided^^ from the options they laid out, and passed the results on to the next step.', '저는 에이전트가 낸 선택지 중에서 ^^결정^^했고, 결과를 받아 다음 단계로 넘겼습니다.'), { size: 16.2, ink: 'ink2', maxW: 296, lh: 20 }).y;
     // 도구 줄(네 프로젝트 공통 문장)
     k.text(kx, wy + 8, [[L('Chat: ', '채팅: '), 700], [L('I used GPT, Gemini and Claude chat to ask and check.', 'GPT, Gemini, Claude 채팅으로 묻고 확인했습니다.'), 400]], { size: 16.2, ink: 'ink2', maxW: 296, lh: 20 });
   },

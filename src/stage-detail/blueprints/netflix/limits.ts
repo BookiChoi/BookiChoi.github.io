@@ -32,7 +32,7 @@ export const limits: BpTab = {
     // ---- 아래: 독립 아님 · 하지 않은 것 · 커버리지 · 점프 하나 ----
     const gy = cardBottom + 36;
     k.label(52, gy, L('NOT INDEPENDENT', '독립적이지 않음'));
-    k.text(52, gy + 30, L("The validator reused the analyst's cleaning and matching code. No human reproduced the key numbers.", 'validator가 analyst의 정제·매칭 코드를 재사용했습니다. 핵심 숫자를 사람이 다시 재현하지 않았습니다.'), { size: 16.2, maxW: 190, lh: 21 });
+    k.text(52, gy + 30, L("The validator reused the analyst's cleaning and matching code. ^^No human^^ reproduced the key numbers.", 'validator가 analyst의 정제·매칭 코드를 재사용했습니다. 핵심 숫자를 ^^사람^^이 다시 재현하지 않았습니다.'), { size: 16.2, maxW: 190, lh: 21 });
 
     const nx = 262;
     k.label(nx, gy, L('CHECKS NOT RUN', '해 보지 않은 확인'));
@@ -57,7 +57,7 @@ export const limits: BpTab = {
     const a = HALVES.indexOf('H1 2025');
     k.line([P[a], P[a + 1]], { ink: 'ink', w: 4, cap: 'round' }, 2); // 꺾은선 다음에 점프 구간
     k.circle(P[a + 1][0], P[a + 1][1], 4.5, { ink: 'ink', w: 2 }, { ink: 'bg' });
-    const oy = k.text(sx, gy + 70, L('The Sci-Fi & Fantasy rise is one observation.', 'Sci-Fi & Fantasy의 상승은 한 번의 관찰입니다.'), { size: 16.2, w: 600, maxW: 280, lh: 20 }).y;
+    const oy = k.text(sx, gy + 70, L('The Sci-Fi & Fantasy rise is ^^one observation^^.', 'Sci-Fi & Fantasy의 상승은 ^^한 번의 관찰^^입니다.'), { size: 16.2, w: 600, maxW: 280, lh: 20 }).y;
     k.text(sx, oy + 6, L('Average of the six moves (average aligned shift) 1.85 pp (95% interval 0.33 to 3.46), resampling titles, not years.', '여섯 움직임의 평균(평균 정렬 이동) 1.85pp(95% 구간 0.33~3.46), 연도가 아니라 작품을 다시 뽑은 구간입니다.'), { size: 16.2, ink: 'ink2', maxW: 280, lh: 20 });
   },
 };

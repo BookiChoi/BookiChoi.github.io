@@ -44,7 +44,7 @@ export const method: BpTab = {
     // 민감도·permutation·2 pp 근거
     k.text(52, 412, [[L('SENSITIVITY  ', '민감도  '), 600], [L('1.5 pp · 3 pp', '1.5pp · 3pp'), 400]], { size: 17, font: 'mono' });
     k.text(52, 436, [[L('PERMUTATION  ', 'PERMUTATION  '), 600], [L('5,040 orderings of the half-years, first check', '반기 순서 5,040가지, 첫 번째 검정 기준'), 400]], { size: 17, font: L('mono', 'body') });
-    k.text(52, 460, L('The 2 pp: a fixed value with no business basis.', '2pp: 사업상 근거 없이 고정한 값입니다.'), { size: 16.2, ink: 'ink2' });
+    k.text(52, 460, L('The 2 pp: a fixed value with ^^no business basis^^.', '2pp: ^^사업상 근거 없이^^ 고정한 값입니다.'), { size: 16.2, ink: 'ink2' });
     // 2pp와 상위 10개 기준에 대한 지적, 나중에 붙은 논거(05장)
     const fy = item(k, 52, 488, L('Flagged:', '지적:'), L('the question-coach flagged it, and the top-10 cutoff, as asserted without a basis tied to observed noise.', 'question-coach가 이 값과 상위 10개 기준이 관측된 잡음과 연결되지 않은 채 정해졌다고 지적했습니다.'), 860);
     item(k, 52, fy + 4, L('Added later:', '나중에 더함:'), L('a noise-scale argument; it is not a business reason.', '잡음 규모 논거. 사업적 근거는 아닙니다.'), 860, { open: true });

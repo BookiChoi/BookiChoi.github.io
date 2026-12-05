@@ -139,96 +139,106 @@ const half = (h: string, lang: Lang) => { const [a, y] = h.split(' '); return la
 export const netflixSections: Record<Lang, PaperSection[]> = {
   en: [
     { id: 'intro', src: '01', title: 'What this analysis answers', blocks: [
-      'The analysis uses the seven half-year viewing reports Netflix has published, first-half 2023 to first-half 2026. Genres come from IMDb.',
-      'The assumed user of the answer is someone who plans content and release schedules: the person who decides, in the second-half (July–December) release and licensing plan, which genres to weight more than in the first half.',
-      'That is an absence of evidence under a strict rule, not proof that no seasonality exists.',
+      '>> The analysis uses the ^^seven^^ half-year viewing reports Netflix has published, first-half 2023 to first-half 2026.',
+      'Genres come from IMDb.',
+      'The assumed user of the answer is someone who ^^plans content and release schedules^^: the person who decides, in the second-half (July–December) release and licensing plan, which genres to weight more than in the first half.',
+      'That is an ^^absence of evidence^^ under a strict rule, not proof that no seasonality exists.',
     ] },
     { id: 'labels', src: '07', title: 'How were genres assigned?', blocks: [
-      'Titles in the reports were matched to IMDb titles to bring in genres. Season and part markers were removed from each title, and the result was combined with the title type into one key. Of 4,398 keys, 4,146 (94.27%) were matched.',
-      'IMDb genres were grouped into eight genres. A title with several IMDb genres goes to the one that comes first in a fixed priority order. Genres set by format or audience, such as documentary and reality, kids and family, and animation, come first; Drama comes last because IMDb attaches it to a great many titles.',
+      '>> Titles in the reports were matched to IMDb titles to bring in genres.',
+      'Season and part markers were removed from each title, and the result was combined with the title type into one ^^key^^. Of 4,398 keys, ^^4,146 (94.27%)^^ were matched.',
+      'IMDb genres were grouped into eight genres. A title with several IMDb genres goes to the one that comes first in ^^a fixed priority order^^. Genres set by format or audience, such as documentary and reality, kids and family, and animation, come first; Drama comes last because IMDb attaches it to a great many titles.',
       'As a result, 57.0% of viewing hours land in a genre different from the one the first-listed IMDb genre would give.',
-      'Only genres averaging at least a 5% share were tested. Drama, at 4.88%, was left out; including it gives the same result.',
-      '**Limit:** the 725 ambiguous keys (two or more candidates) were settled by the most IMDb votes (668 of them) and were not checked by hand.',
+      'Only genres averaging at least a 5% share were tested. Drama, at ^^4.88%^^, was left out; including it gives the same result.',
+      '!! the 725 ambiguous keys (two or more candidates) were settled by the most IMDb votes (668 of them) and were not checked by hand.',
     ] },
     { id: 'rule', src: '07', title: 'What counts as a “pass”?', blocks: [
-      'A genre’s share is its part of the viewing hours that have a genre in that half-year.',
-      'Seven half-years have six steps between them. A genre that follows the seasons should zigzag: one way from first half to second half, the opposite way from second half to first half. The direction is not fixed in advance; the one of the two that fits better is used.',
-      'The weakest of the six moves (the margin) must be at least 2 pp to pass. If even one step goes the wrong way, the margin falls below 0 and the genre does not pass.',
-      'A pp (percentage point) is the difference between two shares. Going from 10% to 12% is +2 pp.',
-      'The same verdict is run four times: on all titles, without each half-year’s top 10 titles by viewing hours, on titles new to the report in that half-year only, and on titles carried over from the previous half-year only. All four must pass. 1.5 pp and 3 pp are checks with a different bar, separate from the conclusion.',
-      '**Limit:** the 2 pp is a fixed value with no business basis. An argument from the size of the noise was added later, but it is not a business reason.',
+      '>- A genre’s share is its part of the viewing hours that have a genre in that half-year.',
+      'Seven half-years have ^^six steps^^ between them. A genre that follows the seasons should zigzag: one way from first half to second half, the opposite way from second half to first half. The direction is not fixed in advance; the one of the two that fits better is used.',
+      'The weakest of the six moves (the ^^margin^^) must be at least 2 pp to pass. If even one step goes the wrong way, the margin falls below 0 and the genre does not pass.',
+      'A ^^pp^^ (percentage point) is the difference between two shares. Going from 10% to 12% is +2 pp.',
+      'The same verdict is run four times: on all titles, without each half-year’s top 10 titles by viewing hours, on titles new to the report in that half-year only, and on titles carried over from the previous half-year only. ^^All four^^ must pass. 1.5 pp and 3 pp are checks with a different bar, separate from the conclusion.',
+      '!! the 2 pp is a fixed value with no business basis. An argument from the size of the noise was added later, but it is not a business reason.',
     ] },
     { id: 'closest', src: '07', title: 'Which genre came closest?', blocks: [
-      'Without the top 10 titles the margin falls to −0.54 pp. That means a few big titles make the movement.',
-      'The largest move is +4.86 pp from first-half to second-half 2025. That period overlaps with the large viewing hours of Stranger Things and Wednesday. It is one observation, and the two titles did not appear to have made this move.',
-      'The average of the six moves (the average aligned shift) is 1.85 pp, with a 95% interval of 0.33 to 3.46. The interval resamples titles, so it shows how much the result leans on a few titles.',
-      '**Limit:** the average is only a lead, not grounds for a pass. The verdict uses the weakest move.',
+      '>- Without the top 10 titles the margin falls to ^^−0.54 pp^^.',
+      'That means a few big titles make the movement.',
+      'The largest move is ^^+4.86 pp^^ from first-half to second-half 2025. That period overlaps with the large viewing hours of Stranger Things and Wednesday. It is one observation, and the two titles did not appear to have made this move.',
+      'The average of the six moves (the ^^average aligned shift^^) is 1.85 pp, with a 95% interval of 0.33 to 3.46. The interval resamples titles, so it shows how much the result leans on a few titles.',
+      '!! the average is only a lead, not grounds for a pass. The verdict uses the weakest move.',
     ] },
     { id: 'chance', src: '07', title: 'Is the rule hard to pass even by chance?', blocks: [
-      'Shuffling the order of the seven half-years in every possible way gives 5,040 orders (7!). For each order, it was counted whether any of the seven genres clears the bar.',
-      'At 2 pp, 0 orders cleared it; at 1.5 pp, 24 (0.48%). The actual order, at 0.49 pp, clears neither bar.',
-      'The rule is strict enough that chance almost never passes it. So not passing does not mean there is no small seasonal effect.',
+      '>> Shuffling the order of the seven half-years in every possible way gives 5,040 orders (7!).',
+      'For each order, it was counted whether any of the seven genres ^^clears the bar^^.',
+      'At 2 pp, 0 orders cleared it; at 1.5 pp, ^^24 (0.48%)^^. The actual order, at 0.49 pp, clears neither bar.',
+      'The rule is strict enough that chance almost never passes it. So not passing does not mean there is no ^^small seasonal effect^^.',
     ] },
     { id: 'next', src: '07', title: 'So what is done with it?', blocks: [
-      'The baseline is the genre mix of the most recent half-year, first-half 2026. It is provisional: it was not tested as a forecast, and the latest half-year is also shaped by big titles.',
-      'A dated prediction: on 12 November 2026 it was written down that, for each tested genre, the second-half 2026 share will be within 2 pp of its first-half share. It will be checked when Netflix’s annual report is out (expected Q1 2027). Whether second-half values can be derived from that report is not yet known.',
-      '**Limit:** the prediction can fail simply because the 2026 slate differs.',
+      '>- The ^^baseline^^ is the genre mix of the most recent half-year, first-half 2026.',
+      'It is ^^provisional^^: it was not tested as a forecast, and the latest half-year is also shaped by big titles.',
+      'A ^^dated prediction^^: on 12 November 2026 it was written down that, for each tested genre, the second-half 2026 share will be within 2 pp of its first-half share. It will be checked when Netflix’s annual report is out (expected Q1 2027). Whether second-half values can be derived from that report is not yet known.',
+      '!! the prediction can fail simply because the 2026 slate differs.',
     ] },
     { id: 'limits', src: '08', title: 'What it can’t tell you', blocks: [
-      '**This is not proof that no seasonality exists. It means none was found under this rule and in this data.**',
+      '>> This is not proof that no seasonality exists. It means none was found under this rule and in this data.',
       [
         'There are only seven half-years, so only six steps.',
-        'Crime & Thriller averages 30.94%, so a large genre can hide opposite moves.',
-        'The share of hours with no genre rose from 3.08% in the first half-year to 4.49% in the last, but not steadily.',
-        'The 30 pilot matching checks were done by AI.',
+        'Crime & Thriller averages ^^30.94%^^, so a large genre can hide opposite moves.',
+        'The share of hours with no genre rose from 3.08% in the first half-year to ^^4.49%^^ in the last, but not steadily.',
+        'The ^^30^^ pilot matching checks were done by AI.',
       ],
     ] },
     { id: 'sources', src: '10' },
   ],
   ko: [
     { id: 'intro', src: '01', title: '이 분석이 답하려는 것', blocks: [
-      'Netflix가 공개한 반기별 작품 시청시간 보고서 7개(2023년 상반기~2026년 상반기)로 분석했습니다. 장르는 IMDb에서 가져왔습니다.',
-      '이 답을 쓸 사람으로 콘텐츠 기획·공개 일정 담당자를 가정했습니다. 하반기(7~12월) 공개·라이선스 계획에서 어느 장르를 상반기보다 키울지 정하는 사람입니다.',
-      '엄격한 규칙 아래서 증거를 찾지 못했다는 뜻이고, 계절성이 없다는 증명은 아닙니다.',
+      '>> Netflix가 공개한 반기별 작품 시청시간 보고서 ^^7개^^(2023년 상반기~2026년 상반기)로 분석했습니다.',
+      '장르는 IMDb에서 가져왔습니다.',
+      '이 답을 쓸 사람으로 ^^콘텐츠 기획·공개 일정 담당자^^를 가정했습니다. 하반기(7~12월) 공개·라이선스 계획에서 어느 장르를 상반기보다 키울지 정하는 사람입니다.',
+      '엄격한 규칙 아래서 ^^증거를 찾지 못했다^^는 뜻이고, 계절성이 없다는 증명은 아닙니다.',
     ] },
     { id: 'labels', src: '07', title: '장르는 어떻게 붙였나?', blocks: [
-      '보고서의 작품 제목을 IMDb 작품에 맞춰(매칭) 장르를 가져왔습니다. 제목은 시즌·파트 같은 표시를 지우고 작품 유형과 함께 묶어 하나의 key로 만들었습니다. key 4,398개 중 4,146개(94.27%)가 맞춰졌습니다.',
-      'IMDb 장르를 8개 장르로 묶었습니다. 한 작품에 IMDb 장르가 여럿이면 미리 정한 우선순위에서 가장 앞선 하나에 넣습니다. 다큐·예능, 키즈·가족, 애니메이션처럼 형식이나 관객으로 정해지는 장르가 앞이고, Drama는 IMDb가 아주 많은 작품에 붙이기 때문에 맨 뒤입니다.',
+      '>> 보고서의 작품 제목을 IMDb 작품에 맞춰(매칭) 장르를 가져왔습니다.',
+      '제목은 시즌·파트 같은 표시를 지우고 작품 유형과 함께 묶어 하나의 ^^key^^로 만들었습니다. key 4,398개 중 ^^4,146개(94.27%)^^가 맞춰졌습니다.',
+      'IMDb 장르를 8개 장르로 묶었습니다. 한 작품에 IMDb 장르가 여럿이면 ^^미리 정한 우선순위^^에서 가장 앞선 하나에 넣습니다. 다큐·예능, 키즈·가족, 애니메이션처럼 형식이나 관객으로 정해지는 장르가 앞이고, Drama는 IMDb가 아주 많은 작품에 붙이기 때문에 맨 뒤입니다.',
       '그래서 시청시간의 57.0%가, IMDb에 첫 번째로 적힌 장르로 정했을 때와 다른 장르에 들어갑니다.',
-      '평균 비중 5% 이상인 장르만 검정했습니다. Drama는 4.88%로 빠졌고, 넣어도 결과는 같습니다.',
-      '**한계:** 모호한 key 725개(후보가 둘 이상)는 IMDb 투표 수가 가장 많은 작품으로 정했고(668개), 손으로 확인하지 않았습니다.',
+      '평균 비중 5% 이상인 장르만 검정했습니다. Drama는 ^^4.88%^^로 빠졌고, 넣어도 결과는 같습니다.',
+      '!! 모호한 key 725개(후보가 둘 이상)는 IMDb 투표 수가 가장 많은 작품으로 정했고(668개), 손으로 확인하지 않았습니다.',
     ] },
     { id: 'rule', src: '07', title: '무엇을 “통과”로 보나?', blocks: [
-      '장르의 비중은 그 반기에 장르가 붙은 시청시간 중 그 장르의 비율입니다.',
-      '반기 7개 사이에는 전환이 여섯 번 있습니다. 계절을 따르는 장르라면 상반기→하반기에 한 방향, 하반기→상반기에 반대 방향으로, 지그재그로 움직여야 합니다. 방향은 미리 정하지 않고 두 방향 중 더 잘 맞는 쪽을 봅니다.',
-      '여섯 번의 움직임 중 가장 약한 것(margin)이 2pp 이상이어야 통과입니다. 한 번이라도 반대로 움직이면 margin이 0보다 작아져 통과하지 못합니다.',
-      'pp(퍼센트포인트)는 비율끼리의 차이입니다. 10%에서 12%가 되면 +2pp입니다.',
-      '같은 판정을 네 번 합니다: 전체 작품 / 반기마다 시청시간 상위 10개 작품을 뺀 것 / 그 반기에 새로 보고서에 들어온 작품만 / 직전 반기에서 이어진 작품만. 넷 다 통과해야 합니다. 1.5pp와 3pp는 결론과 별개로 기준을 바꿔 본 확인입니다.',
-      '**한계:** 2pp는 사업상 근거 없이 고정한 값입니다. 나중에 잡음 규모 논거가 붙었지만 사업적 근거는 아닙니다.',
+      '>- 장르의 비중은 그 반기에 장르가 붙은 시청시간 중 그 장르의 비율입니다.',
+      '반기 7개 사이에는 전환이 ^^여섯 번^^ 있습니다. 계절을 따르는 장르라면 상반기→하반기에 한 방향, 하반기→상반기에 반대 방향으로, 지그재그로 움직여야 합니다. 방향은 미리 정하지 않고 두 방향 중 더 잘 맞는 쪽을 봅니다.',
+      '여섯 번의 움직임 중 가장 약한 것(^^margin^^)이 2pp 이상이어야 통과입니다. 한 번이라도 반대로 움직이면 margin이 0보다 작아져 통과하지 못합니다.',
+      '^^pp^^(퍼센트포인트)는 비율끼리의 차이입니다. 10%에서 12%가 되면 +2pp입니다.',
+      '같은 판정을 네 번 합니다: 전체 작품 / 반기마다 시청시간 상위 10개 작품을 뺀 것 / 그 반기에 새로 보고서에 들어온 작품만 / 직전 반기에서 이어진 작품만. ^^넷 다^^ 통과해야 합니다. 1.5pp와 3pp는 결론과 별개로 기준을 바꿔 본 확인입니다.',
+      '!! 2pp는 사업상 근거 없이 고정한 값입니다. 나중에 잡음 규모 논거가 붙었지만 사업적 근거는 아닙니다.',
     ] },
     { id: 'closest', src: '07', title: '가장 가까웠던 장르는?', blocks: [
-      '상위 10개 작품을 빼면 margin이 −0.54pp로 내려갑니다. 큰 작품 몇 개가 움직임을 만든다는 뜻입니다.',
-      '가장 큰 움직임은 2025년 상반기→하반기 +4.86pp입니다. 이 시기는 Stranger Things, Wednesday의 큰 시청시간과 겹칩니다. 한 번의 관찰이고, 두 작품이 이 움직임을 만들었다고 보이지는 않았습니다.',
-      '여섯 움직임의 평균(평균 정렬 이동)은 1.85pp, 95% 구간은 0.33~3.46입니다. 구간은 작품을 다시 뽑아 계산해서, 결과가 몇 작품에 얼마나 기대는지를 보여 줍니다.',
-      '**한계:** 평균은 단서일 뿐 통과의 근거가 아닙니다. 판정은 가장 약한 움직임으로 합니다.',
+      '>- 상위 10개 작품을 빼면 margin이 ^^−0.54pp^^로 내려갑니다.',
+      '큰 작품 몇 개가 움직임을 만든다는 뜻입니다.',
+      '가장 큰 움직임은 2025년 상반기→하반기 ^^+4.86pp^^입니다. 이 시기는 Stranger Things, Wednesday의 큰 시청시간과 겹칩니다. 한 번의 관찰이고, 두 작품이 이 움직임을 만들었다고 보이지는 않았습니다.',
+      '여섯 움직임의 평균(^^평균 정렬 이동^^)은 1.85pp, 95% 구간은 0.33~3.46입니다. 구간은 작품을 다시 뽑아 계산해서, 결과가 몇 작품에 얼마나 기대는지를 보여 줍니다.',
+      '!! 평균은 단서일 뿐 통과의 근거가 아닙니다. 판정은 가장 약한 움직임으로 합니다.',
     ] },
     { id: 'chance', src: '07', title: '우연으로도 통과하기 어려운 규칙인가?', blocks: [
-      '반기 7개의 순서를 모두 뒤섞으면 5,040가지(7!)가 나옵니다. 순서마다 7개 장르 중 하나라도 기준을 넘는지 셌습니다.',
-      '2pp에서는 0가지, 1.5pp에서는 24가지(0.48%)가 넘었습니다. 실제 순서는 0.49pp로 어느 기준도 넘지 못했습니다.',
-      '규칙이 엄격해서 우연으로도 거의 통과하지 못합니다. 그래서 통과하지 못한 것이 작은 계절 효과가 없다는 뜻은 아닙니다.',
+      '>> 반기 7개의 순서를 모두 뒤섞으면 5,040가지(7!)가 나옵니다.',
+      '순서마다 7개 장르 중 하나라도 ^^기준을 넘는지^^ 셌습니다.',
+      '2pp에서는 0가지, 1.5pp에서는 ^^24가지(0.48%)^^가 넘었습니다. 실제 순서는 0.49pp로 어느 기준도 넘지 못했습니다.',
+      '규칙이 엄격해서 우연으로도 거의 통과하지 못합니다. 그래서 통과하지 못한 것이 ^^작은 계절 효과^^가 없다는 뜻은 아닙니다.',
     ] },
     { id: 'next', src: '07', title: '그래서 무엇을 하나?', blocks: [
-      '기준선은 가장 최근 반기(2026년 상반기)의 장르 구성입니다. 이 기준선은 예측 검정을 하지 않았고 최근 반기도 큰 작품의 영향을 받아서 잠정입니다.',
-      '날짜가 있는 예측: 2026년 11월 12일에, 검정한 장르마다 2026년 하반기 비중이 상반기 비중과 2pp 안이라고 적었습니다. Netflix 연간 보고서(2027년 1분기 예상)가 나오면 맞는지 봅니다. 그 보고서로 하반기 값을 만들 수 있을지는 아직 모릅니다.',
-      '**한계:** 2026년 라인업이 달라서 예측이 틀릴 수도 있습니다.',
+      '>- ^^기준선^^은 가장 최근 반기(2026년 상반기)의 장르 구성입니다.',
+      '이 기준선은 예측 검정을 하지 않았고 최근 반기도 큰 작품의 영향을 받아서 ^^잠정^^입니다.',
+      '^^날짜가 있는 예측^^: 2026년 11월 12일에, 검정한 장르마다 2026년 하반기 비중이 상반기 비중과 2pp 안이라고 적었습니다. Netflix 연간 보고서(2027년 1분기 예상)가 나오면 맞는지 봅니다. 그 보고서로 하반기 값을 만들 수 있을지는 아직 모릅니다.',
+      '!! 2026년 라인업이 달라서 예측이 틀릴 수도 있습니다.',
     ] },
     { id: 'limits', src: '08', title: '말해주지 못하는 것', blocks: [
-      '**계절성이 없다는 증명이 아니라, 이 규칙과 이 데이터에서 찾지 못했다는 뜻입니다.**',
+      '>> 계절성이 없다는 증명이 아니라, 이 규칙과 이 데이터에서 찾지 못했다는 뜻입니다.',
       [
         '반기는 7개뿐이라 전환은 여섯 번입니다.',
-        'Crime & Thriller가 평균 30.94%라서 큰 장르 안의 반대 움직임이 가려질 수 있습니다.',
-        '장르가 없는 시간의 비율은 첫 반기 3.08%에서 마지막 반기 4.49%로 올랐지만, 꾸준히 오른 것은 아닙니다.',
-        '파일럿 매칭 확인 30건은 AI가 했습니다.',
+        'Crime & Thriller가 평균 ^^30.94%^^라서 큰 장르 안의 반대 움직임이 가려질 수 있습니다.',
+        '장르가 없는 시간의 비율은 첫 반기 3.08%에서 마지막 반기 ^^4.49%^^로 올랐지만, 꾸준히 오른 것은 아닙니다.',
+        '파일럿 매칭 확인 ^^30건^^은 AI가 했습니다.',
       ],
     ] },
     { id: 'sources', src: '10' },
@@ -260,7 +270,9 @@ const stepName = (i: number, lang: Lang) => { const [a, y] = HALVES[i].split(' '
 
 /** 1쪽 맨 위: 이 분석의 큰 질문(글만, 왼쪽에 강조색 막대) */
 /** 큰 질문의 줄 수 어림(한글 글자 폭 ≈ 0.95em, 라틴 ≈ 0.52em, 여유 12%) → 높이 */
-const ASK_H = (w: number, em: number, lang: Lang) => (Math.ceil((T.ask[lang].length * (lang === 'ko' ? 0.95 : 0.52) * 1.3 * em * 1.12) / (w - 0.95 * em)) * 1.3 * 1.32 + 0.5) * em;
+/** 큰 질문의 글자(질문 단계): 1.7em, en은 제목 서체(이탤릭), ko는 본문 서체 600 */
+const ASK = 1.6;
+const ASK_H = (w: number, em: number, lang: Lang) => (Math.ceil((T.ask[lang].length * (lang === 'ko' ? 0.95 : 0.42) * ASK * em * 1.12) / (w - 0.95 * em)) * ASK * 1.25 + 0.5) * em;
 const ask: PaperFigure = {
   id: 'ask',
   chapter: 'intro',
@@ -268,7 +280,7 @@ const ask: PaperFigure = {
   height: ASK_H,
   draw({ k, x, y, w, em, lang }) {
     k.rect(x, y + 0.2 * em, 0.3 * em, ASK_H(w, em, lang) - 0.5 * em, undefined, { ink: 'ink', c: MARK });
-    k.text(x + 0.95 * em, y + 1.4 * em, T.ask[lang], { size: 1.3 * em, lh: 1.3 * em * 1.32, font: 'body', w: 700, maxW: w - 0.95 * em, soft: true });
+    k.text(x + 0.95 * em, y + 1.65 * em, T.ask[lang], { size: ASK * em, lh: ASK * em * 1.25, font: lang === 'en' ? 'display' : 'body', w: lang === 'en' ? 400 : 600, maxW: w - 0.95 * em, soft: true });
     return [];
   },
   alt: (_s, lang) => T.ask[lang],
@@ -278,7 +290,7 @@ const ask: PaperFigure = {
 const no: PaperFigure = {
   id: 'no',
   chapter: 'intro',
-  at: 1,
+  at: 2,
   withNext: true,
   height: (_w, em) => 6.3 * em,
   draw({ k, x, y, em, lang }) {
@@ -374,7 +386,7 @@ const ladder: PaperFigure = {
 const coarse: PaperFigure = {
   id: 'coarse',
   chapter: 'labels',
-  at: 2,
+  at: 3,
   withPrev: true,
   height: (_w, em) => 7.0 * em,
   draw({ k, x, y, w, em, lang }) {
@@ -397,14 +409,14 @@ const coarse: PaperFigure = {
 
 /** 3쪽 맨 위: 큰 답 + 장르 타일 7개(하나 선택) → 그 장르의 여섯 전환을 지그재그 방향에 맞춘 막대(가장 약한 것에 불, 2pp 점선). 넓은 종이는 타일 한 줄, 좁은 종이는 4 + 3 두 줄 */
 const tileCols = (w: number, em: number) => (w / 7 >= 3.9 * em ? 7 : 4);
-const tileH = (w: number, em: number) => (tileCols(w, em) === 7 ? 1.8 : 3.4) * em; // 두 줄일 때(좁은 종이)는 줄끼리 누르는 칸(44px)이 겹치지 않게 높인다
-const MOVES_TOP = (w: number, em: number) => (narrow(w, em) ? 4.6 : 2.6) * em;
+const tileH = (w: number, em: number) => (tileCols(w, em) === 7 ? 1.6 : 3.4) * em; // 두 줄일 때(좁은 종이)는 줄끼리 누르는 칸(44px)이 겹치지 않게 높인다
+const MOVES_TOP = (w: number, em: number) => (narrow(w, em) ? 4.6 : 2.4) * em;
 const tiles: PaperFigure = {
   id: 'tiles',
   chapter: 'rule',
   at: 'top',
   init: { group: SCIFI },
-  height: (w, em) => MOVES_TOP(w, em) + Math.ceil(7 / tileCols(w, em)) * (tileH(w, em) + 0.3 * em) + (narrow(w, em) ? 10.6 : 7.9) * em,
+  height: (w, em) => MOVES_TOP(w, em) + Math.ceil(7 / tileCols(w, em)) * (tileH(w, em) + 0.3 * em) + (narrow(w, em) ? 10.6 : 7.1) * em,
   draw({ k, x, y, w, em, lang, state }) {
     const cols = tileCols(w, em);
     const gap = 0.3 * em;
@@ -425,10 +437,10 @@ const tiles: PaperFigure = {
     });
     const by = y0 + Math.ceil(GROUPS.length / cols) * (h + gap);
     k.text(x, by + 1.0 * em, [[`${sel}  `, 700], [`${T.weakest[lang]}  `, 400], [ppU(pp(C1[sel], true), lang), 700]], { size: 0.68 * em, lh: 0.68 * em * 1.3, font: 'mono', ink: 'ink', maxW: w, soft: true });
-    cap(k, x, by + (narrow(w, em) ? 2.9 : 2.1) * em, `${T.dir[lang][DIR[sel]]} · ${T.movesAxis[lang]}`, em, { maxW: w });
+    cap(k, x, by + (narrow(w, em) ? 2.9 : 2.0) * em, `${T.dir[lang][DIR[sel]]} · ${T.movesAxis[lang]}`, em, { maxW: w });
     // 여섯 전환 막대: 모든 장르가 같은 눈금(위 = 지그재그 방향으로 움직임, 아래 = 반대로 움직임)
-    const top = by + (narrow(w, em) ? 4.6 : 3.5) * em;
-    const base = by + (narrow(w, em) ? 8.8 : 6.5) * em;
+    const top = by + (narrow(w, em) ? 4.6 : 3.2) * em;
+    const base = by + (narrow(w, em) ? 8.8 : 5.7) * em;
     const Y = (v: number) => base - ((v - MOVE_LO) / (MOVE_HI - MOVE_LO)) * (base - top);
     k.rect(x, Y(0), w, 1, undefined, { ink: 'ink', a: 0.4 });
     k.line([[x, Y(2)], [x + w, Y(2)]], { ink: 'ink', w: 1.2, dash: [4, 3] });
