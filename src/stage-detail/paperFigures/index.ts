@@ -4,7 +4,7 @@
 import type { Kit } from '../blueprintKit';
 import type { PaperDoc, Region } from '../paperText';
 import { airbnb, airbnbCopy } from './airbnb-nyc';
-import { netflix } from './netflix';
+import { netflix, netflixSections } from './netflix';
 import { nyc, nycSections } from './nyc-taxi-trips';
 import { retail, retailCopy } from './online-retail';
 
@@ -48,7 +48,7 @@ const COPY: Record<string, Record<Lang, PaperCopy>> = { 'airbnb-nyc': airbnbCopy
  * 등록한 프로젝트는 COPY를 쓰지 않는다. 등록하지 않은 프로젝트는 예전 그대로다
  */
 export interface PaperSection { id: string; title?: string; blocks?: PaperCopy[string]; src: string }
-const SECTIONS: Record<string, Record<Lang, PaperSection[]>> = { 'nyc-taxi-trips': nycSections };
+const SECTIONS: Record<string, Record<Lang, PaperSection[]>> = { netflix: netflixSections, 'nyc-taxi-trips': nycSections };
 type Blocks = PaperDoc['chapters'][number]['blocks'];
 type Inl = Extract<Blocks[number], { t: 'p' }>['inl'];
 const inl = (s: string): Inl => s.split('**').map((t, i): Inl[number] => [t, i % 2 ? 'b' : 'n']).filter(([t]) => t);
