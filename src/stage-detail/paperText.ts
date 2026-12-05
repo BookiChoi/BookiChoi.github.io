@@ -15,7 +15,8 @@ const TODO = 'TODO: 내 확인 필요';
 export interface PaperGeo { w: number; h: number; pf: number }
 type Inline = [text: string, kind: 'n' | 'b' | 'a', href?: string];
 type Para = { t: 'p'; inl: Inline[] } | { t: 'todo' } | { t: 'ul'; items: Inline[][] } | { t: 'chart' } | { t: 'attr'; label: string; ps: string[] };
-export interface PaperDoc { title: string; meta: [string, string][]; chapters: { num: string; title: string; blocks: Para[] }[]; chartAr: number }
+/** chapters[].src: 종이 구획(paperFigures의 PaperSection)일 때만 있다. 스크린리더가 읽을 본문 장 번호 */
+export interface PaperDoc { title: string; meta: [string, string][]; chapters: { num: string; title: string; blocks: Para[]; src?: string }[]; chartAr: number }
 export interface Rect { x: number; y: number; w: number; h: number }
 /**
  * 쪽 위의 만질 수 있는 자리(쪽 좌표). label = 접근성 이름. link는 본문 글의 링크, 나머지는 그림(paperFigures)이 낸다:

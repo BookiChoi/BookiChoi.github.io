@@ -13,7 +13,7 @@ import { reducedMotion } from './kit';
 import { coverReady } from '../stage/coverArt';
 import { drawPaperPage } from './paperArt';
 import { figuresFor, withCopy, type FigState } from './paperFigures';
-import { pageOps, paginate, readPaper, resetPaperMetrics, type PaperBook, type Region } from './paperText';
+import { pageOps, paginate, readPaper, resetPaperMetrics, type PaperBook, type PaperDoc, type Region } from './paperText';
 
 const C = DESK.desk3d;
 const MODE_CLASSES = ['desk-js', 'desk-3d', 'desk-reduced', 'desk-ready'];
@@ -215,7 +215,7 @@ export async function createDesk3d(root: HTMLElement) {
    * 결과 종이의 쪽 묶음(paperText paginate 결과). 읽기 자세의 기하(종이 폭 px, 글자 px)로 배치한다.
    * 배치는 프로젝트·언어·기하가 바뀔 때만 다시 한다(캐시), 그리기는 drawFace가 명령만 실행
    */
-  let paperArt: { key: string; w: number; h: number; pf: number; book: PaperBook } | null = null;
+  let paperArt: { key: string; w: number; h: number; pf: number; book: PaperBook; doc: PaperDoc } | null = null;
   const paperPages = () => {
     const m = paperMetrics();
     const key = `${artInput().slug}|${lang}|${m.width.toFixed(1)}|${m.pf.toFixed(2)}|${m.sheetH.toFixed(1)}`;
@@ -223,7 +223,8 @@ export async function createDesk3d(root: HTMLElement) {
       const L = lang === 'ko' ? 'ko' : 'en';
       const doc = withCopy(readPaper(root.querySelector('.desk-paper')!), artInput().slug, L); // 종이 전용 짧은 글이 등록된 프로젝트는 그 장의 글을 바꿔 끼운다
       const link = getComputedStyle(root).getPropertyValue('--accent').trim();
-      paperArt = { key, w: m.width, h: m.sheetH, pf: m.pf, book: paginate(doc, { w: m.width, h: m.sheetH, pf: m.pf }, L, { count: (pg, n) => `${pg + 1} / ${n}`, link }, figuresFor(artInput().slug)) };
+      paperArt = { key, w: m.width, h: m.sheetH, pf: m.pf, doc, book: paginate(doc, { w: m.width, h: m.sheetH, pf: m.pf }, L, { count: (pg, n) => `${pg + 1} / ${n}`, link }, figuresFor(artInput().slug)) };
+      if (import.meta.env.DEV && doc.chapters.some((c) => c.src) && paperArt.book.pages.length > doc.chapters.length) console.warn('paper sections: 한 쪽을 넘친 구획이 있다', paperArt.book.chapterOf.join(','), key); // 구획 = 한 쪽이 목표
     }
     return paperArt;
   };
@@ -762,11 +763,12 @@ export async function createDesk3d(root: HTMLElement) {
   const showPage = (t: Tour, p: number) => {
     if (!pp) return;
     ppPage = p;
-    const book = paperPages().book;
+    const { book, doc } = paperPages();
     const c = book.chapterOf[p] ?? 0;
-    pp.paper.dataset.page = String(c + 1);
+    const sec = doc.chapters[c]?.src ? doc.chapters[c] : null; // 종이 구획이면 스크린리더는 그 구획의 본문 장(src)을 읽고, 알림은 구획 제목
+    pp.paper.dataset.page = String((sec ? Math.max(0, (PAGES as readonly string[]).indexOf(sec.src!)) : c) + 1);
     const title = pp.paper.querySelector('h1')?.textContent?.trim() ?? '';
-    const chapter = pp.paper.querySelector(`.chapter[data-num="${PAGES[c]}"] h2`)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    const chapter = sec ? sec.title : pp.paper.querySelector(`.chapter[data-num="${PAGES[c]}"] h2`)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     const count = `${p + 1} / ${book.pages.length}`;
     pp.count.textContent = count;
     pp.live.textContent = `${count}, ${chapter}`;
