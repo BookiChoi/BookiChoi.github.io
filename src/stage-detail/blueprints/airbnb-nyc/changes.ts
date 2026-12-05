@@ -25,13 +25,13 @@ export const changes: BpTab = {
         ['Q1: the Superhost effect', 'revenue concentration, with Superhost as a sub-analysis'],
         ['question wording', 'current form in the README, August 3'],
         ['host IDs in charts · customer IDs in another project’s charts', 'ranks'],
-        ['mismatches: missing rate, meaning of 85.8%', 'fixed in the analysis repository’s documents'],
+        ['mismatches: missing rate, meaning of 85.8% (a count of listings)', 'fixed in the analysis repository’s documents'],
       ],
       [
         ['Q1: 슈퍼호스트 효과', '매출 집중(슈퍼호스트는 그 안의 하위 분석)'],
         ['질문 문구', '8월 3일 README에서 지금 형태'],
         ['차트의 호스트 ID · 다른 프로젝트의 고객 ID', '순위'],
-        ['어긋난 곳: 결측률, 85.8%의 뜻', '분석 레포 문서에서 고침'],
+        ['어긋난 곳: 결측률, 85.8%의 뜻(매물 수 기준)', '분석 레포 문서에서 고침'],
       ],
     )) y = pair(k, 52, y, 380, 452, a, b, step++) + 12;
     // ---- 아래 ----

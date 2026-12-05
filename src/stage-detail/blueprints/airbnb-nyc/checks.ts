@@ -42,8 +42,8 @@ export const checks: BpTab = {
       [['슈퍼호스트: Mann-Whitney U, 4개 모두 p < 0.001'], ['자치구 간(Entire home/apt): Kruskal-Wallis, H = 55.43, p < 0.001'], ['성장률: 로그선형 회귀, R² 0.80 · 0.11'], ['자치구 × 라이선스: χ² = 2,646.2, 자유도 8, p < 0.001'], ['캘린더: r = −0.108, 보조 신호로만'], ['지니계수: 검정이 아니라 지표', true]],
     ));
     col(676, 272, L('CODE AND NUMBERS', '코드와 숫자'), L(
-      [['cleaning in pandas and SQL, cross-validated on the real database'], ['SQL functions Q1–Q4: no unit tests', true], ['numbers cross-checked: README, notebook, CSVs'], ['fixed: missing rate, meaning of 85.8%']],
-      [['정제는 pandas와 SQL 두 곳, 실제 DB에서 교차 검증'], ['SQL로 쓴 Q1~Q4 함수: 단위 테스트 없음', true], ['숫자 대조: README, 노트북, CSV'], ['고친 곳: 결측률, 85.8%의 뜻']],
+      [['cleaning in pandas and SQL, cross-validated on the real database'], ['SQL functions Q1–Q4: no unit tests', true], ['numbers cross-checked: README, notebook, CSVs'], ['fixed: missing rate, meaning of 85.8% (a count of listings)']],
+      [['정제는 pandas와 SQL 두 곳, 실제 DB에서 교차 검증'], ['SQL로 쓴 Q1~Q4 함수: 단위 테스트 없음', true], ['숫자 대조: README, 노트북, CSV'], ['고친 곳: 결측률, 85.8%의 뜻(매물 수 기준)']],
     ));
   },
 };

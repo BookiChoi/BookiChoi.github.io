@@ -18,8 +18,8 @@ export const result: BpTab = {
     const small = (y: number, big: string, label: string) => { k.text(rx, y, big, { size: 34, font: 'mono', w: 700, count: 5 }); k.text(rx, y + 25, label, { size: 16.2, ink: 'ink2', maxW: 298, lh: 20 }); };
     k.line([[rx - 22, 132], [rx - 22, 316]], { ink: 'line', w: 1 });
     small(150, `${f1(POST.Manhattan)}% · ${f1(POST.Brooklyn)}%`, L('Manhattan · Brooklyn, a year after COVID', 'Manhattan · Brooklyn, 코로나 후 연 성장률'));
-    small(216, `${f1(UNL_MH)}%`, L(`of ${UNL_TOTAL} unlicensed listings, in Manhattan`, `미등록 ${UNL_TOTAL}개 중 Manhattan`));
-    small(282, `${f1(HOSTS(15))}% · ${f1(HOSTS(35))}%`, L('at-risk revenue, top 15 · top 35 hosts', '위험 매출 중 상위 15명 · 35명'));
+    small(216, `${f1(UNL_MH)}%`, L(`Manhattan · of ${UNL_TOTAL} unlicensed, by count`, `미등록 ${UNL_TOTAL}개 중 Manhattan · 매물 수 기준`));
+    small(282, `${f1(HOSTS(15))}% · ${f1(HOSTS(35))}%`, L('unlicensed revenue, top 15 · top 35 hosts', '미등록 매출 중 상위 15명 · 35명'));
     // ---- 18개 구분 누적 막대: 상위 4개가 차오른다 ----
     const bx = 52;
     const bw = 896;
@@ -43,7 +43,7 @@ export const result: BpTab = {
     k.line([[52, 536], [948, 536]], { ink: 'line', w: 1 });
     k.label(52, 566, L('RECOMMENDATION IN THE NOTEBOOK', '노트북에 적은 권고'), { ink: 'ink' });
     k.text(52, 604, L('Start with roughly the top 35 hosts', '상위 약 35명부터'), { size: 30, w: 700 });
-    const w1 = chip(k, 52, 644, L('80% of the at-risk revenue', '위험 매출의 80%'));
+    const w1 = chip(k, 52, 644, L('goal: 80% of the unlicensed revenue', '목표: 미등록 매출의 80%'));
     chip(k, 52 + w1 + 8, 644, L('a contact list small enough to act on', '바로 실행할 수 있는 크기의 연락 목록'));
     chip(k, 600, 600, L('revenue = estimate for the last 365 days', '매출 = 최근 365일 추정치'), { strong: true });
     chip(k, 600, 644, L('unlicensed: $7.0M, $5.7M in Manhattan', '미등록 $7.0M, 그중 Manhattan $5.7M'));

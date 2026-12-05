@@ -22,7 +22,7 @@ export const UNL_TOTAL = unl.reduce((a, r) => a + +r.listing_count, 0);
 /** 미등록 매물 중 Manhattan의 비중(%) */
 export const UNL_MH = +unl.find((r) => r.borough === 'Manhattan')!.share_of_all_unlicensed_pct;
 const cum = rows(hostCsv).map((r) => +r.cumulative_pct);
-/** 매출 순 상위 n명의 위험 매출 누적 비중(%) */
+/** 미등록 매출이 많은 순서로 상위 n명의 누적 비중(%) */
 export const HOSTS = (n: number) => cum[n - 1];
 
 if (import.meta.env.DEV) {
