@@ -1,4 +1,4 @@
-// 탭 03 DATA: 주인공 = 큰 "4,398"(최종 범위 키). 라벨된 시청시간 80.4~85.6% 띠, 두 출처 → 장르 그룹 8개 고정 표 도식,
+// 탭 03 DATA: 주인공 = 큰 "4,398"(최종 범위 key). 라벨된 시청시간 80.4~85.6% 띠, 두 출처 → 장르 8개 고정 표 도식,
 // 우선순위 순 8개 그룹의 평균 점유율 가로 막대(CSV에서 계산, 5% 점선, Drama 빗금), 작은 카드 셋(범위, IMDb 선택, 공개하지 않음). 문장은 03·05·10장 표현
 import type { BpTab } from '../index';
 import type { Kit } from '../../blueprintKit';
@@ -12,7 +12,7 @@ export const data: BpTab = {
     // ---- 주인공: 최종 범위 ----
     k.label(52, 118, L('THE FINAL SCOPE', '최종 범위'));
     k.text(48, 222, '4,398', { size: 104, font: 'mono', w: 700, count: true });
-    k.text(52, 264, L('keys', '키'), { size: 22, font: L('mono', 'body'), w: 600 });
+    k.text(52, 264, L('keys', 'key'), { size: 22, font: L('mono', 'body'), w: 600 });
     k.text(52, 292, L('A movie and a show with the same title count separately.', '제목이 같은 영화와 시리즈는 따로 셉니다.'), { size: 16.2, ink: 'ink2', maxW: 340, lh: 20 });
     // 커버리지 띠: 0~100% 막대 위 80.4~85.6% 구간
     const cy = 356;
@@ -48,7 +48,7 @@ export const data: BpTab = {
     k.arrow([rx + sw, 172], [tx - 4, tY + 22], { ink: 'ink', w: 1.6 }, 9, 1);
     k.arrow([rx + sw, 252], [tx - 4, tY + 42], { ink: 'ink', w: 1.6 }, 9, 2);
     k.card(tx, tY, 948 - tx, 64, { ink: 'ink', w: 2.5 }, 'fixed table');
-    k.text(tx + 12, tY + 26, L('8 genre groups', '장르 그룹 8개'), { size: 16.2, font: L('mono', 'body'), w: 700 });
+    k.text(tx + 12, tY + 26, L('8 genres', '장르 8개'), { size: 16.2, font: L('mono', 'body'), w: 700 });
     k.text(tx + 12, tY + 48, L('fixed table', '고정 매핑표'), { size: 16.2, ink: 'ink2' });
 
     // ---- 오른쪽: 우선순위 순 평균 점유율 ----
@@ -73,7 +73,7 @@ export const data: BpTab = {
     // 가장 큰 그룹(Crime & Thriller)의 막대에서 내린 표식: 본문 08장 "so a large group can hide opposite moves"
     const gy = by + 16 + PRIORITY.indexOf('Crime & Thriller') * 20 + 10;
     k.line([[934, gy], [944, gy], [944, y5 - 6]], { ink: 'ink2', w: 1.3 });
-    k.text(948, y5 + 6, L('so a large group can hide opposite moves', '큰 그룹 안의 반대 움직임이 가려질 수 있습니다'), { size: 16.2, ink: 'ink2', anchor: 'end', maxW: 200, lh: 18 });
+    k.text(948, y5 + 6, L('so a large genre can hide opposite moves', '큰 장르 안의 반대 움직임이 가려질 수 있습니다'), { size: 16.2, ink: 'ink2', anchor: 'end', maxW: 200, lh: 18 });
 
     // ---- 아래: 작은 카드 셋 ----
     const ky = 518;
@@ -88,7 +88,7 @@ export const data: BpTab = {
       k.label(x + 14, ky + 24, h, { ink: 'ink' });
       let end = k.text(x + 14, ky + 46, t, { size: 16.2, ink: 'ink2', maxW: cw - 28, lh: 19 }).y;
       // 범위 크기 세 가지가 모두 계획의 상한을 넘어 analyst가 멈췄다(03장)
-      if (i === 0) end = item(k, x + 14, end + 2, L('7,342 · 5,548 · 4,287 keys:', '7,342 / 5,548 / 4,287 키:'), L('all three scope sizes were above the plan’s cap of 3,000.', '범위 크기 세 가지가 모두 계획의 상한 3,000을 넘었습니다.'), cw - 28) + 2;
+      if (i === 0) end = item(k, x + 14, end + 2, L('7,342 · 5,548 · 4,287 keys:', '7,342 / 5,548 / 4,287 key:'), L('all three scope sizes were above the plan’s cap of 3,000.', '범위 크기 세 가지가 모두 계획의 상한 3,000을 넘었습니다.'), cw - 28) + 2;
       k.card(x, ky, cw, end - ky - 19 + 16, { ink: 'line', w: 1.3 }, h);
       x += cw + 16;
     });

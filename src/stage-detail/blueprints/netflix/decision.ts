@@ -1,5 +1,5 @@
 // 탭 02 DECISION: 주인공 = 큰 질문(04장 결정을 줄인 라벨). 분기도(답에 따라 달라지는 것, 실제로 일어난 쪽 굵게),
-// 의미(기준선, 잠정), 날짜 있는 예측(타임라인), 작은 카드 둘(왜 Netflix, AI 코치 비판). 문장은 02·04·07장 표현
+// 의미(기준선, 잠정), 날짜가 있는 예측(타임라인), 작은 카드 둘(왜 Netflix, AI 코치 비판). 문장은 02·04·07장 표현
 import type { BpTab } from '../index';
 import type { Kit } from '../../blueprintKit';
 
@@ -53,9 +53,9 @@ export const decision: BpTab = {
     k.card(rx, ry - 6, pw + 24, 34, { ink: 'ink', w: 1.4, dash: [5, 4] }, 'provisional');
     k.text(rx + 12, ry + 15.5, prov, { size: 16.2, font: L('mono', 'body'), w: 700 });
 
-    // ---- 오른쪽 아래: 날짜 있는 예측 ----
+    // ---- 오른쪽 아래: 날짜가 있는 예측 ----
     let py = ry + 70;
-    k.label(rx, py, L('A DATED PREDICTION', '날짜 있는 예측'));
+    k.label(rx, py, L('A DATED PREDICTION', '날짜가 있는 예측'));
     py += 42; // 작성 날짜는 선 위(본문 표기 그대로라 길어서 오른쪽 라벨과 한 줄에 안 들어간다)
     k.circle(rx + 8, py, 7, { ink: 'ink', w: 2 }, { ink: 'ink' });
     k.line([[rx + 15, py], [rx + rw - 30, py]], { ink: 'line', w: 1.5, dash: [5, 4] }, true);
@@ -63,7 +63,7 @@ export const decision: BpTab = {
     k.text(rx, py - 16, L('12 November 2026', '2026년 11월 12일'), { size: 16.2, font: L('mono', 'body'), w: 600 });
     k.text(rx + rw, py + 28, L('Q1 2027 (expected)', '2027년 1분기(예상)'), { size: 16.2, font: L('mono', 'body'), w: 600, anchor: 'end' });
     k.text(rx + rw, py + 48, L("Netflix's first annual report", 'Netflix의 첫 연간 보고서'), { size: 16.2, ink: 'ink2', anchor: 'end' });
-    py = k.text(rx, py + 84, L("Each tested group's second-half 2026 share will be within 2 pp of its first-half 2026 share.", '검정한 각 그룹의 2026년 하반기 점유율은 상반기와 2pp 안에서 같을 것입니다.'), { size: 17, w: 600, maxW: rw, lh: 22 }).y;
+    py = k.text(rx, py + 84, L("Each tested genre's second-half 2026 share will be within 2 pp of its first-half 2026 share.", '검정한 각 장르의 2026년 하반기 점유율은 상반기와 2pp 안에서 같을 것입니다.'), { size: 17, w: 600, maxW: rw, lh: 22 }).y;
     k.text(rx, py + 4, L('It can fail simply because the 2026 slate differs.', '2026년 라인업이 달라서 틀릴 수도 있습니다.'), { size: 16.2, ink: 'ink2', maxW: rw, lh: 20 });
 
     // ---- 아래: 작은 카드 둘 ----

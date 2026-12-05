@@ -19,7 +19,7 @@ export const SCIFI = 'Sci-Fi & Fantasy';
 /** 그룹 → 반기별 점유율(%) */
 export const SHARE: Record<string, number[]> = Object.fromEntries(GROUPS.map((g) => [g, HALVES.map((h) => Number(shares.find((r) => r.genre === g && r.half === h)!.share_pct))]));
 
-/** 장르 그룹 8개, 본문(05장)의 우선순위 순서 */
+/** 장르 8개, 본문(05장)의 우선순위 순서 */
 export const PRIORITY = ['Documentary & Reality', 'Kids & Family', 'Animation', SCIFI, 'Crime & Thriller', 'Action & Adventure', 'Comedy & Romance', 'Drama'];
 /** 그룹별 반기 평균 점유율(%), Drama 포함 56행 전부 */
 export const MEAN: Record<string, number> = Object.fromEntries(PRIORITY.map((g) => { const v = shares.filter((r) => r.genre === g).map((r) => Number(r.share_pct)); return [g, v.reduce((a, b) => a + b, 0) / v.length]; }));

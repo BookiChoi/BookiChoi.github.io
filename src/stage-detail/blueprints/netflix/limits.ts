@@ -17,8 +17,8 @@ export const limits: BpTab = {
 
     // ---- 숫자 카드 ----
     const cards: [string, string][] = L(
-      [['7', 'half-years only'], ['57.0%', "of labelled hours land in a group different from the group of the title's first IMDb genre"], ['725', 'ambiguous keys, none checked by hand'], ['0 / 5,040', 'orderings pass at 2 pp in the first check: hard to pass even by chance']],
-      [['7', '반기 7개뿐입니다'], ['57.0%', '라벨 시간이 그 타이틀의 첫 IMDb 장르가 속한 그룹과 다른 그룹에 들어갑니다'], ['725', '모호한 키를 손으로 확인하지 않았습니다'], ['0 / 5,040', '2pp 통과(첫 번째 검정 기준): 우연으로도 통과하기 어렵습니다']],
+      [['7', 'half-years only'], ['57.0%', "of labelled hours land in a genre different from the one the title's first IMDb genre would give"], ['725', 'ambiguous keys, none checked by hand'], ['0 / 5,040', 'orderings pass at 2 pp in the first check: hard to pass even by chance']],
+      [['7', '반기 7개뿐입니다'], ['57.0%', '라벨 시간이 그 타이틀의 첫 IMDb 장르로 정했을 때와 다른 장르에 들어갑니다'], ['725', '모호한 key를 손으로 확인하지 않았습니다'], ['0 / 5,040', '2pp 통과(첫 번째 검정 기준): 우연으로도 통과하기 어렵습니다']],
     );
     // 카드 높이 = 가장 긴 글 아래 + 여백(꺾쇠와 글 사이 PAD_MIN 이상)
     const ends = cards.map(([n, c], i) => {

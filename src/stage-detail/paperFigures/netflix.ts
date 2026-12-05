@@ -1,7 +1,7 @@
 // Netflix 결과 종이의 그림. 숫자는 src/data/netflix/*.csv(분석 레포 outputs/q1에서 복사한 집계값만: 제목·ID 열 없음)와 본문(en.md·ko.md)에서만 온다.
 //   check_matrix.csv, shares_c1.csv, shift_bars.csv: 청사진과 같은 파일(blueprints/netflix/data.ts가 읽는다)
 //   perm_null_c1.csv  = chart4a_perm_null_check1.csv 그대로(반기 순서 5,040가지 각각에서 "가장 나은 그룹의 첫 번째 검정 margin" M과 그 개수 n)
-//   shares_c2.csv     = shares_all_variants.csv의 variant c2 행(반기마다 시청시간 상위 10개 키를 뺀 점유율, 56행)
+//   shares_c2.csv     = shares_all_variants.csv의 variant c2 행(반기마다 시청시간 상위 10개 key를 뺀 점유율, 56행)
 // 그림 안 라벨(새 문구)은 이 파일의 T에 영·한으로 둔다. 본문보다 넓게 읽히는 말을 쓰지 않는다(첫 번째 검정의 값에는 그 이름을 붙인다)
 import checkCsv from '../../data/netflix/check_matrix.csv?raw';
 import permCsv from '../../data/netflix/perm_null_c1.csv?raw';
@@ -49,23 +49,23 @@ const T = {
   weakest: { en: 'Weakest step toward the pattern, first check', ko: '패턴 방향으로 가장 약한 전환, 첫 번째 검정' },
   weakestTop10: { en: 'Weakest step toward the pattern, top 10 removed', ko: '패턴 방향으로 가장 약한 전환, 상위 10개 제외' },
   no: { en: 'NO', ko: '없음' }, // 청사진 RESULT 탭과 같은 말
-  noSub: { en: `${PASSED} of ${GROUPS.length} groups pass`, ko: `${GROUPS.length}개 그룹 중 통과 ${PASSED}` },
+  noSub: { en: `${PASSED} of ${GROUPS.length} genres pass`, ko: `${GROUPS.length}개 장르 중 통과 ${PASSED}` },
   c7: { en: 'SEVEN HALF-YEARS ONLY', ko: '반기 7개뿐' },
-  cCoarse: { en: 'COARSE GROUPS', ko: '거친 그룹' },
-  coarseNote: { en: "of labelled hours land in a group different from the group of the title's first IMDb genre", ko: '라벨 시간이 그 타이틀의 첫 IMDb 장르가 속한 그룹과 다른 그룹에 들어갑니다' },
-  cLarge: { en: 'A LARGE GROUP CAN HIDE OPPOSITE MOVES · AVERAGE SHARE', ko: '큰 그룹 안의 반대 움직임이 가려질 수 있음 · 평균 점유율' },
-  cMatch: { en: 'MATCHING · AMBIGUOUS KEYS', ko: '매칭 · 모호한 키' },
+  cCoarse: { en: 'COARSE GENRES', ko: '거친 장르' },
+  coarseNote: { en: "of labelled hours land in a genre different from the one the title's first IMDb genre would give", ko: '라벨 시간이 그 타이틀의 첫 IMDb 장르로 정했을 때와 다른 장르에 들어갑니다' },
+  cLarge: { en: 'A LARGE GENRE CAN HIDE OPPOSITE MOVES · AVERAGE SHARE', ko: '큰 장르 안의 반대 움직임이 가려질 수 있음 · 평균 점유율' },
+  cMatch: { en: 'MATCHING · AMBIGUOUS KEYS', ko: '매칭 · 모호한 key' },
   byVotes: { en: 'settled by most votes', ko: '투표 수가 가장 많은 작품으로 정함' },
   noHand: { en: 'none checked by hand', ko: '손으로 확인하지 않음' },
   cCover: { en: 'COVERAGE · UNLABELLED HOURS, % OF IN-SCOPE HOURS', ko: '커버리지 · 범위 안 시간 중 라벨 없는 시간, %' },
   notSteady: { en: 'not rising steadily', ko: '꾸준히 오른 것은 아님' },
   cNotDone: { en: 'NOT DONE', ko: '하지 않은 것' },
   notDone: { en: ['a planted-pattern test', 'an alternative genre mapping', 'a per-half scope', 'hand checks of ambiguous matches'], ko: ['심어 둔 패턴 시험', '대체 장르 매핑', '반기별 범위', '모호한 매칭의 손 확인'] },
-  stripPass: { en: 'groups pass at 2 pp', ko: '2pp를 통과한 그룹' },
+  stripPass: { en: 'genres pass at 2 pp', ko: '2pp를 통과한 장르' },
   stripClosest: { en: 'the closest, first check', ko: '가장 가까웠던 값, 첫 번째 검정' },
   stripChance: { en: 'orderings pass at 1.5 pp, first check', ko: '1.5pp를 통과한 순서, 첫 번째 검정' },
   histTitle: { en: `${num(TOTAL)} ORDERINGS OF THE HALF-YEARS · FIRST CHECK`, ko: `반기 순서 ${num(TOTAL)}가지 · 첫 번째 검정` },
-  histAxis: { en: "best group's weakest step toward the pattern, pp", ko: '그룹 중 가장 높은 값(패턴 방향 최소 전환), pp' },
+  histAxis: { en: "best genre's weakest step toward the pattern, pp", ko: '장르 중 가장 높은 값(패턴 방향 최소 전환), pp' },
   observed: { en: 'observed', ko: '관측' },
   threshold: { en: 'Pass threshold', ko: '통과 기준' },
   linesTitle: { en: 'SHARE OF VIEWING HOURS, % · SCI-FI & FANTASY IN BOLD', ko: '시청시간 점유율, % · 굵은 선이 SCI-FI & FANTASY' },
@@ -271,7 +271,7 @@ const lines: PaperFigure = {
   alt: (state, lang) => linesAlt(!!state.top10, lang),
 };
 
-/** 날짜 있는 예측의 그림: 관측된 2026년 상반기 점유율(숫자 + 굵은 눈금)과 그 위아래 2pp 띠만. 미래 값은 그리지 않는다. 띠는 그룹마다 같은 크기(높이가 점유율을 뜻하지 않는다) */
+/** 날짜가 있는 예측의 그림: 관측된 2026년 상반기 점유율(숫자 + 굵은 눈금)과 그 위아래 2pp 띠만. 미래 값은 그리지 않는다. 띠는 그룹마다 같은 크기(높이가 점유율을 뜻하지 않는다) */
 const predict: PaperFigure = {
   id: 'predict',
   chapter: '07',
@@ -368,7 +368,7 @@ const limitsB = row2('limitsB', [
       });
     },
   },
-  { // 모호한 키 725개 중 668개는 투표 수로
+  { // 모호한 key 725개 중 668개는 투표 수로
     title: (l) => T.cMatch[l],
     alt: (l) => `${T.cMatch[l]}: ${BODY.keys}. ${BODY.byVotes} ${T.byVotes[l]}. ${T.noHand[l]}.`,
     draw(k, x, y, w, em, lang) {

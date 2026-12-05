@@ -1,6 +1,6 @@
 ---
 title: "Do Netflix Genres Follow the Calendar?"
-summary: "Do genre groups take turns gaining and losing Netflix viewing hours by half-year? The rule was set before the analysis. No tested group passed."
+summary: "Do genres take turns gaining and losing Netflix viewing hours by half-year? The rule was set before the analysis. No tested genre passed."
 company: "Netflix"
 dataset: "Netflix What We Watched reports (H1 2023 – H1 2026); IMDb Non-Commercial Datasets (genre labels only)"
 coverHue: 210
@@ -12,9 +12,9 @@ attribution:
 
 ## 01 The answer first
 
-There was one question. Does any genre group's share of Netflix viewing hours move one way in every first-half-to-second-half step and the opposite way in every second-half-to-first-half step, by at least 2 percentage points (pp) each time?
+There was one question. Does any genre's share of Netflix viewing hours move one way in every first-half-to-second-half step and the opposite way in every second-half-to-first-half step, by at least 2 percentage points (pp) each time?
 
-Among the genre groups tested, none passes: not at 2 pp, not at 1.5 pp or 3 pp. That is an absence of evidence under a strict rule, not proof that no seasonality exists.
+Among the genres tested, none passes: not at 2 pp, not at 1.5 pp or 3 pp. That is an absence of evidence under a strict rule, not proof that no seasonality exists.
 
 ## 02 Why this company
 
@@ -25,7 +25,7 @@ I wanted a real company and recent data the company published itself. Netflix's 
 Two sources, two jobs.
 
 - **Viewing hours:** Netflix What We Watched, seven half-year reports (H1 2023 to H1 2026).
-- **Genre labels:** IMDb Non-Commercial Datasets (basics, ratings, akas), used only to label genres. A priority-ordered table groups IMDb genres into eight genre groups. It was committed before any genre share was computed.
+- **Genre labels:** IMDb Non-Commercial Datasets (basics, ratings, akas), used only to label genres. IMDb genres were grouped into eight genres. A title with several IMDb genres goes to the one that comes first in a fixed priority order. The table was committed before any genre share was computed.
 - **Why IMDb, not TMDB:** The first plan was TMDB. I switched because IMDb needs no API key, and local files pinned by checksum make the labelling reproducible.
 - **Scope:** the biggest titles, aiming at 80% of viewing hours. The analyst stopped because all three scope sizes (7,342, 5,548 and 4,287 keys) were above the plan's cap of 3,000, and offered options. I chose to raise the cap to 4,500, before any label or genre share existed. The final scope is 4,398 keys; a movie and a show with the same title count separately.
 - **Coverage:** labelled hours are 80.4% to 85.6% of all listed viewing hours in every half-year.
@@ -33,7 +33,7 @@ Two sources, two jobs.
 ## 04 The question behind the decision
 
 - **The decision:** how content planning and release scheduling leads weight genres in the second-half (July–December) release and licensing plan, compared with the first half.
-- **The question:** does any genre group follow the calendar, up in every first-half-to-second-half step and down in every second-half-to-first-half step, or the reverse?
+- **The question:** does any genre follow the calendar, up in every first-half-to-second-half step and down in every second-half-to-first-half step, or the reverse?
 - **What each answer changes** (written in the questions document before any analysis):
   - A pass: use the seasonal pattern as a planning assumption. Raise that genre's weight in its rising half by at most its average observed shift, and leave a dated prediction to be scored.
   - No pass: don't plan the genre mix on seasonal shifts. Use the latest half-year's mix as the baseline.
@@ -44,11 +44,11 @@ Two sources, two jobs.
 
 The analysis plan was approved, and the mapping table committed, before any genre share was computed.
 
-- **Tested:** genre groups averaging at least a 5% share. That is seven of the eight groups; Drama (4.88%) falls just under.
+- **Tested:** genres averaging at least a 5% share. That is seven of the eight; Drama (4.88%) falls just under.
 - **Pass:** the same direction in every first-half-to-second-half step, the opposite in every second-half-to-first-half step, at least 2 pp each time, in all three checks: (1) all labelled titles, (2) without each half-year's top 10 titles, (3) new and carried-over titles separately.
 - **Sensitivity:** 1.5 pp and 3 pp. A permutation test over the order of the half-years shows how often a pass happens by chance.
 - **The 2 pp:** a fixed value with no business basis. The question-coach flagged it, and the top-10 cutoff, as asserted without a basis tied to observed noise. A noise-scale argument was added later; it is not a business reason.
-- **Labels:** IMDb genres map to eight groups by fixed priority: Documentary & Reality, Kids & Family, Animation, Sci-Fi & Fantasy, Crime & Thriller, Action & Adventure, Comedy & Romance, Drama. Claude drafted the table and I approved it.
+- **Labels:** IMDb genres map to eight genres by fixed priority: Documentary & Reality, Kids & Family, Animation, Sci-Fi & Fantasy, Crime & Thriller, Action & Adventure, Comedy & Romance, Drama. Claude drafted the table and I approved it.
 
 ## 06 How I tested it
 
@@ -59,12 +59,12 @@ The analysis plan was approved, and the mapping table committed, before any genr
 
 ## 07 What I found
 
-- **No pass.** Of the seven genre groups tested, none passes at 2 pp, and none at 1.5 pp or 3 pp.
-- **The closest:** Sci-Fi & Fantasy. In the first check its weakest step moved 0.49 pp, the best of any group. Without each half-year's top 10 titles, its margin falls to −0.54 pp.
+- **No pass.** Of the seven genres tested, none passes at 2 pp, and none at 1.5 pp or 3 pp.
+- **The closest:** Sci-Fi & Fantasy. In the first check its weakest step moved 0.49 pp, the best of any genre. Without each half-year's top 10 titles, its margin falls to −0.54 pp.
 - **Chance:** in the first check, across all 5,040 orderings of the half-years, none passes at 2 pp and 24 pass at 1.5 pp (0.48%).
 - **A weak lead, not a finding:** Sci-Fi & Fantasy's average aligned shift is 1.85 pp (95% interval 0.33 to 3.46). The interval resamples titles, not years, and rests on one jump, +4.86 pp from the first to the second half of 2025, which coincides with Stranger Things and Wednesday.
 - **What it means:** by the decision rule, the second-half genre mix is not planned on seasonal shifts. The baseline is the latest half-year's mix, and it is provisional.
-- **A dated prediction (12 November 2026):** each tested group's second-half 2026 share will be within 2 pp of its first-half 2026 share. It will be scored when Netflix's first annual report is out (expected Q1 2027), and it is not scorable if second-half 2026 cannot be derived from it. It can fail simply because the 2026 slate differs.
+- **A dated prediction (12 November 2026):** each tested genre's second-half 2026 share will be within 2 pp of its first-half 2026 share. It will be scored when Netflix's first annual report is out (expected Q1 2027), and it is not scorable if second-half 2026 cannot be derived from it. It can fail simply because the 2026 slate differs.
 
 ## 08 What it can't tell you
 
@@ -72,7 +72,7 @@ This is not proof that there is no seasonality; it means this rule, on this data
 
 - **A strict rule:** it is hard to pass even by chance (none of 5,040 orderings at 2 pp in the first check). It was never tested on a planted seasonal pattern.
 - **Seven half-years** only.
-- **Coarse groups:** 57.0% of labelled hours land in a group different from the group of the title's first IMDb genre. Crime & Thriller averages 30.94%, so a large group can hide opposite moves. No alternative mapping was run.
+- **Coarse genres:** 57.0% of labelled hours land in a genre different from the one the title's first IMDb genre would give. Crime & Thriller averages 30.94%, so a large genre can hide opposite moves. No alternative mapping was run.
 - **Matching:** 725 ambiguous keys, none checked by hand. The pilot check was done by an AI.
 - **Coverage:** unlabelled hours are 3.08% of in-scope hours in the first half-year and 4.49% in the last, not rising steadily. Titles below Netflix's listing threshold are missing. Shares reflect what Netflix released and licensed, not only what viewers wanted.
 - **Big titles:** the Sci-Fi & Fantasy rise is one observation. Removing each half-year's top 10 titles cannot tell "big titles add noise" from "big titles are scheduled in the same half every year".
@@ -85,6 +85,7 @@ AI agents did most of the research, planning, running and checking. I decided fr
 
 - **What I did:** decided the company and the question; approved the data plan and the analysis plan; approved the genre mapping table (Claude drafted it); reviewed the conclusions and recommendations, which Claude drafted from the validated results.
 - **The AI agents:** researcher (research and the data-feasibility check), question-coach (critique of the questions), analyst (analysis plan, then the run), validator (recomputation), critic (argued against the conclusions). The main Claude session ran them and made the commits.
+- **Chat:** I used GPT, Gemini and Claude chat to ask and check.
 - **The gates:** the pipeline stopped until I acted. At the data plan I decided the genre source, the primary-genre rule, a pilot, a coverage rule and multiple-testing handling. At the analysis plan I decided the third check, the labelling scope, the matching stages, the permutation null and the frozen mapping table.
 - **What the process caught:** a source check of the research found two claims the cited pages did not support (one link returned 404), and both were marked "do not use". The analyst stopped twice, as the plan required: when every scope target was over the cap, and at the pilot check.
 - **Where the critic changed the conclusions:** the critic agreed the numbers were right but challenged how they were read. The insights were revised after it: the claim about big titles was cut to one observation, "recomputed independently" became "recomputed by the validator" (only the steps after the hours table are independent), and a weak Sci-Fi & Fantasy lead was added. The baseline is marked provisional and comes with a dated prediction. Most points were accepted, some as limits. The point about the small "new titles" group was only partly accepted, because the first check fails on its own. None was rejected outright.

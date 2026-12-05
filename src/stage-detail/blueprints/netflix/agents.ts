@@ -70,6 +70,8 @@ export const agents: BpTab = {
     const kx = 652;
     k.label(kx, gy, L('WHO DID WHAT', '누가 무엇을'));
     const ky = k.text(kx, gy + 28, L('AI agents did most of the research, planning, running and checking.', 'AI 에이전트가 조사, 계획, 실행, 검증의 대부분을 했습니다.'), { size: 16.2, w: 700, maxW: 296, lh: 20 }).y;
-    k.text(kx, ky + 6, L('I decided from the options they laid out, and passed the results on to the next step.', '저는 에이전트가 낸 선택지 중에서 결정했고, 결과를 받아 다음 단계로 넘겼습니다.'), { size: 16.2, ink: 'ink2', maxW: 296, lh: 20 });
+    const wy = k.text(kx, ky + 6, L('I decided from the options they laid out, and passed the results on to the next step.', '저는 에이전트가 낸 선택지 중에서 결정했고, 결과를 받아 다음 단계로 넘겼습니다.'), { size: 16.2, ink: 'ink2', maxW: 296, lh: 20 }).y;
+    // 도구 줄(네 프로젝트 공통 문장)
+    k.text(kx, wy + 8, [[L('Chat: ', '채팅: '), 700], [L('I used GPT, Gemini and Claude chat to ask and check.', 'GPT, Gemini, Claude 채팅으로 묻고 확인했습니다.'), 400]], { size: 16.2, ink: 'ink2', maxW: 296, lh: 20 });
   },
 };
