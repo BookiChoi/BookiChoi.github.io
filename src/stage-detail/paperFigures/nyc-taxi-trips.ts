@@ -17,7 +17,7 @@ import type { Kit, Pt } from '../blueprintKit';
 import type { Region } from '../paperText';
 import type { Lang, PaperFigure, PaperSection } from './index';
 
-const MARK = '#F7B731'; // 강조색(도형만): 표지 택시 마크, 청사진 강조색과 같은 값. 크림색 종이 위 대비가 낮아 글자에는 쓰지 않는다
+export const MARK = '#F7B731'; // 강조색(도형만): 표지 택시 마크, 청사진 강조색과 같은 값. 크림색 종이 위 대비가 낮아 글자에는 쓰지 않는다
 
 // ---- 데이터 ----
 const rows = (csv: string) => {

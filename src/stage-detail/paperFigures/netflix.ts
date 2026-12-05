@@ -11,7 +11,7 @@ import { CLOSEST, CLOSEST_C2, GROUPS, HALVES, JUMP, MEAN, PRIORITY, SCIFI, SHARE
 import type { Region } from '../paperText';
 import type { Lang, PaperFigure, PaperSection } from './index';
 
-const MARK = '#E50914'; // 강조색(도형만): netflix 표지 카드의 마크 색, 청사진 강조색과 같다(coverArt, blueprints/netflix)
+export const MARK = '#E50914'; // 강조색(도형만): netflix 표지 카드의 마크 색, 청사진 강조색과 같다(coverArt, blueprints/netflix)
 const rows = (csv: string) => csv.trim().split(/\r?\n/).slice(1).map((l) => l.split(','));
 
 // ---- 데이터 ----

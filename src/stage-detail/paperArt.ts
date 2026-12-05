@@ -32,7 +32,7 @@ export function drawPaperPage(x: CanvasRenderingContext2D, w: number, page: Pape
     } else {
       x.globalAlpha = o.a ?? 1;
       for (const g of o.segs) {
-        x.font = fontCss(o.font, g.w, o.size, f);
+        x.font = fontCss(o.font, g.w, o.size * (g.z ?? 1), f);
         x.fillStyle = g.c ?? colors[o.ink];
         x.fillText(g.s, o.x + g.x, o.y);
         if (g.u) x.fillRect(o.x + g.x, o.y + o.size * 0.1, x.measureText(g.s).width, Math.max(1 / k, o.size * 0.06));

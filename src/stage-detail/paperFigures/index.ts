@@ -3,10 +3,10 @@
 // 높이는 상태와 무관해야 한다(만져도 쪽 나누기가 바뀌지 않게). 좌표는 쪽 좌표(읽기 화면 CSS px), em = 종이 글자 크기
 import type { Kit } from '../blueprintKit';
 import type { PaperDoc, Region } from '../paperText';
-import { airbnb, airbnbSections } from './airbnb-nyc';
-import { netflix, netflixSections } from './netflix';
-import { nyc, nycSections } from './nyc-taxi-trips';
-import { retail, retailSections } from './online-retail';
+import { airbnb, airbnbSections, MARK as airbnbMark } from './airbnb-nyc';
+import { netflix, netflixSections, MARK as netflixMark } from './netflix';
+import { nyc, nycSections, MARK as nycMark } from './nyc-taxi-trips';
+import { retail, retailSections, MARK as retailMark } from './online-retail';
 
 export type Lang = 'en' | 'ko';
 /** 만질 수 있는 영역의 값(영역의 key → 값). slug별로 메모리에만 둔다(scene3d) */
@@ -51,11 +51,15 @@ export interface PaperSection { id: string; title?: string; blocks?: PaperCopy[s
 const SECTIONS: Record<string, Record<Lang, PaperSection[]>> = { netflix: netflixSections, 'nyc-taxi-trips': nycSections, 'airbnb-nyc': airbnbSections, 'online-retail': retailSections };
 type Blocks = PaperDoc['chapters'][number]['blocks'];
 type Inl = Extract<Blocks[number], { t: 'p' }>['inl'];
-const inl = (s: string): Inl => s.split('**').map((t, i): Inl[number] => [t, i % 2 ? 'b' : 'n']).filter(([t]) => t);
-const toBlocks = (bs: PaperCopy[string]): Blocks => bs.map((b): Blocks[number] => (typeof b === 'string' ? { t: 'p', inl: inl(b) } : { t: 'ul', items: b.map(inl) }));
+/** `**…**` = 굵게, `^^…^^` = 인라인 강조(1.3배 + 형광펜: 답의 숫자·말, 처음 풀이하는 용어, 핵심 분모에만. 쪽마다 2~4곳) */
+const inl = (s: string): Inl => s.split(/(\*\*.+?\*\*|\^\^.+?\^\^)/).map((t): Inl[number] => (t.startsWith('**') ? [t.slice(2, -2), 'b'] : t.startsWith('^^') ? [t.slice(2, -2), 'e'] : [t, 'n'])).filter(([t]) => t);
+/** 문단 맨 앞 표기: `>> ` = 리드(풀이의 첫 문장, 1.25em), `>- ` = 줄인 리드(1.15em: 그 쪽이 넘칠 때만), `!! ` = 한계 줄(라벨은 엔진이 붙인다) */
+const toBlocks = (bs: PaperCopy[string]): Blocks => bs.map((b): Blocks[number] => (typeof b !== 'string' ? { t: 'ul', items: b.map(inl) } : b.startsWith('>> ') ? { t: 'lead', inl: inl(b.slice(3)) } : b.startsWith('>- ') ? { t: 'lead', inl: inl(b.slice(3)), size: 1.15 } : b.startsWith('!! ') ? { t: 'limit', inl: inl(b.slice(3)) } : { t: 'p', inl: inl(b) }));
+/** 형광펜 밑줄의 색 = 그 프로젝트 종이 그림의 강조색 */
+const MARKS: Record<string, string> = { netflix: netflixMark, 'nyc-taxi-trips': nycMark, 'airbnb-nyc': airbnbMark, 'online-retail': retailMark };
 export function withCopy(doc: PaperDoc, slug: string, lang: Lang): PaperDoc {
   const secs = SECTIONS[slug]?.[lang];
-  if (secs) return { ...doc, chapters: secs.map((s) => { const from = doc.chapters.find((c) => c.num === s.src); return { num: s.id, title: s.title ?? from?.title ?? '', src: s.src, blocks: s.blocks ? toBlocks(s.blocks) : from?.blocks ?? [] }; }) };
+  if (secs) return { ...doc, mark: MARKS[slug], chapters: secs.map((s) => { const from = doc.chapters.find((c) => c.num === s.src); return { num: s.id, title: s.title ?? from?.title ?? '', src: s.src, q: /\?$/.test(s.title ?? ''), blocks: s.blocks ? toBlocks(s.blocks) : from?.blocks ?? [] }; }) };
   const copy = COPY[slug]?.[lang];
   if (!copy) return doc;
   return { ...doc, chapters: doc.chapters.map((c) => (copy[c.num] ? { ...c, blocks: toBlocks(copy[c.num]) } : c)) };

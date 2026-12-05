@@ -13,7 +13,7 @@ import type { Kit, Pt } from '../blueprintKit';
 import type { Region } from '../paperText';
 import type { Lang, PaperFigure, PaperSection } from './index';
 
-const MARK = '#FF385C'; // 강조색(도형만, 글자에는 쓰지 않는다). 종이색 #efe9dc 위 대비 2.91:1
+export const MARK = '#FF385C'; // 강조색(도형만, 글자에는 쓰지 않는다). 종이색 #efe9dc 위 대비 2.91:1
 const rows = (csv: string) => {
   const [head, ...body] = csv.trim().split(/\r?\n/).map((l) => l.split(','));
   return body.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]])));

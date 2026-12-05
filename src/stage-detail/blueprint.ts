@@ -143,7 +143,7 @@ export function buildArt(slug: string, lang: string, rows: [string, string][], t
 export async function loadArtFonts(text: string) {
   const f = fam();
   const sample = text.slice(0, 8000) || 'A';
-  await Promise.all((['mono', 'body'] as const).flatMap((font) => ([400, 600, 700] as const).map((w) => document.fonts.load(fontCss(font, w, 12, f), sample).catch(() => []))));
+  await Promise.all([...(['mono', 'body'] as const).flatMap((font) => ([400, 600, 700] as const).map((w) => document.fonts.load(fontCss(font, w, 12, f), sample).catch(() => []))), document.fonts.load(fontCss('display', 400, 12, f), sample).catch(() => [])]); // display = 종이의 영어 질문 문장
 }
 /** 그림 안 모든 글(글꼴 로드용) */
 export const artText = (art: BlueprintArt) => art.ops.flatMap((o) => (o.t === 'text' ? o.segs.map((g) => g.s) : [])).join(' ');
@@ -177,11 +177,11 @@ export function artSvg(art: BlueprintArt): SVGSVGElement {
       if (o.draw) { a.pathLength = 1; a.class = 'bp-draw'; if (typeof o.draw === 'number') a.style = `${style};--bp-step:${o.draw}`; } // 숫자 = 그 단계만큼 늦게(detail.css)
       svg.append(el('path', a));
     } else {
-      const t = el('text', { x: r2(o.x), y: r2(o.y), 'font-size': o.size, style: `fill:var(${CSS_VAR[o.ink]});font-family:var(${o.font === 'body' ? '--font-body' : '--font-mono'})` });
+      const t = el('text', { x: r2(o.x), y: r2(o.y), 'font-size': o.size, style: `fill:var(${CSS_VAR[o.ink]});font-family:var(${o.font === 'body' ? '--font-body' : o.font === 'display' ? '--font-display' : '--font-mono'})${o.font === 'display' ? ';font-style:italic' : ''}` });
       if (o.a !== undefined) t.setAttribute('fill-opacity', String(o.a));
       if (o.count) { counted = true; t.setAttribute('class', 'bp-count'); if (typeof o.count === 'number') t.setAttribute('style', `${t.getAttribute('style')};--bp-step:${o.count}`); } // 숫자 올라감(blueprintKit countUp)
       for (const g of o.segs) {
-        const s = el('tspan', { x: r2(o.x + g.x), 'font-weight': g.w });
+        const s = el('tspan', { x: r2(o.x + g.x), 'font-weight': o.font === 'display' ? 400 : g.w, ...(g.z ? { 'font-size': r2(o.size * g.z) } : {}) });
         s.textContent = g.s;
         t.append(s);
       }
@@ -218,7 +218,7 @@ export function drawArt(x: CanvasRenderingContext2D, art: Pick<BlueprintArt, 'op
       x.globalAlpha = o.a ?? 1;
       x.fillStyle = colors[o.ink];
       for (const g of o.segs) {
-        x.font = fontCss(o.font, g.w, o.size, f);
+        x.font = fontCss(o.font, g.w, o.size * (g.z ?? 1), f);
         if (g.c) x.fillStyle = g.c; // 조각별 색·밑줄(종이 글의 링크). 없으면 줄의 잉크 그대로
         x.fillText(g.s, o.x + g.x, o.y);
         if (g.u) x.fillRect(o.x + g.x, o.y + o.size * 0.1, x.measureText(g.s).width, Math.max(1 / scale, o.size * 0.06));

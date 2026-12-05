@@ -10,7 +10,7 @@ import type { Kit, Pt } from '../blueprintKit';
 import type { Region } from '../paperText';
 import type { Lang, PaperFigure, PaperSection } from './index';
 
-const MARK = '#E8BE72'; // 표지 마크 색. 크림 종이 위 대비가 낮아 도형에만 쓰고 글자에는 쓰지 않는다
+export const MARK = '#E8BE72'; // 표지 마크 색. 크림 종이 위 대비가 낮아 도형에만 쓰고 글자에는 쓰지 않는다
 const rows = (csv: string) => {
   const [head, ...body] = csv.trim().split(/\r?\n/).map((l) => l.split(','));
   return body.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]])));

@@ -5,7 +5,7 @@
 // 모델: 블록(Block) = 줄(Row)들의 묶음(글 문단은 줄 단위로 쪽을 넘고, 불릿 항목·그림·제목부는 쪼개지 않는다), 쪽(PaperPage) = 놓인 줄의 명령 + 영역(Region) 목록.
 // 영역은 지금 링크뿐이고, 만질 수 있는 요소(슬라이더·토글 등)가 같은 형식으로 들어올 자리다. 장(챕터)은 새 종이에서 시작하고 첫 장은 표제부와 같은 쪽을 쓴다
 import type { FigHint, FigState, Lang, PaperFigure } from './paperFigures';
-import { fam, fontCss, Kit, measure, type Font, type Op, type Rich, type SegStyle, type Weight } from './blueprintKit';
+import { emphSeg, fam, fontCss, Kit, measure, type Font, type Op, type Rich, type SegStyle, type Weight } from './blueprintKit';
 import { DESK } from './desk.config';
 
 const PAGES = DESK.desk3d.sheets.pages;
@@ -13,10 +13,12 @@ const TODO = 'TODO: 내 확인 필요';
 
 /** 읽기 화면 기하(CSS px): 종이 폭, A4 높이, 글자 크기(--pf) */
 export interface PaperGeo { w: number; h: number; pf: number }
-type Inline = [text: string, kind: 'n' | 'b' | 'a', href?: string];
-type Para = { t: 'p'; inl: Inline[] } | { t: 'todo' } | { t: 'ul'; items: Inline[][] } | { t: 'chart' } | { t: 'attr'; label: string; ps: string[] };
+/** kind: n 보통, b 굵게, a 링크, e 인라인 강조(1.3배 + 형광펜, 종이 구획의 `^^…^^`) */
+type Inline = [text: string, kind: 'n' | 'b' | 'a' | 'e', href?: string];
+/** lead = 풀이의 첫 문장(1.25em, 굵기 600. size로 그 쪽만 줄일 수 있다), limit = 쪽 끝의 한계 한 줄(0.9em, 옅은 잉크, 앞에 모노 라벨) */
+type Para = { t: 'p'; inl: Inline[] } | { t: 'lead'; inl: Inline[]; size?: number } | { t: 'limit'; inl: Inline[] } | { t: 'todo' } | { t: 'ul'; items: Inline[][] } | { t: 'chart' } | { t: 'attr'; label: string; ps: string[] };
 /** chapters[].src: 종이 구획(paperFigures의 PaperSection)일 때만 있다. 스크린리더가 읽을 본문 장 번호 */
-export interface PaperDoc { title: string; meta: [string, string][]; chapters: { num: string; title: string; blocks: Para[]; src?: string }[]; chartAr: number }
+export interface PaperDoc { title: string; meta: [string, string][]; chapters: { num: string; title: string; blocks: Para[]; src?: string; /** 질문 문장인 제목(종이 구획): 질문 단계 글자로 그린다 */ q?: boolean }[]; chartAr: number; /** 형광펜 밑줄의 색(프로젝트 강조색, 종이 구획) */ mark?: string }
 export interface Rect { x: number; y: number; w: number; h: number }
 /**
  * 쪽 위의 만질 수 있는 자리(쪽 좌표). label = 접근성 이름. link는 본문 글의 링크, 나머지는 그림(paperFigures)이 낸다:
@@ -123,8 +125,9 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: Lang, ui: PaperUi, 
   const em = (v: number) => v * pf;
   const x0 = em(2.2);
   const cw = W - 2 * x0;
-  const kit = () => new Kit(lang, 0, 1); // 최소 글자 검사 끔, 글 폭은 실제 크기로 잰다(브라우저 줄바꿈과 같게)
-  const rich = (inl: Inline[]): Rich => inl.map(([s, kind, href]): [string, Weight, SegStyle?] => (kind === 'b' ? [s, 700] : kind === 'a' ? [s, 400, { c: ui.link, u: true, r: href }] : [s, 400]));
+  // 최소 글자 검사 끔, 글 폭은 실제 크기로 잰다(브라우저 줄바꿈과 같게). 형광펜은 프로젝트 강조색 채움(강조색은 종이 위 글자 대비가 4.5:1에 못 미쳐 글자색으로는 쓰지 않는다)
+  const kit = () => { const k = new Kit(lang, 0, 1); k.hl = doc.mark ? { ink: 'ink', c: doc.mark, a: 0.7 } : null; return k; };
+  const rich = (inl: Inline[], base: Weight = 400): Rich => inl.map(([s, kind, href]): [string, Weight, SegStyle?] => (kind === 'b' ? [s, 700] : kind === 'e' ? emphSeg(s) : kind === 'a' ? [s, base, { c: ui.link, u: true, r: href }] : [s, base]));
   const probe = (r: Rich, o: TextSpec) => kit().text(0, 0, r, { size: em(o.size), font: o.font, w: o.w, maxW: o.maxW, soft: true });
   /** 글 한 덩이를 줄(Row)들로: 줄마다 자기 위 끝이 y = 0. 링크 조각은 영역이 된다 */
   const para = (key: string, x: number, r: Rich, o: TextSpec): Row[] => {
@@ -134,8 +137,11 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: Lang, ui: PaperUi, 
     const [asc, desc] = fontBox(font, o.w ?? 400);
     const k = kit();
     k.text(x, (lh - (asc + desc) * size) / 2 + asc * size, r, { size, lh, font, w: o.w, ink: o.ink, maxW: o.maxW, soft: true });
-    return k.ops.map((op, i): Row => {
-      if (op.t !== 'text') return { h: 0, ops: [], regions: [] };
+    const rows: Row[] = [];
+    let under: Op[] = []; // 글 줄 앞에 온 도형(형광펜)은 그 줄과 함께 움직인다
+    for (const op of k.ops) {
+      if (op.t !== 'text') { under.push(op); continue; }
+      const i = rows.length;
       const regions: LinkRegion[] = [];
       for (const g of op.segs) {
         if (!g.r) continue;
@@ -145,8 +151,10 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: Lang, ui: PaperUi, 
         if (last && last.href === g.r && Math.abs(last.x + last.w - gx) < 0.5) { last.w += gw; last.label += g.s; } // 같은 링크의 이어진 조각
         else regions.push({ kind: 'link', x: gx, y: 0, w: gw, h: lh, href: g.r, label: g.s });
       }
-      return { h: lh, ops: shift([op], -i * lh), regions, k: key, s: op.segs.map((g) => g.s).join('') };
-    });
+      rows.push({ h: lh, ops: shift([...under, op], -i * lh), regions, k: key, s: op.segs.map((g) => g.s).join('') });
+      under = [];
+    }
+    return rows;
   };
   /** 그림으로 된 한 줄(쪼개지 않는 덩이): draw가 위 끝 0에서 그리고 높이를 돌려준다 */
   const box = (draw: (k: Kit, rows: Row[]) => number): Row => {
@@ -203,12 +211,37 @@ export function paginate(doc: PaperDoc, geo: PaperGeo, lang: Lang, ui: PaperUi, 
     const out: Block[] = [];
     const figs = figures.filter((f) => f.chapter === ch.num);
     /** 그림 블록(쪼개지 않는다): 자리만 잡는 줄 하나 */
-    const fig = (at: PaperFigure['at']) => { for (const f of figs) if (f.at === at) { if (f.withPrev && out.length) out[out.length - 1].keepWithNext = true; out.push({ kind: 'figure', mt: em(0.6), mb: em(0.6), keepWithNext: f.withNext, nextWhole: f.withNext, rows: [{ h: f.height(cw, pf, lang), ops: [], regions: [], fig: f }] }); } };
-    const head = box((k, rows) => { rule(k, 0); return put(para('h2', x0, ch.title, { size: 1.15, lh: 1.3, w: 700, maxW: cw }), rows, 1 + em(0.8)); });
+    const fig = (at: PaperFigure['at']) => { for (const f of figs) if (f.at === at) { if (f.withPrev && out.length) out[out.length - 1].keepWithNext = true; out.push({ kind: 'figure', mt: em(0.4), mb: em(0.4), keepWithNext: f.withNext, nextWhole: f.withNext, rows: [{ h: f.height(cw, pf, lang), ops: [], regions: [], fig: f }] }); } };
+    // 질문 문장인 제목(종이 구획): 1.9~1.6em 중 한 줄에 드는 가장 큰 크기, 한 줄에 안 들면 1.6em 두 줄. en은 제목 서체(이탤릭), ko는 본문 서체 600
+    const qSpec = (): TextSpec => {
+      const font: Font = lang === 'en' ? 'display' : 'body';
+      const w: Weight = lang === 'en' ? 400 : 600;
+      const size = [1.9, 1.8, 1.7, 1.6].find((s) => probe(ch.title, { size: s, lh: 1.2, font, w, maxW: cw }).lines <= 1) ?? 1.6;
+      return { size, lh: 1.2, font, w, maxW: cw };
+    };
+    const head = box((k, rows) => { rule(k, 0); return put(para('h2', x0, ch.title, ch.q ? qSpec() : { size: 1.15, lh: 1.3, w: 700, maxW: cw }), rows, 1 + em(0.8)); });
     out.push({ kind: 'heading', mt: 0, mb: em(0.45 * 1.15), keepWithNext: true, rows: [{ ...head, k: 'h2', s: ch.title }] });
     fig('top');
     ch.blocks.forEach((b, bi) => {
       if (b.t === 'p') out.push({ kind: 'text', mt: 0, mb: em(0.4), split: true, rows: para('p', x0, rich(b.inl), { size: 1, lh: 1.5, maxW: cw }) });
+      else if (b.t === 'lead') out.push({ kind: 'text', mt: em(0.1), mb: em(0.3), split: true, rows: para('p', x0, rich(b.inl, 600), { size: b.size ?? 1.25, lh: 1.35, w: 600, maxW: cw }) });
+      else if (b.t === 'limit') {
+        // 한계 줄: 모노 라벨 + 0.9em 옅은 글(라벨 폭만큼 들여 쓴다). 쪼개지 않는다
+        const label = lang === 'ko' ? '한계' : 'LIMIT';
+        const ls: TextSpec = { size: 0.62, lh: 1.3, font: 'mono', w: 700, ink: 'ink2' };
+        const lw = probe(label, ls).w + em(0.7);
+        const rows = para('p', x0 + lw, rich(b.inl), { size: 0.9, lh: 1.4, ink: 'ink2', maxW: cw - lw });
+        if (rows.length) {
+          const [asc, desc] = fontBox('body', 400);
+          const k = kit();
+          k.rect(x0, 0, cw, 1, undefined, { ink: 'line' });
+          k.text(x0, em(0.35) + (em(0.9 * 1.4) - (asc + desc) * em(0.9)) / 2 + asc * em(0.9), label, { size: em(ls.size), font: 'mono', w: 700, ink: 'ink2' });
+          rows.forEach((r, i) => { rows[i] = { ...r, ops: shift(r.ops, em(0.35)), regions: r.regions.map((g) => ({ ...g, y: g.y + em(0.35) })) }; });
+          rows[0] = { ...rows[0], h: rows[0].h + em(0.35), ops: [...k.ops, ...rows[0].ops] };
+          rows.slice(1).forEach((r, i) => { rows[i + 1] = { ...r, ops: shift(r.ops, -em(0.35)), regions: r.regions.map((g) => ({ ...g, y: g.y - em(0.35) })) }; });
+        }
+        out.push({ kind: 'text', mt: em(0.3), mb: em(0.3), rows });
+      }
       else if (b.t === 'todo') out.push({ kind: 'todo', mt: 0, mb: em(0.4), rows: [box((k) => { bar(k, x0, 0, cw * 0.4, em(1.5)); return em(1.5); })] });
       else if (b.t === 'ul') {
         b.items.forEach((item, i) => {
