@@ -1,0 +1,11 @@
+service,rank,zone_name,share_pct
+yellow,1,Upper East Side South,4.47
+yellow,2,Midtown Center,4.11
+yellow,3,JFK Airport,4.00
+yellow,4,Upper East Side North,3.99
+yellow,5,Penn Station/Madison Sq West,3.07
+fhvhv,1,LaGuardia Airport,1.95
+fhvhv,2,JFK Airport,1.59
+fhvhv,3,Crown Heights North,1.31
+fhvhv,4,East New York,1.18
+fhvhv,5,Times Sq/Theatre District,1.14

@@ -1,0 +1,21 @@
+service,airport,rank,zone_name,share_pct
+yellow,JFK,1,JFK Airport,5.15
+yellow,JFK,2,Times Sq/Theatre District,4.31
+yellow,JFK,3,Flushing Meadows-Corona Park,2.49
+yellow,JFK,4,Midtown South,2.19
+yellow,JFK,5,Clinton East,2.09
+yellow,LaGuardia,1,Times Sq/Theatre District,6.00
+yellow,LaGuardia,2,Midtown Center,3.88
+yellow,LaGuardia,3,Midtown South,3.04
+yellow,LaGuardia,4,Midtown East,2.93
+yellow,LaGuardia,5,Midtown North,2.73
+fhvhv,JFK,1,Times Sq/Theatre District,3.36
+fhvhv,JFK,2,JFK Airport,2.24
+fhvhv,JFK,3,South Ozone Park,2.23
+fhvhv,JFK,4,Midtown South,2.07
+fhvhv,JFK,5,Baisley Park,1.81
+fhvhv,LaGuardia,1,Times Sq/Theatre District,5.36
+fhvhv,LaGuardia,2,Midtown South,2.98
+fhvhv,LaGuardia,3,Midtown Center,2.70
+fhvhv,LaGuardia,4,Midtown East,2.59
+fhvhv,LaGuardia,5,Midtown North,2.09

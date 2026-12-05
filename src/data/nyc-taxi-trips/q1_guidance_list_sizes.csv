@@ -1,0 +1,13 @@
+service,daypart,coverage_pct,zones,standing,seasonal
+yellow,all,50,17,15,2
+yellow,overnight,50,15,13,2
+yellow,morning,50,18,15,3
+yellow,midday,50,15,13,2
+yellow,evening,50,15,14,1
+yellow,night,50,15,13,2
+fhvhv,all,40,43,38,5
+fhvhv,overnight,40,33,28,5
+fhvhv,morning,40,51,42,9
+fhvhv,midday,40,47,40,7
+fhvhv,evening,40,43,36,7
+fhvhv,night,40,35,28,7

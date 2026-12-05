@@ -5,7 +5,7 @@ import type { Kit } from '../blueprintKit';
 import type { PaperDoc, Region } from '../paperText';
 import { airbnb, airbnbCopy } from './airbnb-nyc';
 import { netflix } from './netflix';
-import { nyc, nycCopy } from './nyc-taxi-trips';
+import { nyc, nycSections } from './nyc-taxi-trips';
 import { retail, retailCopy } from './online-retail';
 
 export type Lang = 'en' | 'ko';
@@ -41,12 +41,22 @@ export const figuresFor = (slug: string): PaperFigure[] => FIGURES[slug] ?? [];
  * 등록한 장만 종이에서 이 글로 바뀐다(본문 md, 폴백 화면, 스크린리더용 HTML 종이는 그대로). 그림의 at은 이 블록 순서를 기준으로 센다
  */
 export type PaperCopy = Record<string, (string | string[])[]>;
-const COPY: Record<string, Record<Lang, PaperCopy>> = { 'nyc-taxi-trips': nycCopy, 'airbnb-nyc': airbnbCopy, 'online-retail': retailCopy };
+const COPY: Record<string, Record<Lang, PaperCopy>> = { 'airbnb-nyc': airbnbCopy, 'online-retail': retailCopy };
+/**
+ * 종이 구획(프로젝트별, 선택): 본문의 장 대신 프로젝트가 정한 쪽 묶음(질문별 쪽 등). 구획마다 새 쪽에서 시작한다(paginate가 장마다 새 쪽을 여는 것과 같다).
+ * id = 그림의 chapter가 가리키는 이름, title·blocks = 제목과 글(PaperCopy와 같은 꼴, 없으면 본문 src장의 것 그대로), src = 스크린리더가 이 쪽에서 읽을 본문 장 번호.
+ * 등록한 프로젝트는 COPY를 쓰지 않는다. 등록하지 않은 프로젝트는 예전 그대로다
+ */
+export interface PaperSection { id: string; title?: string; blocks?: PaperCopy[string]; src: string }
+const SECTIONS: Record<string, Record<Lang, PaperSection[]>> = { 'nyc-taxi-trips': nycSections };
 type Blocks = PaperDoc['chapters'][number]['blocks'];
 type Inl = Extract<Blocks[number], { t: 'p' }>['inl'];
 const inl = (s: string): Inl => s.split('**').map((t, i): Inl[number] => [t, i % 2 ? 'b' : 'n']).filter(([t]) => t);
+const toBlocks = (bs: PaperCopy[string]): Blocks => bs.map((b): Blocks[number] => (typeof b === 'string' ? { t: 'p', inl: inl(b) } : { t: 'ul', items: b.map(inl) }));
 export function withCopy(doc: PaperDoc, slug: string, lang: Lang): PaperDoc {
+  const secs = SECTIONS[slug]?.[lang];
+  if (secs) return { ...doc, chapters: secs.map((s) => { const from = doc.chapters.find((c) => c.num === s.src); return { num: s.id, title: s.title ?? from?.title ?? '', src: s.src, blocks: s.blocks ? toBlocks(s.blocks) : from?.blocks ?? [] }; }) };
   const copy = COPY[slug]?.[lang];
   if (!copy) return doc;
-  return { ...doc, chapters: doc.chapters.map((c) => (copy[c.num] ? { ...c, blocks: copy[c.num].map((b): Blocks[number] => (typeof b === 'string' ? { t: 'p', inl: inl(b) } : { t: 'ul', items: b.map(inl) })) } : c)) };
+  return { ...doc, chapters: doc.chapters.map((c) => (copy[c.num] ? { ...c, blocks: toBlocks(copy[c.num]) } : c)) };
 }
