@@ -4,9 +4,34 @@
 <meta charset="UTF-8">
 <title>Booki Choi - Resume</title>
 <style>
+@font-face {
+    font-family: "ESAllianz";
+    src: url("fonts/ESAllianz-Regular.ttf") format("truetype"), url("fonts/ESAllianz-Regular.woff2") format("woff2");
+    font-weight: 100 500;
+    font-style: normal;
+}
+@font-face {
+    font-family: "ESAllianz";
+    src: url("fonts/ESAllianz-Italic.ttf") format("truetype"), url("fonts/ESAllianz-Italic.woff2") format("woff2");
+    font-weight: 100 500;
+    font-style: italic;
+}
+@font-face {
+    font-family: "ESAllianz";
+    src: url("fonts/ESAllianz-Extrabold.ttf") format("truetype"), url("fonts/ESAllianz-Extrabold.woff2") format("woff2");
+    font-weight: 600 900;
+    font-style: normal;
+}
+@font-face {
+    font-family: "ESAllianz";
+    src: url("fonts/ESAllianz-ExtraboldItalic.ttf") format("truetype"), url("fonts/ESAllianz-ExtraboldItalic.woff2") format("woff2");
+    font-weight: 600 900;
+    font-style: italic;
+}
+
 @page {
     size: Letter;
-    margin: 0.35in 0.65in;
+    margin: 0.3in 0.55in;
 }
 
 * {
@@ -16,9 +41,9 @@
 }
 
 body {
-    font-family: "Helvetica Neue", Arial, "Segoe UI", sans-serif;
+    font-family: "ESAllianz", "Helvetica Neue", Arial, "Segoe UI", sans-serif;
     color: #1a1a1a;
-    font-size: 10.3pt;
+    font-size: 10.5pt;
     line-height: 1.48;
     -webkit-font-smoothing: antialiased;
 }
@@ -66,7 +91,7 @@ body {
 }
 
 .summary {
-    font-size: 9.8pt;
+    font-size: 10.5pt;
     color: #333;
     text-align: left;
     margin-bottom: 10pt;
@@ -74,7 +99,7 @@ body {
 }
 
 section {
-    margin-bottom: 8pt;
+    margin-bottom: 6pt;
 }
 
 section:last-child {
@@ -93,7 +118,7 @@ h2 {
 }
 
 .entry {
-    margin-bottom: 5pt;
+    margin-bottom: 4pt;
 }
 
 .entry:last-child {
@@ -115,14 +140,8 @@ h2 {
     flex: 1 1 auto;
 }
 
-.entry-subtitle {
-    font-size: 9.5pt;
-    font-weight: 500;
-    color: #555;
-}
-
 .entry-date {
-    font-size: 8.8pt;
+    font-size: 10.5pt;
     color: #666;
     white-space: nowrap;
     font-weight: 500;
@@ -131,14 +150,13 @@ h2 {
 }
 
 .entry-meta {
-    font-size: 8.8pt;
+    font-size: 10.5pt;
     color: #777;
     margin-bottom: 2.5pt;
 }
 
-.entry-meta a {
-    color: #2563EB;
-    text-decoration: none;
+.entry-meta.tagline-it {
+    font-style: italic;
 }
 
 ul.bullets {
@@ -150,9 +168,9 @@ ul.bullets li {
     padding-left: 11pt;
     text-indent: -11pt;
     margin-bottom: 2pt;
-    font-size: 9.4pt;
+    font-size: 10.5pt;
     color: #2a2a2a;
-    line-height: 1.36;
+    line-height: 1.3;
 }
 
 ul.bullets li a,
@@ -181,22 +199,28 @@ ul.bullets li::before {
 }
 
 .skills-grid .skill-label {
-    font-size: 9.3pt;
+    font-size: 10.5pt;
     font-weight: 700;
     color: #333;
 }
 
 .skills-grid .skill-value {
-    font-size: 9.3pt;
+    font-size: 10.5pt;
     color: #333;
 }
 
 .edu-entry {
-    margin-bottom: 3pt;
+    margin-bottom: 4pt;
 }
 
 .edu-entry:last-child {
     margin-bottom: 0;
+}
+
+.edu-left {
+    font-size: 10.5pt;
+    flex: 1 1 auto;
+    color: #333;
 }
 </style>
 </head>
@@ -204,7 +228,7 @@ ul.bullets li::before {
 
 <div class="header">
     <h1>Booki Choi</h1>
-    <div class="tagline">Business &amp; Data Analyst &middot; 3.5 Years Building E-commerce SaaS as a Frontend Engineer</div>
+    <div class="tagline">Business &amp; Data Analyst &middot; Data-Driven Decision Making</div>
     <div class="contact">
         <div class="contact-line">Burnaby, BC, Canada</div>
         <div class="contact-line">
@@ -220,7 +244,7 @@ ul.bullets li::before {
 </div>
 
 <p class="summary">
-Frontend engineer who built about 90% of the frontend of a review SaaS used by 4,000+ online stores, and fixed the problems customers complained about most. Now a Data Science Diploma student in Vancouver with four finished analysis projects in SQL and Python, written up at <a href="https://bookichoi.github.io">bookichoi.github.io</a>.
+Founding team member with 4 years of experience as a full-stack engineer at an AI-powered review analytics company serving 4,000+ e-commerce stores, where I used support, usage and performance data to decide what to fix and measured the results. Now I bring that to analysis, from business question to recommendation, across 700M+ rows of data.
 </p>
 
 <section>
@@ -230,12 +254,13 @@ Frontend engineer who built about 90% of the frontend of a review SaaS used by 4
             <span class="entry-title">Onmydev</span>
             <span class="entry-date">Jul 2022 – Dec 2025</span>
         </div>
-        <div class="entry-meta">Frontend Engineer &middot; Seongnam, South Korea &middot; Maker of ReviewAid, a review SaaS for 4,000+ online stores on Cafe24 (Korea)</div>
+        <div class="entry-meta">Full-stack Engineer &middot; South Korea</div>
+        <div class="entry-meta tagline-it">AI-powered review analytics for e-commerce growth</div>
         <ul class="bullets">
-            <li>Joined as an early engineer and built about 90% of the frontend alone: merchant admin, internal back office, and the review widgets embedded in customer stores. Also handled customer inquiries.</li>
-            <li>Traced a recurring support issue (changes showed only after a page refresh) to how the admin handled server data and led the move to TanStack Query. Customers said it was "much easier to use."</li>
-            <li>Proposed and built a Chrome extension to import Instagram reviews the backend could not collect; used 120+ times a week with no support requests.</li>
-            <li>Rebuilt a slow review widget with a custom slider and windowing (initial display 2s to 0.8s, no speed complaints afterward) and added a shared IndexedDB cache that cut average widget load time by about 70%.</li>
+            <li>Founding team member who built the merchant admin, back office, and review widgets used by 4,000+ stores; used Hotjar session recordings to find UX issues and errors.</li>
+            <li>Raised merchants' average review-writing rate from 3% to 21% (7x) with a review-request popup I built.</li>
+            <li>Cut widget load time 70% and render time 60% by rebuilding rendering and caching, ending recurring speed complaints.</li>
+            <li>Initiated a Chrome extension that turns Instagram posts into structured review data, adding a new review source for merchants.</li>
         </ul>
     </div>
 </section>
@@ -247,41 +272,23 @@ Frontend engineer who built about 90% of the frontend of a review SaaS used by 4
             <span class="entry-title">AI-Agent Analysis Pipeline</span>
             <span class="entry-date">2026</span>
         </div>
-        <div class="entry-meta">Python &middot; SQL (DuckDB) &middot; Claude Code sub-agents and hooks &middot; <a href="https://bookichoi.github.io">bookichoi.github.io</a></div>
+        <div class="entry-meta">Python &middot; SQL (DuckDB) &middot; Claude Code</div>
         <ul class="bullets">
-            <li>I write the business questions, approve the data and analysis plans, and own the recommendations; six Claude Code agents do the research, analysis, re-computation and critique.</li>
-            <li><a href="https://bookichoi.github.io/en/projects/netflix/"><strong>Do Netflix Genres Follow the Calendar?</strong></a> Matched 7 half-year Netflix engagement reports to IMDb genres to test whether genre groups trade viewing share by season. No tested group passed; reported as "no evidence," not proof.</li>
-            <li><a href="https://bookichoi.github.io/en/projects/nyc-taxi-trips/"><strong>NYC Taxi Trips</strong></a><strong>:</strong> 36 zones hold 80% of yellow-cab pickups versus 128 for ride-hail. Zone-trip share fell after congestion pricing, but a before/after comparison cannot isolate the toll.</li>
+            <li>Set up six Claude Code agents (researcher, question coach, analyst, validator, critic, impact modeler). I set the business questions, approve plans at two checkpoints, review validated findings, and write the final business recommendations.</li>
+            <li><strong>Before → after:</strong> My course projects had no separate check. In the pipeline, the validator re-computed all 775 NYC numbers (0 mismatches), and 7 of the critic's 8 issues were fixed before publishing.</li>
+            <li><a href="https://bookichoi.github.io/en/projects/nyc-taxi-trips/"><strong>NYC Taxi Trips</strong></a><strong>:</strong> 700M+ rows from 60 monthly files. 36 zones hold 80% of yellow-cab pickups versus 128 for ride-hail; recommended a 17-zone driver-guidance pilot.</li>
+            <li><a href="https://bookichoi.github.io/en/projects/netflix/"><strong>Netflix</strong></a><strong>:</strong> Matched 4,398 titles to IMDb genres; 0 of 7 genre groups showed a seasonal pattern, so I advised against planning around one.</li>
         </ul>
     </div>
     <div class="entry">
         <div class="entry-header">
             <span class="entry-title">Course Projects</span>
-            <span class="entry-date">CICCC, solo</span>
+            <span class="entry-date">CICCC</span>
         </div>
-        <div class="entry-meta">SQL (SQLite) &middot; Python (pandas)</div>
         <ul class="bullets">
-            <li><a href="https://bookichoi.github.io/en/projects/airbnb-nyc/"><strong>Airbnb NYC</strong></a><strong>:</strong> The top 4 of 18 segments hold 84.2% of $389M in estimated revenue; recommended starting registration outreach with the 35 hosts behind 80% of at-risk revenue.</li>
-            <li><a href="https://bookichoi.github.io/en/projects/online-retail/"><strong>Online Retail</strong></a><strong>:</strong> Cleaned 541,909 order rows with 7 documented rules. The UK is 84.4% of revenue; the top 20% of customers bring 73.9% of identified-customer revenue.</li>
+            <li><a href="https://bookichoi.github.io/en/projects/airbnb-nyc/"><strong>Airbnb NYC</strong></a><strong>:</strong> Top 4 of 18 segments hold 84.2% of $389M revenue; prioritized the 35 hosts behind 80% of at-risk revenue.</li>
+            <li><a href="https://bookichoi.github.io/en/projects/online-retail/"><strong>Online Retail</strong></a><strong>:</strong> Cleaned 541,909 rows; the top 20% of customers drive 73.9% of revenue.</li>
         </ul>
-    </div>
-</section>
-
-<section>
-    <h2>Education</h2>
-    <div class="edu-entry">
-        <div class="entry-header">
-            <span class="entry-title">Cornerstone International Community College of Canada (CICCC)</span>
-            <span class="entry-date">Feb 2026 – Present</span>
-        </div>
-        <div class="entry-meta">Data Science Diploma &middot; Vancouver, BC &middot; Coursework ends Jan 2027</div>
-    </div>
-    <div class="edu-entry">
-        <div class="entry-header">
-            <span class="entry-title">Suwon University</span>
-            <span class="entry-date">2017 – Feb 2023</span>
-        </div>
-        <div class="entry-meta">B.S. in Information Security &middot; South Korea</div>
     </div>
 </section>
 
@@ -292,6 +299,22 @@ Frontend engineer who built about 90% of the frontend of a review SaaS used by 4
         <span class="skill-value">SQL, Python (pandas, NumPy, Matplotlib, Seaborn), Jupyter, Excel, data cleaning and EDA, descriptive statistics, Tableau (learning), Claude Code, Cursor</span>
         <span class="skill-label">Engineering</span>
         <span class="skill-value">React, TypeScript, JavaScript, TanStack Query, Jest, Storybook</span>
+    </div>
+</section>
+
+<section>
+    <h2>Education</h2>
+    <div class="edu-entry">
+        <div class="entry-header">
+            <span class="edu-left"><strong>CICCC</strong> &middot; Data Science Diploma, coursework ends Jan 2027</span>
+            <span class="entry-date">Feb 2026 – Present</span>
+        </div>
+    </div>
+    <div class="edu-entry">
+        <div class="entry-header">
+            <span class="edu-left"><strong>Suwon University</strong> &middot; B.S. in Information Security</span>
+            <span class="entry-date">2017 – Feb 2023</span>
+        </div>
     </div>
 </section>
 

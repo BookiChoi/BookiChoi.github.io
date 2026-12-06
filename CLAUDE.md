@@ -16,6 +16,7 @@
 - 허용: package.json, package-lock.json, astro.config.mjs, tsconfig.json, .gitignore(끝에 추가만), CLAUDE.md, src/**, public/**
 - 금지: resume-source/**, .claude/**, .serena/** (루트의 옛 정적 사이트 파일 `index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `assets/**`는 빌드에 쓰이지 않아 2026-12-03에 삭제했다)
 - 예외: `resume-source/resume.html`은 이력서 내용 갱신 때만 수정할 수 있고, PDF는 `public/assets/resume.pdf`로만 출력한다.
+- 이력서 폰트 파일은 resume-source/fonts/에 두고 커밋하지 않는다(.gitignore). PDF 생성 때만 쓴다.
 - `.github/workflows/deploy.yml`은 배포 작업 때 한 번 허용해 만든 파일이고 평소에는 수정 범위 밖이다.
 
 ## 기술
