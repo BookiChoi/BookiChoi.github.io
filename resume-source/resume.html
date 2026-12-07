@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <title>Booki Choi - Resume</title>
 <style>
+/* Figma has Book / Bold / Extrabold. Files here: Regular, Extrabold. Book -> Regular, Bold -> Extrabold. */
 @font-face {
     font-family: "ESAllianz";
     src: url("fonts/ESAllianz-Regular.ttf") format("truetype"), url("fonts/ESAllianz-Regular.woff2") format("woff2");
@@ -12,26 +13,110 @@
 }
 @font-face {
     font-family: "ESAllianz";
-    src: url("fonts/ESAllianz-Italic.ttf") format("truetype"), url("fonts/ESAllianz-Italic.woff2") format("woff2");
-    font-weight: 100 500;
-    font-style: italic;
-}
-@font-face {
-    font-family: "ESAllianz";
     src: url("fonts/ESAllianz-Extrabold.ttf") format("truetype"), url("fonts/ESAllianz-Extrabold.woff2") format("woff2");
     font-weight: 600 900;
     font-style: normal;
 }
-@font-face {
-    font-family: "ESAllianz";
-    src: url("fonts/ESAllianz-ExtraboldItalic.ttf") format("truetype"), url("fonts/ESAllianz-ExtraboldItalic.woff2") format("woff2");
-    font-weight: 600 900;
-    font-style: italic;
-}
 
 @page {
-    size: Letter;
-    margin: 0.3in 0.5in;
+    size: letter;
+    margin: 0;
+}
+
+/* Every length is Figma px (frame 2550 x 3300) x --rs. 0.32px = 96/300, US Letter at 96 dpi. */
+:root {
+    --rs: 0.32px;
+
+    --ink: #151515;
+    --muted: #898787;
+    --blue-a: #1236E7;
+    --blue-b: #2E4CE1;
+    --line: #000000;
+    --paper: #FFFFFF;
+
+    --w-book: 400;
+    --w-bold: 700;
+    --w-extrabold: 800;
+
+    --page-w: calc(2550 * var(--rs));
+    --page-h: calc(3300 * var(--rs));
+    --x-content: calc(72 * var(--rs));
+    --x-line: calc(57 * var(--rs));
+    --line-w: calc(2436 * var(--rs));
+    --line-t: calc(2 * var(--rs));
+    --dash: calc(13 * var(--rs));
+    --dash-period: calc(23 * var(--rs));
+
+    --name-x: calc(45 * var(--rs));
+    --name-y: calc(21 * var(--rs));
+    --name-size: calc(238.781 * var(--rs));
+    --name-last-x: calc(633 * var(--rs));
+    --name-first-ls: -0.04em;
+    --name-last-ls: -0.06em;
+
+    --head-x: calc(1177 * var(--rs));
+    --head-y: calc(54 * var(--rs));
+    --head-gap-place: calc(44 * var(--rs));
+    --head-gap-contact: calc(-3 * var(--rs));
+    --contact-size: calc(38 * var(--rs));
+
+    --summary-y: calc(467 * var(--rs));
+    --summary-w: calc(2354 * var(--rs));
+    --summary-size: calc(60 * var(--rs));
+    --summary-lh: calc(64 * var(--rs));
+    --rule-y: calc(709 * var(--rs));
+
+    --label-size: calc(35 * var(--rs));
+    --label-lh: calc(50 * var(--rs));
+    --title-size: calc(44 * var(--rs));
+    --title-size-company: calc(42 * var(--rs));
+    --title-lh: calc(56 * var(--rs));
+    --title-gap: calc(6 * var(--rs));
+    --meta-size: calc(31 * var(--rs));
+    --meta-lh: calc(30 * var(--rs));
+    --body-size: calc(44 * var(--rs));
+    --ls-tight: -0.01em;
+    --ls-wide: 0.01em;
+    --indent: calc(27 * var(--rs));
+    --bullet-gap: calc(30 * var(--rs));
+
+    --exp-y: calc(783 * var(--rs));
+    --exp-w: calc(2387 * var(--rs));
+    --exp-meta-x: calc(223 * var(--rs));
+    --exp-meta-y: calc(17 * var(--rs));
+    --exp-list-gap: calc(28 * var(--rs));
+    --exp-lh: calc(47 * var(--rs));
+
+    --split-y: calc(1399 * var(--rs));
+    --vline-x: calc(1702 * var(--rs));
+    --vline-y: calc(1384 * var(--rs));
+    --cols-y: calc(1473 * var(--rs));
+    --col-left-w: calc(1577 * var(--rs));
+    --col-gap: calc(116 * var(--rs));
+    --col-right-w: calc(775 * var(--rs));
+    --row-pad: calc(74 * var(--rs));
+    --row-line-x: calc(-15 * var(--rs));
+    --row-line-w: calc(1645 * var(--rs));
+
+    --proj-lh: calc(54 * var(--rs));
+    --proj-meta-gap: calc(9 * var(--rs));
+    --proj-list-gap: calc(40 * var(--rs));
+    --proj-list-w: calc(1434 * var(--rs));
+    --course-list-gap: calc(30 * var(--rs));
+    --course-bullet-gap: calc(37 * var(--rs));
+
+    --skill-size: calc(42 * var(--rs));
+    /* Figma reports about -0.48; measured from the frame export it is about -1.05 */
+    --skill-ls: calc(-1.05 * var(--rs));
+    --skill-indent: calc(24 * var(--rs));
+    --sub-gap: calc(15 * var(--rs));
+    --skill-group-gap: calc(36 * var(--rs));
+    --skill-group-gap-last: calc(30 * var(--rs));
+
+    --edu-date-size: calc(35 * var(--rs));
+    --edu-date-gap-1: calc(-6 * var(--rs));
+    --edu-date-gap-2: calc(3 * var(--rs));
+    --edu-entry-gap: calc(45 * var(--rs));
 }
 
 * {
@@ -41,283 +126,401 @@
 }
 
 body {
-    font-family: "ESAllianz", "Helvetica Neue", Arial, "Segoe UI", sans-serif;
-    color: #1a1a1a;
-    font-size: 11pt;
-    line-height: 1.48;
-    -webkit-font-smoothing: antialiased;
+    background: var(--paper);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
 }
 
-.header {
-    text-align: center;
-    margin-bottom: 10pt;
-}
-
-.header h1 {
-    font-size: 22pt;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    margin-bottom: 3pt;
-}
-
-.header .tagline {
-    font-size: 10.5pt;
-    color: #2563EB;
-    font-weight: 600;
-    margin-bottom: 5pt;
-}
-
-.header .contact {
-    font-size: 9pt;
-    color: #444;
-}
-
-.header .contact a {
-    color: #444;
-    text-decoration: none;
-}
-
-.header .contact span.sep {
-    color: #bbb;
-    margin: 0 5pt;
-}
-
-.contact-line {
-    margin-bottom: 2pt;
-}
-
-.contact-line:last-child {
-    margin-bottom: 0;
-}
-
-.summary {
-    font-size: 11pt;
-    color: #333;
-    text-align: left;
-    margin-bottom: 10pt;
-    line-height: 1.45;
-}
-
-section {
-    margin-bottom: 6pt;
-}
-
-section:last-child {
-    margin-bottom: 0;
-}
-
-h2 {
-    font-size: 9.95pt;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #2563EB;
-    border-bottom: 1.2pt solid #ddd;
-    padding-bottom: 2pt;
-    margin-bottom: 6pt;
-}
-
-.entry {
-    margin-bottom: 4pt;
-}
-
-.entry:last-child {
-    margin-bottom: 0;
-}
-
-.entry-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 1pt 10pt;
-    margin-bottom: 1pt;
-}
-
-.entry-title {
-    font-size: 10.69pt;
-    font-weight: 700;
-    flex: 1 1 auto;
-}
-
-.entry-date {
-    font-size: 11pt;
-    color: #666;
-    white-space: nowrap;
-    font-weight: 500;
-    flex-shrink: 0;
-    margin-left: auto;
-}
-
-.entry-meta {
-    font-size: 11pt;
-    color: #777;
-    margin-bottom: 2.5pt;
-}
-
-.entry-sub {
-    font-size: 11pt;
-    font-weight: 400;
-    font-style: italic;
-    color: #777;
-}
-
-ul.bullets {
-    list-style: none;
-    padding-left: 0;
-}
-
-ul.bullets li {
-    padding-left: 11pt;
-    text-indent: -11pt;
-    margin-bottom: 4pt;
-    font-size: 11pt;
-    color: #2a2a2a;
-    line-height: 1.45;
-}
-
-ul.bullets li a,
-.summary a {
+a {
     color: inherit;
     text-decoration: none;
 }
 
-ul.bullets li strong {
-    font-weight: 700;
+ul {
+    list-style: none;
 }
 
-ul.bullets li::before {
-    content: '–';
-    display: inline-block;
-    width: 11pt;
-    text-indent: 0;
-    color: #999;
+.keep {
+    white-space: nowrap;
 }
 
-.skills-grid {
-    line-height: 1.45;
+.page {
+    position: relative;
+    width: var(--page-w);
+    height: var(--page-h);
+    margin: 0 auto;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "ESAllianz", "Helvetica Neue", Arial, sans-serif;
+    font-weight: var(--w-book);
+    font-size: var(--body-size);
+    letter-spacing: var(--ls-tight);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Header */
+h1 {
+    position: absolute;
+    left: var(--name-x);
+    top: var(--name-y);
+    font-size: var(--name-size);
+    font-weight: var(--w-extrabold);
+    line-height: normal;
+    letter-spacing: var(--name-first-ls);
+    white-space: nowrap;
+}
+
+h1 .last {
+    position: absolute;
+    left: var(--name-last-x);
+    top: 0;
+    letter-spacing: var(--name-last-ls);
+}
+
+.contact {
+    position: absolute;
+    left: var(--head-x);
+    top: var(--head-y);
+    font-size: var(--contact-size);
+    line-height: var(--label-lh);
+    white-space: nowrap;
+}
+
+.label {
+    font-size: var(--label-size);
+    font-weight: var(--w-extrabold);
+    line-height: var(--label-lh);
+    letter-spacing: var(--ls-wide);
+    text-transform: uppercase;
+    color: var(--blue-a);
+}
+
+.label.b {
+    color: var(--blue-b);
+}
+
+.contact .label {
+    white-space: pre;
+}
+
+.contact .place {
+    margin-top: var(--head-gap-place);
+}
+
+.contact .links {
+    margin-top: var(--head-gap-contact);
+}
+
+.summary {
+    position: absolute;
+    left: var(--x-content);
+    top: var(--summary-y);
+    width: var(--summary-w);
+    font-size: var(--summary-size);
+    line-height: var(--summary-lh);
+}
+
+.rule,
+.split,
+.course::before {
+    position: absolute;
+    left: var(--x-line);
+    width: var(--line-w);
+    height: var(--line-t);
+}
+
+.rule {
+    top: var(--rule-y);
+    background: var(--line);
+}
+
+/* border-style: dashed cannot give 13 / 10 */
+.split,
+.course::before {
+    background: repeating-linear-gradient(90deg, var(--line) 0 var(--dash), transparent var(--dash) var(--dash-period));
+}
+
+.split {
+    top: var(--split-y);
+}
+
+.vline {
+    position: absolute;
+    left: var(--vline-x);
+    top: var(--vline-y);
+    bottom: 0;
+    width: var(--line-t);
+    background: repeating-linear-gradient(180deg, var(--line) 0 var(--dash), transparent var(--dash) var(--dash-period));
+}
+
+/* Entries */
+h3 {
+    margin-top: var(--title-gap);
+    font-size: var(--title-size);
+    font-weight: var(--w-bold);
+    line-height: var(--title-lh);
+    letter-spacing: var(--ls-wide);
+    text-transform: uppercase;
+}
+
+.meta,
+.date {
+    font-size: var(--meta-size);
+    line-height: var(--meta-lh);
+    color: var(--muted);
+}
+
+.date {
+    white-space: pre;
+}
+
+.bullets li {
+    position: relative;
+    padding-left: var(--indent);
+}
+
+.bullets li + li {
+    margin-top: var(--bullet-gap);
+}
+
+.bullets li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+}
+
+.bullets strong {
+    display: block;
+    font-weight: var(--w-bold);
+    letter-spacing: var(--ls-wide);
+    text-transform: uppercase;
+}
+
+/* Experience */
+.experience {
+    position: absolute;
+    left: var(--x-content);
+    top: var(--exp-y);
+    width: var(--exp-w);
+}
+
+.experience .head {
+    position: relative;
+}
+
+.experience h3 {
+    font-size: var(--title-size-company);
+}
+
+.experience .meta,
+.experience .date {
+    position: absolute;
+    top: var(--exp-meta-y);
+}
+
+.experience .meta {
+    left: var(--exp-meta-x);
+}
+
+.experience .date {
+    right: 0;
+}
+
+.experience .bullets {
+    margin-top: var(--exp-list-gap);
+    line-height: var(--exp-lh);
+}
+
+/* Two columns: the grid rows keep Course Projects and Education level if the left column grows */
+.columns {
+    position: absolute;
+    left: var(--x-content);
+    top: var(--cols-y);
     display: grid;
-    grid-template-columns: 85pt 1fr;
-    row-gap: 5pt;
-    column-gap: 8pt;
+    grid-template-columns: var(--col-left-w) var(--col-right-w);
+    column-gap: var(--col-gap);
 }
 
-.skills-grid .skill-label {
-    font-size: 11pt;
-    font-weight: 700;
-    color: #333;
+.analysis {
+    padding-bottom: var(--row-pad);
 }
 
-.skills-grid .skill-value {
-    font-size: 11pt;
-    color: #333;
+.course,
+.education {
+    position: relative;
+    padding-top: var(--row-pad);
 }
 
-.edu-entry {
-    margin-bottom: 4pt;
+.course::before {
+    content: "";
+    top: 0;
+    left: var(--row-line-x);
+    width: var(--row-line-w);
 }
 
-.edu-entry:last-child {
-    margin-bottom: 0;
+.analysis .head {
+    display: flex;
+    justify-content: space-between;
+    margin-top: var(--proj-meta-gap);
 }
 
-.edu-left {
-    font-size: 11pt;
-    flex: 1 1 auto;
-    color: #333;
+.analysis .bullets,
+.course .bullets {
+    line-height: var(--proj-lh);
+}
+
+.analysis .bullets {
+    width: var(--proj-list-w);
+    margin-top: var(--proj-list-gap);
+}
+
+.course .bullets {
+    margin-top: var(--course-list-gap);
+}
+
+.course .bullets li + li {
+    margin-top: var(--course-bullet-gap);
+}
+
+/* Skills */
+.skills .bullets {
+    margin-top: var(--sub-gap);
+    font-size: var(--skill-size);
+    line-height: var(--proj-lh);
+    letter-spacing: var(--skill-ls);
+}
+
+.skills .bullets li {
+    padding-left: var(--skill-indent);
+    margin-top: 0;
+}
+
+.skills h3 {
+    margin-top: var(--skill-group-gap);
+}
+
+.skills h2 + h3 {
+    margin-top: var(--title-gap);
+}
+
+.skills h3:last-of-type {
+    margin-top: var(--skill-group-gap-last);
+}
+
+/* Education */
+.education p {
+    margin-top: var(--sub-gap);
+    line-height: var(--proj-lh);
+}
+
+.education .date {
+    margin-top: var(--edu-date-gap-1);
+    font-size: var(--edu-date-size);
+    line-height: var(--proj-lh);
+}
+
+.education .date ~ .date {
+    margin-top: var(--edu-date-gap-2);
+}
+
+.education .date + h3 {
+    margin-top: var(--edu-entry-gap);
 }
 </style>
 </head>
 <body>
 
-<div class="header">
-    <h1>Booki Choi</h1>
-    <div class="tagline">Business &amp; Data Analyst &middot; Engineering Background &middot; AI-Augmented Analysis</div>
-    <div class="contact">
-        <div class="contact-line">
-            <a href="mailto:bookichoi98@gmail.com">bookichoi98@gmail.com</a>
-            <span class="sep">|</span>
-            <a href="https://linkedin.com/in/bookichoi">linkedin.com/in/bookichoi</a>
-            <span class="sep">|</span>
-            <a href="https://github.com/BookiChoi">github.com/BookiChoi</a>
+<main class="page">
+    <header>
+        <h1><span class="first">Booki</span> <span class="last">Choi</span></h1>
+        <div class="contact">
+            <p class="label b">Business &amp; Data Analyst  |  Engineering Background</p>
+            <p class="place">Vancouver, BC</p>
+            <p class="links"><a href="mailto:bookichoi98@gmail.com">bookichoi98@gmail.com</a> | <a href="https://linkedin.com/in/bookichoi">linkedin.com/in/bookichoi</a> | <a href="https://github.com/BookiChoi">github.com/BookiChoi</a></p>
         </div>
-    </div>
-</div>
+        <p class="summary">Engineer-turned-analyst who knows how data is made, not just how to read it.<br>Founding engineer on a review platform for 4,000+ businesses; now turning data<br>into business recommendations with AI agents.</p>
+    </header>
 
-<p class="summary">
-Analyst who knows how data is made, not just how to read it. 4 years building AI-powered review analytics for e-commerce. Now turning data into business recommendations with a self-designed AI agent team.
-</p>
+    <div class="rule"></div>
 
-<section>
-    <h2>Experience</h2>
-    <div class="entry">
-        <div class="entry-header">
-            <span class="entry-title">Onmydev<span class="entry-sub"> &middot; AI-powered review analytics for e-commerce growth</span></span>
-            <span class="entry-date">Jul 2022 – Dec 2025</span>
-        </div>
-        <div class="entry-meta">Full-stack Engineer &middot; South Korea</div>
-        <ul class="bullets">
-            <li>Founding engineer; built the platform infrastructure behind a review service used by 4,000+ businesses.</li>
-            <li>7x review-writing rate (3% → 21%) with a review-request popup.</li>
-            <li>70% faster widget load time, traced from recurring support tickets; speed-related tickets dropped to zero.</li>
-            <li>Hotjar session analysis to find and fix UX friction and errors.</li>
-            <li>Added Instagram as a review source: initiated a Chrome extension that brings Instagram posts into the platform as reviews.</li>
-        </ul>
-    </div>
-</section>
-
-<section>
-    <h2>Analysis Projects</h2>
-    <div class="entry">
-        <div class="entry-header">
-            <span class="entry-title">AI-Agent Analysis Pipeline</span>
-            <span class="entry-date">2026</span>
-        </div>
-        <div class="entry-meta">Claude Code multi-agent workflow &middot; researcher, question coach, analyst, validator, critic, impact modeler</div>
-        <ul class="bullets">
-            <li>Designed the workflow so every analysis is drafted, independently re-checked, and challenged before any recommendation is made; set the business questions and wrote the final recommendations.</li>
-            <li>Checks that worked: the validator agent re-computed all 775 reported numbers in the NYC analysis with 0 mismatches, and the critic agent's review led to 7 of 8 issues being fixed before publication.</li>
-            <li><a href="https://bookichoi.github.io/en/projects/nyc-taxi-trips/"><strong>NYC Taxi Trips</strong></a><strong>:</strong> Where should drivers wait? 700M+ trip records showed 36 zones hold 80% of yellow-cab pickups vs. 128 for ride-hail; recommended a 17-zone driver-guidance pilot.</li>
-            <li><a href="https://bookichoi.github.io/en/projects/netflix/"><strong>Netflix</strong></a><strong>:</strong> Should content be planned by season? 4,398 titles across 7 half-year reports; 0 of 7 genre groups showed a seasonal pattern, so seasonal planning was not recommended.</li>
-        </ul>
-    </div>
-    <div class="entry">
-        <div class="entry-header">
-            <span class="entry-title">Course Projects</span>
-            <span class="entry-date">CICCC</span>
+    <section class="experience">
+        <h2 class="label">Experience</h2>
+        <div class="head">
+            <h3>Onmydev</h3>
+            <p class="meta">Full-stack Engineer | AI–Powered Review Analytics for E-commerce Growth | South Korea</p>
+            <p class="date">2022  —  2025</p>
         </div>
         <ul class="bullets">
-            <li><a href="https://bookichoi.github.io/en/projects/airbnb-nyc/"><strong>Airbnb NYC</strong></a><strong>:</strong> Where are revenue and regulatory risk? 4 of 18 segments hold 84.2% of $389M; 35 hosts cover 80% of at-risk revenue and were prioritized for outreach.</li>
-            <li><a href="https://bookichoi.github.io/en/projects/online-retail/"><strong>Online Retail</strong></a><strong>:</strong> Who drives revenue? After cleaning 541,909 rows, the top 20% of customers account for 73.9% of revenue.</li>
+            <li>Founding engineer; built the platform infrastructure behind a review service used by 4,000+ businesses</li>
+            <li>7x increase in review-writing rate (3% → 21%) after launching a review-request popup</li>
+            <li>70% faster widget load time after tracing recurring support tickets to the cause; speed-related tickets dropped to zero</li>
+            <li>Analyzed Hotjar session recordings to identify and resolve UX friction and errors</li>
+            <li>Identified Instagram reviews the backend couldn't reach; initiated a Chrome extension to import them, <span class="keep">used 100+ times a week</span></li>
         </ul>
-    </div>
-</section>
+    </section>
 
-<section>
-    <h2>Skills</h2>
-    <div class="skills-grid">
-        <span class="skill-label">Analysis</span>
-        <span class="skill-value">SQL, Python (pandas, NumPy, Matplotlib, Seaborn), Jupyter, Excel, data cleaning and EDA, descriptive statistics, Tableau, Claude Code, Cursor</span>
-        <span class="skill-label">Engineering</span>
-        <span class="skill-value">React, TypeScript, JavaScript, TanStack Query, Jest, Storybook</span>
-    </div>
-</section>
+    <div class="split"></div>
+    <div class="vline"></div>
 
-<section>
-    <h2>Education</h2>
-    <div class="edu-entry">
-        <div class="entry-header">
-            <span class="edu-left"><strong>CICCC</strong> &middot; Data Science Diploma</span>
-            <span class="entry-date">Feb 2026 – Present</span>
-        </div>
+    <div class="columns">
+        <section class="analysis">
+            <h2 class="label">Analysis Projects</h2>
+            <h3>AI-Agent Analysis Pipeline</h3>
+            <div class="head">
+                <p class="meta">Claude Code Multi-Agent Workflow | Independent Validator and Critic Agents</p>
+                <p class="date">2026</p>
+            </div>
+            <ul class="bullets">
+                <li>Designed the workflow so every analysis is drafted, independently <span class="keep">re-checked,</span> and challenged before any recommendation is made; set the business questions and wrote the final recommendations</li>
+                <li>Checks that worked: the validator agent re-computed all 775 reported numbers in the NYC analysis with 0 mismatches, and the critic agent raised 8 issues, 7 of which were accepted as written corrections before publication</li>
+                <li><strong>NYC Taxi Trips</strong> Where should drivers wait? 700M+ trip records showed 36 zones hold 80% of yellow-cab pickups vs. 128 for ride-hail; recommended a feasibility study before any driver-guidance pilot</li>
+                <li><strong>Netflix</strong> Should content be planned by season? 4,398 titles across 7 half-year reports; 0 of 7 genre groups showed a seasonal pattern, so seasonal planning was not recommended</li>
+            </ul>
+        </section>
+
+        <section class="skills">
+            <h2 class="label b">Skills</h2>
+            <h3>Data &amp; Analytics</h3>
+            <ul class="bullets">
+                <li>SQL, Python (Pandas, NumPy), Excel</li>
+                <li>Data Cleaning, EDA, Descriptive Statistics</li>
+                <li>Data Visualization <span class="keep">(Tableau, Matplotlib, Seaborn)</span></li>
+                <li>Business Analysis, <span class="keep">Hypothesis-Driven Analysis</span></li>
+            </ul>
+            <h3>AI &amp; Automation</h3>
+            <ul class="bullets">
+                <li>Claude Code, Cursor</li>
+                <li>Multi-Agent Workflows</li>
+                <li>Data Validation</li>
+            </ul>
+            <h3>Engineering</h3>
+            <ul class="bullets">
+                <li>React, TypeScript, JavaScript</li>
+                <li>TanStack Query, AWS, Git, Jira</li>
+            </ul>
+        </section>
+
+        <section class="course">
+            <h2 class="label">Course Projects</h2>
+            <h3>CICCC</h3>
+            <ul class="bullets">
+                <li><strong>Airbnb NYC</strong> Where are revenue and regulatory risk? 4 of 18 segments hold 84% of $389M; 35 hosts cover 80% of at-risk revenue and were prioritized for outreach</li>
+                <li><strong>Online Retail</strong> Who drives revenue? After cleaning 541,909 rows, the top 20% of customers account for 73.9% of revenue</li>
+            </ul>
+        </section>
+
+        <section class="education">
+            <h2 class="label b">Education</h2>
+            <h3>CICCC</h3>
+            <p>Data Science Diploma</p>
+            <p class="date">2026  —  2027</p>
+            <h3>Suwon University</h3>
+            <p>B.S. in Information Security</p>
+            <p class="date">2017  —  2023</p>
+        </section>
     </div>
-    <div class="edu-entry">
-        <div class="entry-header">
-            <span class="edu-left"><strong>Suwon University</strong> &middot; B.S. in Information Security</span>
-            <span class="entry-date">2017 – Feb 2023</span>
-        </div>
-    </div>
-</section>
+</main>
 
 </body>
 </html>
